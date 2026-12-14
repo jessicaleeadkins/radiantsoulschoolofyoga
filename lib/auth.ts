@@ -35,3 +35,10 @@ export async function requireStaff(): Promise<Profile> {
   if (!isStaffRole(profile.role)) redirect("/app");
   return profile;
 }
+
+/** Redirects to /teach when the person is not an admin. */
+export async function requireAdmin(): Promise<Profile> {
+  const profile = await requireStaff();
+  if (profile.role !== "admin") redirect("/teach");
+  return profile;
+}
