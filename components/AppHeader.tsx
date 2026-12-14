@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { Wordmark } from "@/components/Wordmark";
 
 export function AppHeader({ showTeach }: { showTeach: boolean }) {
   return (
-    <header className="border-b border-sand bg-white">
+    <header className="border-b-4 border-accent bg-white">
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-        <Link href="/app" className="text-lg font-semibold text-plum">
-          Radiant Soul
+        <Link href="/app" aria-label="Home">
+          <Wordmark />
         </Link>
-        <nav aria-label="Account" className="flex items-center gap-4">
+        <nav aria-label="Account" className="flex items-center gap-5 text-brand">
+          <Link href="/app" className="underline-offset-4 hover:underline">
+            Home
+          </Link>
           {showTeach && (
             <Link href="/teach" className="underline-offset-4 hover:underline">
               Teach

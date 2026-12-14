@@ -34,7 +34,7 @@ export function HomeTiles({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-plum">{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
+      <h1 className="text-3xl font-semibold text-brand">{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
       {nextUp && <p>Next up: {nextUp}</p>}
 
       {isTrainee && (
@@ -54,7 +54,7 @@ export function HomeTiles({
             <li key={tile.href}>
               <Link
                 href={tile.href}
-                className="flex min-h-28 items-center justify-center rounded-2xl bg-sand p-4 text-center text-lg font-semibold text-ink hover:bg-plum hover:text-white"
+                className="flex min-h-28 items-center justify-center rounded-2xl bg-sand p-4 text-center text-lg font-semibold text-ink hover:bg-brand hover:text-white"
               >
                 {tile.label}
               </Link>

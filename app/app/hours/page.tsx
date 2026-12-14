@@ -12,7 +12,7 @@ export default async function HoursPage() {
   if (!profile.program) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-3xl font-semibold text-plum">My Hours</h1>
+        <h1 className="text-3xl font-semibold text-brand">My Hours</h1>
         <p>Your hours show here once a teacher adds you to a training program.</p>
         <Link href="/app" className={mainButton}>
           Back to home
@@ -34,7 +34,7 @@ export default async function HoursPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-plum">My Hours</h1>
+      <h1 className="text-3xl font-semibold text-brand">My Hours</h1>
       <p className="text-xl">
         {formatHours(hours.totalMinutes)} of {program.requiredMinutes / 60} hours · {program.name}
       </p>
