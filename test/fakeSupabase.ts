@@ -14,7 +14,8 @@ export function fakeSupabase(opts: { user: { id: string } | null; tables?: Recor
     let pendingUpdate: Row | null = null;
     const match = () => rows.filter((r) => filters.every(([c, v]) => r[c] === v));
 
-    const builder = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const builder: any = {
       select: () => builder,
       eq: (col: string, val: unknown) => {
         filters.push([col, val]);

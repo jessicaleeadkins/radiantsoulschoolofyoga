@@ -22,6 +22,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           block_id: string
           id?: string
@@ -56,6 +57,7 @@ export type Database = {
           id: string
           program: Database["public"]["Enums"]["program_code"]
         }
+        ComputedFields: never
         Insert: {
           block_id: string
           category_id: string
@@ -93,6 +95,7 @@ export type Database = {
           program: Database["public"]["Enums"]["program_code"]
           starts_on: string | null
         }
+        ComputedFields: never
         Insert: {
           ends_on?: string | null
           id?: string
@@ -125,6 +128,7 @@ export type Database = {
           status: Database["public"]["Enums"]["log_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           contact?: boolean
@@ -191,6 +195,7 @@ export type Database = {
           program: Database["public"]["Enums"]["program_code"] | null
           role: Database["public"]["Enums"]["user_role"]
         }
+        ComputedFields: never
         Insert: {
           cohort_id?: string | null
           created_at?: string | null
@@ -231,6 +236,7 @@ export type Database = {
           minutes: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           block_type: Database["public"]["Enums"]["block_type"]
           held_on: string
@@ -255,6 +261,7 @@ export type Database = {
           program: Database["public"]["Enums"]["program_code"]
           sort: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           min_minutes: number
