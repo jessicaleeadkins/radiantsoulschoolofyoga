@@ -8,7 +8,7 @@ export default async function LogPracticePage() {
   const profile = await requireProfile();
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-plum">Log practice</h1>
+      <h1 className="text-3xl font-semibold text-brand">Log practice</h1>
       {profile.program ? (
         <LogPracticeForm today={todayInSchoolTz(new Date())} />
       ) : (

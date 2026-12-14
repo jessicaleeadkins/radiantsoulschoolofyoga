@@ -1,0 +1,60 @@
+import { vi } from "vitest";
+vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
+vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
+import { useFake } from "@/test/mockServer";
+import { setLessonDone, submitAssignment } from "@/app/app/training/actions";
+
+const LESSON = "66666666-6666-4666-8666-666666666666";
+const ASSIGNMENT = "77777777-7777-4777-8777-777777777777";
+
+describe("setLessonDone", () => {
+  it("marks a lesson done and can undo it", async () => {
+    const f = useFake({ user: { id: "u1" } });
+    expect(await setLessonDone(LESSON, true)).toEqual({ ok: true });
+    expect(f.calls.insert[0]).toEqual({ table: "lesson_progress", row: { user_id: "u1", lesson_id: LESSON } });
+    expect(await setLessonDone(LESSON, false)).toEqual({ ok: true });
+    expect(f.calls.delete[0].filters).toEqual([
+      ["user_id", "u1"],
+      ["lesson_id", LESSON],
+    ]);
+  });
+});
+
+describe("submitAssignment", () => {
+  const input = () => ({ assignmentId: ASSIGNMENT, body: "My reflection", requestId: crypto.randomUUID() });
+
+  it("saves a submission once even when tapped twice", async () => {
+    const f = useFake({ user: { id: "u1" } });
+    const i = input();
+    expect(await submitAssignment(i)).toEqual({ ok: true });
+    expect(await submitAssignment(i)).toEqual({ ok: true });
+    expect(f.calls.insert).toHaveLength(1);
+    expect(f.calls.insert[0].row).toMatchObject({ assignment_id: ASSIGNMENT, user_id: "u1", body: "My reflection", status: "submitted" });
+  });
+
+  it("asks for text when the box is empty", async () => {
+    useFake({ user: { id: "u1" } });
+    expect(await submitAssignment({ ...input(), body: "   " })).toEqual({ ok: false, error: "Write something before you send it." });
+  });
+
+  it("allows a new version after a teacher asks for a revision", async () => {
+    const f = useFake({
+      user: { id: "u1" },
+      tables: { submissions: [{ assignment_id: ASSIGNMENT, user_id: "u1", status: "needs_revision", created_at: "2026-12-01T00:00:00Z", request_id: "old" }] },
+    });
+    expect(await submitAssignment(input())).toEqual({ ok: true });
+    expect(f.calls.insert).toHaveLength(1);
+  });
+
+  it("will not resend work that is waiting for review or already passed", async () => {
+    for (const status of ["submitted", "passed"]) {
+      const f = useFake({
+        user: { id: "u1" },
+        tables: { submissions: [{ assignment_id: ASSIGNMENT, user_id: "u1", status, created_at: "2026-12-01T00:00:00Z", request_id: "old" }] },
+      });
+      const r = await submitAssignment(input());
+      expect(r.ok).toBe(false);
+      expect(f.calls.insert).toHaveLength(0);
+    }
+  });
+});

@@ -6,7 +6,7 @@ import { logPractice } from "@/app/app/log/actions";
 import { LOG_KINDS } from "@/lib/practice";
 import { mainButton, secondaryButton } from "@/components/ui";
 
-const field = "min-h-12 rounded-xl border-2 border-plum/40 bg-white px-4 text-lg";
+const field = "min-h-12 rounded-xl border-2 border-sand bg-white px-4 text-lg";
 
 export function LogPracticeForm({ today }: { today: string }) {
   const [requestId, setRequestId] = useState<string | null>(null);
@@ -66,9 +66,9 @@ export function LogPracticeForm({ today }: { today: string }) {
           {LOG_KINDS.map((k, i) => (
             <label
               key={k.value}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-plum/30 bg-white px-4 has-[:checked]:border-plum has-[:checked]:bg-sand"
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-sand bg-white px-4 has-[:checked]:border-brand has-[:checked]:bg-sand"
             >
-              <input type="radio" name="kind" value={k.value} defaultChecked={i === 0} className="h-5 w-5 accent-plum" />
+              <input type="radio" name="kind" value={k.value} defaultChecked={i === 0} className="h-5 w-5 accent-brand" />
               {k.label}
             </label>
           ))}

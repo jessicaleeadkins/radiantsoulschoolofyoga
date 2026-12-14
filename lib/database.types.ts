@@ -16,6 +16,179 @@ export type Database = {
   }
   public: {
     Tables: {
+      assignments: {
+        Row: {
+          created_at: string
+          due_on: string | null
+          id: string
+          instructions: string
+          module_id: string
+          published: boolean
+          sort: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          instructions?: string
+          module_id: string
+          published?: boolean
+          sort?: number
+          title: string
+        }
+        Update: {
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          instructions?: string
+          module_id?: string
+          published?: boolean
+          sort?: number
+          title?: string
+        }
+        Relationships: [
+          { foreignKeyName: "assignments_module_id_fkey"; columns: ["module_id"]; isOneToOne: false; referencedRelation: "modules"; referencedColumns: ["id"] },
+        ]
+      }
+      lesson_progress: {
+        Row: {
+          completed_at: string
+          lesson_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "lesson_progress_lesson_id_fkey"; columns: ["lesson_id"]; isOneToOne: false; referencedRelation: "lessons"; referencedColumns: ["id"] },
+          { foreignKeyName: "lesson_progress_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      lessons: {
+        Row: {
+          body: string | null
+          content_note: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: Database["public"]["Enums"]["lesson_kind"]
+          module_id: string
+          published: boolean
+          sort: number
+          title: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          content_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["lesson_kind"]
+          module_id: string
+          published?: boolean
+          sort?: number
+          title: string
+          url?: string | null
+        }
+        Update: {
+          body?: string | null
+          content_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["lesson_kind"]
+          module_id?: string
+          published?: boolean
+          sort?: number
+          title?: string
+          url?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "lessons_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "lessons_module_id_fkey"; columns: ["module_id"]; isOneToOne: false; referencedRelation: "modules"; referencedColumns: ["id"] },
+        ]
+      }
+      modules: {
+        Row: {
+          id: string
+          number: number
+          opens_on: string | null
+          program: Database["public"]["Enums"]["program_code"]
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          number: number
+          opens_on?: string | null
+          program: Database["public"]["Enums"]["program_code"]
+          title: string
+        }
+        Update: {
+          id?: string
+          number?: number
+          opens_on?: string | null
+          program?: Database["public"]["Enums"]["program_code"]
+          title?: string
+        }
+        Relationships: []
+      }
+      submissions: {
+        Row: {
+          assignment_id: string
+          body: string
+          created_at: string
+          feedback: string | null
+          id: string
+          request_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["submission_status"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: string
+          body: string
+          created_at?: string
+          feedback?: string | null
+          id?: string
+          request_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["submission_status"]
+          user_id: string
+        }
+        Update: {
+          assignment_id?: string
+          body?: string
+          created_at?: string
+          feedback?: string | null
+          id?: string
+          request_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["submission_status"]
+          user_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "submissions_assignment_id_fkey"; columns: ["assignment_id"]; isOneToOne: false; referencedRelation: "assignments"; referencedColumns: ["id"] },
+          { foreignKeyName: "submissions_reviewed_by_fkey"; columns: ["reviewed_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "submissions_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       attendance: {
         Row: {
           block_id: string
@@ -283,14 +456,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_program: { Args: { p: Database["public"]["Enums"]["program_code"] }; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      school_today: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       account_level: "free" | "member" | "trainee" | "alumni"
       block_type: "together" | "breakout" | "asana_lab"
+      lesson_kind: "youtube" | "canva" | "reading" | "link"
       log_kind: "class" | "meditation" | "self_practice" | "teaching"
       log_status: "pending" | "approved" | "rejected"
       program_code: "200HR" | "300HR"
+      submission_status: "submitted" | "passed" | "needs_revision"
       user_role: "student" | "teacher" | "admin"
     }
     CompositeTypes: {
@@ -311,9 +489,11 @@ export const Constants = {
     Enums: {
       account_level: ["free", "member", "trainee", "alumni"],
       block_type: ["together", "breakout", "asana_lab"],
+      lesson_kind: ["youtube", "canva", "reading", "link"],
       log_kind: ["class", "meditation", "self_practice", "teaching"],
       log_status: ["pending", "approved", "rejected"],
       program_code: ["200HR", "300HR"],
+      submission_status: ["submitted", "passed", "needs_revision"],
       user_role: ["student", "teacher", "admin"],
     },
   },

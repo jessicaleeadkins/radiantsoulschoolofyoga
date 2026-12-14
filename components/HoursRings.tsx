@@ -12,7 +12,7 @@ function Ring({ percent }: { percent: number }) {
         cy="36"
         r={r}
         fill="none"
-        stroke={percent >= 100 ? "var(--color-sage)" : "var(--color-plum)"}
+        stroke={percent >= 100 ? "var(--color-teal)" : "var(--color-accent)"}
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray={circumference}

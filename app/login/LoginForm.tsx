@@ -53,7 +53,7 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
         required
         aria-invalid={state.status === "error" ? true : undefined}
         aria-describedby={state.status === "error" ? "email-error" : undefined}
-        className="min-h-12 rounded-xl border-2 border-plum/40 bg-white px-4 text-lg"
+        className="min-h-12 rounded-xl border-2 border-sand bg-white px-4 text-lg"
       />
       {state.status === "error" && (
         <p id="email-error" role="alert" className="text-lg text-red-800">

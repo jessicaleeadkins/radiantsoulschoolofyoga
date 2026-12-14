@@ -49,7 +49,7 @@ export function ReviewRow({ log }: { log: PendingLog }) {
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="min-h-12 rounded-xl border-2 border-plum/40 bg-white px-3 text-lg"
+                className="min-h-12 rounded-xl border-2 border-sand bg-white px-3 text-lg"
               >
                 <option value="">Pick a category</option>
                 {log.categories.map((c) => (
@@ -64,7 +64,7 @@ export function ReviewRow({ log }: { log: PendingLog }) {
                 type="checkbox"
                 checked={contact}
                 onChange={(e) => setContact(e.target.checked)}
-                className="h-5 w-5 accent-plum"
+                className="h-5 w-5 accent-brand"
               />
               Contact hours
             </label>
