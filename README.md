@@ -54,13 +54,9 @@ current Yoga Alliance standards.
    update public.profiles set role = 'admin'   where id = (select id from auth.users where email = '<jess email>');
    update public.profiles set role = 'teacher' where id = (select id from auth.users where email = '<stephanie email>');
    ```
-   To make someone a trainee in the 200HR:
-   ```sql
-   update public.profiles
-     set level = 'trainee', program = '200HR',
-         cohort_id = (select id from public.cohorts where program = '200HR')
-   where id = (select id from auth.users where email = '<student email>');
-   ```
+   Enroll students from **Teacher view → People and programs** (`/teach/people`): pick the program and cohort and
+   they become a trainee. A student is in one program at a time; every hour they log is saved under that program
+   by the database, and earlier hours stay on record.
 5. **Check it live:** sign in by email link → log a practice as a student → approve it at `/teach/hours`
    as a teacher → the student's ring on `/app/hours` moves.
 
@@ -71,5 +67,6 @@ current Yoga Alliance standards.
 - Rules that decide hours or levels are pure functions with tests: `lib/hours.ts`, `lib/levels.ts`,
   `lib/practice.ts`, `lib/review.ts`.
 - The database decides who sees and changes what (row-level security on every table): students see only
-  their own logs and can only add pending ones; only teachers and admins approve.
+  their own logs and can only add pending ones, always under their assigned program; only teachers and admins
+  enroll students and approve hours.
 - All dates use the school time zone, `America/New_York`. Hours are stored in whole minutes.

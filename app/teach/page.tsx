@@ -17,6 +17,9 @@ export default async function TeacherToday() {
       <Link href="/teach/hours" className="btn-primary">
         Hours to confirm ({count ?? 0})
       </Link>
+      <Link href="/teach/people" className="text-brand underline">
+        People and programs
+      </Link>
     </main>
   );
 }

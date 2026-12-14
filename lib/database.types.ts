@@ -183,6 +183,7 @@ export type Database = {
         Row: {
           cohort_id: string | null
           created_at: string | null
+          email: string | null
           full_name: string | null
           id: string
           level: Database["public"]["Enums"]["account_level"]
@@ -193,6 +194,7 @@ export type Database = {
         Insert: {
           cohort_id?: string | null
           created_at?: string | null
+          email?: string | null
           full_name?: string | null
           id: string
           level?: Database["public"]["Enums"]["account_level"]
@@ -203,6 +205,7 @@ export type Database = {
         Update: {
           cohort_id?: string | null
           created_at?: string | null
+          email?: string | null
           full_name?: string | null
           id?: string
           level?: Database["public"]["Enums"]["account_level"]
