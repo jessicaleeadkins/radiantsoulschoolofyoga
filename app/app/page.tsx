@@ -1,5 +1,5 @@
 import HomeTiles from "@/components/HomeTiles";
-import { requireProfile } from "@/lib/auth";
+import { isStaff, requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/progress";
 import { todayInSchoolTz } from "@/lib/practice";
@@ -35,6 +35,7 @@ export default async function StudentHome() {
         nextUp={nextUp}
         totalMinutes={totalMinutes}
         requiredMinutes={requiredMinutes}
+        isStaff={isStaff(profile)}
       />
     </main>
   );

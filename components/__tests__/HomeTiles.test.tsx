@@ -29,3 +29,13 @@ describe("HomeTiles", () => {
     expect(screen.getByText("86.0 of 200 hours")).toBeInTheDocument();
   });
 });
+
+describe("HomeTiles for staff", () => {
+  it("teachers and admins see a Teacher view link to /teach; students do not", () => {
+    const { unmount } = render(<HomeTiles level="free" {...props} isStaff />);
+    expect(screen.getByRole("link", { name: "Teacher view" })).toHaveAttribute("href", "/teach");
+    unmount();
+    render(<HomeTiles level="trainee" {...props} />);
+    expect(screen.queryByRole("link", { name: "Teacher view" })).toBeNull();
+  });
+});

@@ -8,11 +8,12 @@ type Props = {
   nextUp: string | null;
   totalMinutes: number;
   requiredMinutes: number;
+  isStaff?: boolean;
 };
 
 type Tile = { href: string; title: string; detail?: string };
 
-export default function HomeTiles({ level, firstName, nextUp, totalMinutes, requiredMinutes }: Props) {
+export default function HomeTiles({ level, firstName, nextUp, totalMinutes, requiredMinutes, isStaff = false }: Props) {
   const isTrainee = level === "trainee";
   const hoursLine = `${formatHours(totalMinutes)} of ${Math.round(requiredMinutes / 60)} hours`;
 
@@ -32,6 +33,11 @@ export default function HomeTiles({ level, firstName, nextUp, totalMinutes, requ
 
   return (
     <section className="flex flex-col gap-6">
+      {isStaff && (
+        <Link href="/teach" className="self-end text-brand underline">
+          Teacher view
+        </Link>
+      )}
       <div>
         <h1 className="text-3xl font-semibold text-brand-dark">{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
         {nextUp && <p className="mt-2 text-stone-600">Next up: {nextUp}</p>}
