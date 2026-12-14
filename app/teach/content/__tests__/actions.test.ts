@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, setModuleOpensOn } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, setLibraryPublished, setModuleOpensOn } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -58,7 +58,42 @@ describe("addContent", () => {
     ).toEqual({ ok: true });
     expect(f.calls.insert[0]).toMatchObject({
       table: "assignments",
-      row: { module_id: MOD, title: "Reflection", instructions: "Write 300 words.", due_on: "2027-01-10" },
+      row: { module_id: MOD, title: "Reflection", kind: "essay", instructions: "Write 300 words.", due_on: "2027-01-10", credit_minutes: 0 },
+    });
+  });
+
+  it("adds an essay with word limits and YA credit from form text", async () => {
+    const f = setup("teacher");
+    const CAT = "88888888-8888-4888-8888-888888888888";
+    expect(
+      await addContent({
+        type: "assignment",
+        assignmentKind: "essay",
+        moduleId: MOD,
+        title: "Parts work",
+        instructions: "Reflect.",
+        minWords: "300",
+        maxWords: "500",
+        creditMinutes: "60",
+        categoryId: CAT,
+        contentNote: "Touches on childhood memories",
+      }),
+    ).toEqual({ ok: true });
+    expect(f.calls.insert[0].row).toMatchObject({
+      kind: "essay",
+      min_words: 300,
+      max_words: 500,
+      credit_minutes: 60,
+      category_id: CAT,
+      content_note: "Touches on childhood memories",
+    });
+  });
+
+  it("rejects a minimum above the maximum", async () => {
+    setup("teacher");
+    expect(await addContent({ type: "assignment", moduleId: MOD, title: "x", minWords: "500", maxWords: "300" })).toEqual({
+      ok: false,
+      error: "The minimum words can't be more than the maximum.",
     });
   });
 
@@ -91,5 +126,34 @@ describe("setModuleOpensOn", () => {
   it("a student cannot change dates", async () => {
     setup("student");
     expect(await setModuleOpensOn(MOD, "2027-01-10")).toEqual({ ok: false, error: "Only teachers can do that." });
+  });
+});
+
+describe("library classes", () => {
+  it("adds a YouTube class for members by default", async () => {
+    const f = setup("teacher");
+    expect(
+      await addLibraryClass({ title: "Slow flow", url: "https://youtu.be/dQw4w9WgXcQ", durationMinutes: "45", style: "Hatha", description: "" }),
+    ).toEqual({ ok: true });
+    expect(f.calls.insert[0]).toMatchObject({
+      table: "library_classes",
+      row: { title: "Slow flow", access: "members", duration_minutes: 45, style: "Hatha", description: null, created_by: "me" },
+    });
+  });
+
+  it("only takes YouTube links", async () => {
+    setup("teacher");
+    expect(await addLibraryClass({ title: "x", url: "https://www.canva.com/design/a/b/view" })).toEqual({
+      ok: false,
+      error: "That doesn't look like a YouTube link.",
+    });
+  });
+
+  it("hides and shows a class; students cannot", async () => {
+    const f = setup("teacher");
+    expect(await setLibraryPublished("k1", false)).toEqual({ ok: true });
+    expect(f.calls.update[0].values).toEqual({ published: false });
+    setup("student");
+    expect(await setLibraryPublished("k1", true)).toEqual({ ok: false, error: "Only teachers can do that." });
   });
 });

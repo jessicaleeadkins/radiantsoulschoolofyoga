@@ -18,7 +18,7 @@ export default async function ReviewPage() {
     list.length
       ? supabase.from("profiles").select("id, full_name, email").in("id", [...new Set(list.map((s) => s.user_id))])
       : Promise.resolve({ data: [] as { id: string; full_name: string | null; email: string | null }[] }),
-    supabase.from("assignments").select("id, title, module_id"),
+    supabase.from("assignments").select("id, title, module_id, kind"),
     supabase.from("modules").select("id, program, number"),
   ]);
   const nameOf = new Map((people.data ?? []).map((p) => [p.id, p.full_name || p.email || "Student"]));
@@ -32,6 +32,7 @@ export default async function ReviewPage() {
       id: s.id,
       student: nameOf.get(s.user_id) ?? "Student",
       assignment: a?.title ?? "Assignment",
+      kind: a?.kind ?? "essay",
       module: a ? (moduleOf.get(a.module_id) ?? "") : "",
       body: s.body,
       sentOn: fmt.format(new Date(s.created_at)),

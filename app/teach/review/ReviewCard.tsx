@@ -3,8 +3,17 @@
 import { useState, useTransition } from "react";
 import { reviewSubmission } from "@/app/teach/review/actions";
 import { card, field, mainButton, secondaryButton } from "@/components/ui";
+import { countWords } from "@/lib/words";
 
-export type PendingSubmission = { id: string; student: string; assignment: string; module: string; body: string; sentOn: string };
+export type PendingSubmission = {
+  id: string;
+  student: string;
+  assignment: string;
+  kind: string;
+  module: string;
+  body: string;
+  sentOn: string;
+};
 
 export function ReviewCard({ item }: { item: PendingSubmission }) {
   const [feedback, setFeedback] = useState("");
@@ -28,7 +37,7 @@ export function ReviewCard({ item }: { item: PendingSubmission }) {
           {item.student} · {item.assignment}
         </p>
         <p className="text-sm text-ink/70">
-          {item.module} · sent {item.sentOn}
+          {item.kind === "reading" ? "Reading" : "Essay"} · {item.module} · {countWords(item.body)} words · sent {item.sentOn}
         </p>
       </div>
       <div className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-xl bg-cream p-4">{item.body}</div>

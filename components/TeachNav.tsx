@@ -6,6 +6,7 @@ export function TeachNav({ isAdmin }: { isAdmin: boolean }) {
     { href: "/teach/review", label: "Review" },
     { href: "/teach/hours", label: "Hours" },
     { href: "/teach/content", label: "Add content" },
+    { href: "/teach/library", label: "Library" },
     ...(isAdmin ? [{ href: "/teach/users", label: "Users" }] : []),
   ];
   return (

@@ -7,10 +7,11 @@ import { card } from "@/components/ui";
 export default async function ContentPage() {
   await requireStaff();
   const supabase = await createServerClient();
-  const [{ data: modules }, { data: lessons }, { data: assignments }] = await Promise.all([
+  const [{ data: modules }, { data: lessons }, { data: assignments }, { data: categories }] = await Promise.all([
     supabase.from("modules").select("id, program, number, title, opens_on").order("program").order("number"),
     supabase.from("lessons").select("module_id, title, sort").order("sort"),
     supabase.from("assignments").select("module_id, title, sort").order("sort"),
+    supabase.from("ya_categories").select("id, program, name, sort").order("sort"),
   ]);
   const mods = (modules ?? []).map((m) => ({
     ...m,
@@ -23,7 +24,7 @@ export default async function ContentPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-semibold">Add content</h1>
-      <AddContentForm modules={modules ?? []} />
+      <AddContentForm modules={modules ?? []} categories={categories ?? []} />
       <section className={`${card} flex flex-col gap-2`}>
         <h2 className="text-xl font-semibold">When modules open</h2>
         <p className="text-ink/70">Students see a module&rsquo;s lessons from this date on. Leave it empty to keep a module closed.</p>

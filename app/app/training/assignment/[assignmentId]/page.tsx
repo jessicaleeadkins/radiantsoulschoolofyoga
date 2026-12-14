@@ -5,6 +5,9 @@ import { createServerClient } from "@/lib/supabase/server";
 import { isModuleOpen, latestByAssignment, SUBMISSION_LABEL } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { SubmitForm } from "./SubmitForm";
+import { ContentNoteGate } from "@/components/ContentNoteGate";
+import { wordTarget } from "@/lib/words";
+import { formatHours } from "@/lib/hours";
 import { card } from "@/components/ui";
 
 function formatDate(iso: string) {
@@ -20,7 +23,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
 
   const { data: assignment } = await supabase
     .from("assignments")
-    .select("id, module_id, title, instructions, due_on, published")
+    .select("id, module_id, title, kind, instructions, due_on, published, min_words, max_words, credit_minutes, content_note")
     .eq("id", assignmentId)
     .maybeSingle();
   if (!assignment) notFound();
@@ -42,9 +45,21 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
       <Link href={`/app/training/${mod.id}`} className="text-brand underline-offset-4 hover:underline">
         ← Module {mod.number}: {mod.title}
       </Link>
-      <h1 className="text-3xl font-semibold">{assignment.title}</h1>
-      {assignment.due_on && <p className="text-accent">Due {formatDate(`${assignment.due_on}T12:00:00Z`)}</p>}
-      {assignment.instructions && <div className={`${card} whitespace-pre-wrap`}>{assignment.instructions}</div>}
+      <div>
+        <p className="text-sm font-medium uppercase tracking-wide text-accent">
+          {assignment.kind === "reading" ? "Reading" : "Reflective essay"}
+        </p>
+        <h1 className="text-3xl font-semibold">{assignment.title}</h1>
+      </div>
+      <p className="text-ink/70">
+        {[
+          wordTarget(assignment.min_words, assignment.max_words),
+          assignment.credit_minutes > 0 ? `${formatHours(assignment.credit_minutes)} hours toward your training once it passes` : null,
+          assignment.due_on ? `Due ${formatDate(`${assignment.due_on}T12:00:00Z`)}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
 
       {latest && (
         <section className={`${card} flex flex-col gap-2 border-l-4 ${latest.status === "passed" ? "border-teal" : "border-accent"}`}>
@@ -58,7 +73,20 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
         </section>
       )}
 
-      {canSubmit && <SubmitForm assignmentId={assignment.id} revision={latest?.status === "needs_revision"} />}
+      <ContentNoteGate note={assignment.content_note} backHref={`/app/training/${mod.id}`}>
+        <div className="flex flex-col gap-6">
+          {assignment.instructions && <div className={`${card} whitespace-pre-wrap leading-relaxed`}>{assignment.instructions}</div>}
+          {canSubmit && (
+            <SubmitForm
+              assignmentId={assignment.id}
+              revision={latest?.status === "needs_revision"}
+              kind={assignment.kind}
+              minWords={assignment.min_words}
+              maxWords={assignment.max_words}
+            />
+          )}
+        </div>
+      </ContentNoteGate>
 
       {history.length > 0 && (
         <section className="flex flex-col gap-3">

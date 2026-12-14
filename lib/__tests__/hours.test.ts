@@ -1,4 +1,4 @@
-import { computeHours, formatHours } from "@/lib/hours";
+import { computeHours, creditLogs, formatHours } from "@/lib/hours";
 
 const categories = [
   { id: "c2", program: "200HR", name: "Anatomy & Physiology", min_minutes: 1800, sort: 2 },
@@ -138,5 +138,19 @@ describe("formatHours", () => {
     expect(formatHours(5130)).toBe("85.5");
     expect(formatHours(0)).toBe("0.0");
     expect(formatHours(5160)).toBe("86.0");
+  });
+});
+
+describe("creditLogs", () => {
+  it("turns passed-assignment credits into approved minutes in their category", () => {
+    const input = base();
+    input.attendedBlockIds = [];
+    input.logs = creditLogs([
+      { program: "200HR", minutes: 90, category_id: "c1" },
+      { program: "300HR", minutes: 60, category_id: "d1" },
+    ]);
+    const r = computeHours(input);
+    expect(r.totalMinutes).toBe(90);
+    expect(r.categories.find((c) => c.categoryId === "c1")?.minutes).toBe(90);
   });
 });

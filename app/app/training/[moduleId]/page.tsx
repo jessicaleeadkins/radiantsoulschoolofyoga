@@ -8,7 +8,12 @@ import { nextLesson, SUBMISSION_LABEL } from "@/lib/training";
 import { ProgressBar } from "@/components/ProgressBar";
 import { card, mainButton } from "@/components/ui";
 
-const KIND_LABEL: Record<string, string> = { youtube: "Video", canva: "Lecture", reading: "Reading", link: "Resource" };
+const KIND_LABEL: Record<string, string> = {
+  youtube: "Virtual class",
+  canva: "On-demand lecture",
+  reading: "Reading",
+  link: "Resource",
+};
 
 export default async function ModulePage({ params }: { params: Promise<{ moduleId: string }> }) {
   const { moduleId } = await params;
@@ -73,7 +78,7 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
 
       {mod.assignments.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">Assignments</h2>
+          <h2 className="text-xl font-semibold">Readings & reflections</h2>
           <ul className="flex flex-col gap-2">
             {mod.assignments.map((a) => {
               const status = training.latest.get(a.id)?.status;
@@ -81,7 +86,9 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
                 <li key={a.id}>
                   <Link href={`/app/training/assignment/${a.id}`} className={`${card} block py-4 hover:ring-2 hover:ring-accent`}>
                     <span className="block font-medium text-brand">{a.title}</span>
-                    <span className="text-sm text-ink/70">{status ? SUBMISSION_LABEL[status] : "Not started"}</span>
+                    <span className="text-sm text-ink/70">
+                      {a.kind === "reading" ? "Reading" : "Reflective essay"} · {status ? SUBMISSION_LABEL[status] : "Not started"}
+                    </span>
                   </Link>
                 </li>
               );

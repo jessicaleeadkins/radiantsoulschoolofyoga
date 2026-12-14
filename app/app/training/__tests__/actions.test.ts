@@ -57,4 +57,14 @@ describe("submitAssignment", () => {
       expect(f.calls.insert).toHaveLength(0);
     }
   });
+
+  it("holds an essay to its minimum word count", async () => {
+    const f = useFake({ user: { id: "u1" }, tables: { assignments: [{ id: ASSIGNMENT, min_words: 300, max_words: 500 }] } });
+    expect(await submitAssignment({ ...input(), body: "Too short to count." })).toEqual({
+      ok: false,
+      error: "Please write at least 300 words. You have 4.",
+    });
+    expect(f.calls.insert).toHaveLength(0);
+    expect(await submitAssignment({ ...input(), body: Array(300).fill("breath").join(" ") })).toEqual({ ok: true });
+  });
 });

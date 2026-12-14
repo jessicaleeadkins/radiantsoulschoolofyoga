@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { latestByAssignment } from "@/lib/training";
+import { countWords, wordLimitError } from "@/lib/words";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -45,6 +46,14 @@ export async function submitAssignment(input: unknown): Promise<Result> {
   // A double-tap sends the same requestId twice: the second one is already saved.
   const { data: same } = await supabase.from("submissions").select("id").eq("request_id", v.requestId).maybeSingle();
   if (same) return { ok: true };
+
+  const { data: assignment } = await supabase
+    .from("assignments")
+    .select("min_words, max_words")
+    .eq("id", v.assignmentId)
+    .maybeSingle();
+  const tooShort = wordLimitError(countWords(v.body), assignment?.min_words ?? null, assignment?.max_words ?? null);
+  if (tooShort) return { ok: false, error: tooShort };
 
   const { data: mine } = await supabase
     .from("submissions")

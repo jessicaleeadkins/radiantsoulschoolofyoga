@@ -12,6 +12,9 @@ export function AppHeader({ showTeach }: { showTeach: boolean }) {
           <Link href="/app" className="underline-offset-4 hover:underline">
             Home
           </Link>
+          <Link href="/app/library" className="underline-offset-4 hover:underline">
+            Library
+          </Link>
           {showTeach && (
             <Link href="/teach" className="underline-offset-4 hover:underline">
               Teach
