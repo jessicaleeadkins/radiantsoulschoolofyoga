@@ -15,6 +15,9 @@ update public.profiles set level = 'trainee', program = '200HR' where id = '0000
 update public.profiles set level = 'trainee', program = '300HR' where id = '00000000-0000-0000-0000-0000000000a3';
 update public.profiles set role = 'teacher' where id = '00000000-0000-0000-0000-0000000000c1';
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000d1';
+-- Module 1 of each program is open; module 2 is not scheduled.
+update public.modules set opens_on = '2026-01-01' where number = 1;
+update public.modules set opens_on = null where number <> 1;
 
 insert into public.lessons (id, module_id, title, kind, url) values
   ('00000000-0000-0000-0000-00000000e001', (select id from public.modules where program = '200HR' and number = 1), 'Ethics', 'canva', 'https://www.canva.com/design/x/y/view'),
