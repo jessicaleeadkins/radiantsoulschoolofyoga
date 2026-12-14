@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "vitest run && next build",
+    "vercel-build": "NODE_ENV=test vitest run && next build",
     "start": "next start",
-    "test": "vitest run",
+    "test": "NODE_ENV=test vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
