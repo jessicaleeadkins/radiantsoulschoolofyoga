@@ -1,0 +1,31 @@
+import type { createServerClient } from "@/lib/supabase/server";
+import type { ProgramCode } from "@/lib/programs";
+import { isModuleOpen, latestByAssignment, moduleProgress } from "@/lib/training";
+
+type Client = Awaited<ReturnType<typeof createServerClient>>;
+
+/** A student's view of their program: modules with open state, lessons, assignments and progress. */
+export async function loadTraining(supabase: Client, userId: string, program: ProgramCode, today: string) {
+  const [modules, lessons, assignments, progress, submissions] = await Promise.all([
+    supabase.from("modules").select("id, number, title, opens_on").eq("program", program).order("number"),
+    supabase.from("lessons").select("id, module_id, title, kind, sort").eq("published", true).order("sort"),
+    supabase.from("assignments").select("id, module_id, title, due_on, sort").eq("published", true).order("sort"),
+    supabase.from("lesson_progress").select("lesson_id").eq("user_id", userId),
+    supabase.from("submissions").select("assignment_id, status, created_at").eq("user_id", userId),
+  ]);
+
+  const doneIds = new Set((progress.data ?? []).map((p) => p.lesson_id));
+  const latest = latestByAssignment(submissions.data ?? []);
+
+  return {
+    doneIds,
+    latest,
+    modules: (modules.data ?? []).map((m) => {
+      const open = isModuleOpen(m.opens_on, today);
+      // Staff can read every lesson; only show what this student would see.
+      const moduleLessons = open ? (lessons.data ?? []).filter((l) => l.module_id === m.id) : [];
+      const moduleAssignments = open ? (assignments.data ?? []).filter((a) => a.module_id === m.id) : [];
+      return { ...m, open, lessons: moduleLessons, assignments: moduleAssignments, progress: moduleProgress(moduleLessons, doneIds) };
+    }),
+  };
+}

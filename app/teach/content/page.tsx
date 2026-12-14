@@ -1,0 +1,34 @@
+import { requireStaff } from "@/lib/auth";
+import { createServerClient } from "@/lib/supabase/server";
+import { AddContentForm } from "@/app/teach/content/AddContentForm";
+import { ModuleDates } from "@/app/teach/content/ModuleDates";
+import { card } from "@/components/ui";
+
+export default async function ContentPage() {
+  await requireStaff();
+  const supabase = await createServerClient();
+  const [{ data: modules }, { data: lessons }, { data: assignments }] = await Promise.all([
+    supabase.from("modules").select("id, program, number, title, opens_on").order("program").order("number"),
+    supabase.from("lessons").select("module_id, title, sort").order("sort"),
+    supabase.from("assignments").select("module_id, title, sort").order("sort"),
+  ]);
+  const mods = (modules ?? []).map((m) => ({
+    ...m,
+    lessonTitles: [
+      ...(lessons ?? []).filter((l) => l.module_id === m.id).map((l) => l.title),
+      ...(assignments ?? []).filter((a) => a.module_id === m.id).map((a) => `Assignment: ${a.title}`),
+    ],
+  }));
+
+  return (
+    <div className="flex flex-col gap-8">
+      <h1 className="text-3xl font-semibold">Add content</h1>
+      <AddContentForm modules={modules ?? []} />
+      <section className={`${card} flex flex-col gap-2`}>
+        <h2 className="text-xl font-semibold">When modules open</h2>
+        <p className="text-ink/70">Students see a module&rsquo;s lessons from this date on. Leave it empty to keep a module closed.</p>
+        <ModuleDates modules={mods} />
+      </section>
+    </div>
+  );
+}
