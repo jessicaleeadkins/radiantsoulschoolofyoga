@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { stripeReady, stripeTestMode } from "@/lib/stripe";
+import { stripeKeyProblem, stripeReady, stripeTestMode } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
 import { PURCHASE_LABEL } from "@/lib/people";
 import { SubNav } from "@/components/SubNav";
@@ -83,7 +83,7 @@ export default async function PaymentsPage() {
           <ol className="flex flex-col gap-3">
             <Step done={ready}>
               Connect your Stripe account.
-              {!ready && <span className={`block text-sm ${muted}`}>Add STRIPE_SECRET_KEY and STRIPE_SYNC_SECRET in Vercel.</span>}
+              {!ready && <span role="alert" className="block text-sm text-red-800">{stripeKeyProblem()}</span>}
             </Step>
             <Step done={connected}>
               Let Stripe tell the app about payments and cancellations.
