@@ -25,6 +25,22 @@ alter table public.lessons add column only_for uuid references public.profiles o
 alter table public.assignments add column track text check (track is null or length(track) between 1 and 60);
 alter table public.assignments add column only_for uuid references public.profiles on delete cascade;
 
+-- Elective tracks belong to the 300HR program only.
+create or replace function public.check_track_program()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.track is not null and (select program from public.modules where id = new.module_id) <> '300HR' then
+    raise exception 'Elective tracks are only for the 300HR program.' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+create trigger lessons_track_program before insert or update of track, module_id on public.lessons
+  for each row execute function public.check_track_program();
+create trigger assignments_track_program before insert or update of track, module_id on public.assignments
+  for each row execute function public.check_track_program();
+
 -- The track a student follows in a module. With none chosen, they see every track.
 create table public.track_choices (
   user_id uuid not null references public.profiles on delete cascade,

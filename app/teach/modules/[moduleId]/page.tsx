@@ -41,6 +41,11 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
       }));
 
   const path = modulePath(lessons ?? [], assignments ?? []);
+  // Elective tracks are a 300HR thing; offer the tracks already used in this module.
+  const tracks =
+    mod.program === "300HR"
+      ? [...new Set([...(lessons ?? []), ...(assignments ?? [])].map((i) => i.track).filter((t): t is string => Boolean(t)))].sort()
+      : undefined;
   // Names for items made just for one student.
   const forIds = [...new Set([...(lessons ?? []), ...(assignments ?? [])].map((i) => i.only_for).filter((x): x is string => Boolean(x)))];
   const { data: forPeople } = forIds.length
@@ -91,7 +96,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
                 const label = `${KIND_LABEL[l.kind] ?? "Lesson"}${quiz.length > 0 ? ` · Quiz (${quiz.length})` : ""}${tags(l)}`;
                 return (
                   <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={label} title={l.title} published={l.published} move={move}>
-                    <EditLesson l={l} />
+                    <EditLesson l={l} tracks={tracks} />
                     {l.kind === "canva" && <QuizBuilder lessonId={l.id} initial={quiz} />}
                   </ItemRow>
                 );
@@ -107,7 +112,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
                   published={a.published}
                   move={move}
                 >
-                  <EditAssignment a={a} categories={categories ?? []} />
+                  <EditAssignment a={a} categories={categories ?? []} tracks={tracks} />
                 </ItemRow>
               );
             })}

@@ -9,13 +9,16 @@ export default async function AddContentPage({ searchParams }: { searchParams: P
   const { module: initialModuleId, for: forId } = await searchParams;
   await requireStaff();
   const supabase = await createServerClient();
-  const [{ data: allModules }, { data: categories }, { data: student }] = await Promise.all([
+  const [{ data: allModules }, { data: categories }, { data: student }, { data: trackRows }, { data: trackRows2 }] = await Promise.all([
     supabase.from("modules").select("id, program, number, title").order("program").order("number"),
     supabase.from("ya_categories").select("id, program, name, sort").order("sort"),
     forId
       ? supabase.from("profiles").select("id, full_name, email, program").eq("id", forId).maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase.from("lessons").select("track").not("track", "is", null),
+    supabase.from("assignments").select("track").not("track", "is", null),
   ]);
+  const tracks = [...new Set([...(trackRows ?? []), ...(trackRows2 ?? [])].map((r) => r.track!).filter(Boolean))].sort();
   // Extra work for one student: only their program's modules.
   const modules = student?.program ? (allModules ?? []).filter((m) => m.program === student.program) : allModules;
   const onlyFor = student ? { id: student.id, name: student.full_name || student.email || "this student" } : null;
@@ -31,7 +34,7 @@ export default async function AddContentPage({ searchParams }: { searchParams: P
         <h1 className={pageTitle}>{onlyFor ? `Extra work for ${onlyFor.name}` : "Add to a module"}</h1>
         <p className={muted}>New items go at the end of the module. Reorder them in the module&rsquo;s editor.</p>
       </div>
-      <AddContentForm modules={modules ?? []} categories={categories ?? []} initialModuleId={initialModuleId} onlyFor={onlyFor} />
+      <AddContentForm modules={modules ?? []} categories={categories ?? []} initialModuleId={initialModuleId} onlyFor={onlyFor} tracks={tracks} />
     </div>
   );
 }

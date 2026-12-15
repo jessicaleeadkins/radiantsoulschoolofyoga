@@ -360,11 +360,20 @@ describe("deleteContent", () => {
 describe("tracks and extras", () => {
   it("adds an assignment to an elective track, just for one student", async () => {
     const f = setup("teacher");
+    f.tables.modules[0].program = "300HR";
     const ANA = "44444444-4444-4444-8444-444444444444";
     expect(
       await addContent({ type: "assignment", moduleId: MOD, title: "Make-up essay", instructions: "Write.", track: " Kundalini ", onlyFor: ANA }),
     ).toEqual({ ok: true });
     expect(f.calls.insert[0].row).toMatchObject({ track: "Kundalini", only_for: ANA });
+  });
+  it("keeps elective tracks to 300HR modules", async () => {
+    const f = setup("teacher");
+    f.tables.modules[0].program = "200HR";
+    expect(await addContent({ type: "assignment", moduleId: MOD, title: "Essay", instructions: "Write.", track: "Kundalini" })).toEqual({
+      ok: false,
+      error: "Elective tracks are only for the 300HR program.",
+    });
   });
   it("leaves both empty by default", async () => {
     const f = setup("teacher");

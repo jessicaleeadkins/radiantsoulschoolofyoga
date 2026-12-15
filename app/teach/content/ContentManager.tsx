@@ -84,7 +84,7 @@ function SaveRow({ message, pending }: { message: { ok: boolean; text: string } 
   );
 }
 
-export function EditLesson({ l }: { l: Lesson }) {
+export function EditLesson({ l, tracks }: { l: Lesson; tracks?: string[] }) {
   const { message, pending, onSubmit } = useSave(l.id);
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
@@ -113,16 +113,13 @@ export function EditLesson({ l }: { l: Lesson }) {
         <Label>Content note (optional)</Label>
         <input name="contentNote" defaultValue={l.content_note ?? ""} className={field} />
       </label>
-      <label className="flex flex-col gap-1">
-        <Label>Elective track (optional)</Label>
-        <input name="track" defaultValue={l.track ?? ""} maxLength={60} placeholder="e.g. Kundalini" className={field} />
-      </label>
+      {tracks && <TrackField value={l.track ?? ""} tracks={tracks} id={`${l.id}-track`} />}
       <SaveRow message={message} pending={pending} />
     </form>
   );
 }
 
-export function EditAssignment({ a, categories }: { a: Assignment; categories: Category[] }) {
+export function EditAssignment({ a, categories, tracks }: { a: Assignment; categories: Category[]; tracks?: string[] }) {
   const { message, pending, onSubmit } = useSave(a.id);
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
@@ -173,10 +170,7 @@ export function EditAssignment({ a, categories }: { a: Assignment; categories: C
         <Label>Content note (optional)</Label>
         <input name="contentNote" defaultValue={a.content_note ?? ""} className={field} />
       </label>
-      <label className="flex flex-col gap-1">
-        <Label>Elective track (optional)</Label>
-        <input name="track" defaultValue={a.track ?? ""} maxLength={60} placeholder="e.g. Kundalini" className={field} />
-      </label>
+      {tracks && <TrackField value={a.track ?? ""} tracks={tracks} id={`${a.id}-track`} />}
       <SaveRow message={message} pending={pending} />
     </form>
   );
@@ -314,5 +308,21 @@ export function ModuleList({ modules, counts }: { modules: Module[]; counts: Map
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The elective track an item belongs to (300HR only). Type a new name to start a new track. */
+export function TrackField({ value, tracks, id }: { value: string; tracks: string[]; id: string }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium text-brand">Elective track (optional)</span>
+      <input name="track" list={`${id}-list`} defaultValue={value} maxLength={60} placeholder="e.g. Kundalini" className={field} />
+      <datalist id={`${id}-list`}>
+        {tracks.map((t) => (
+          <option key={t} value={t} />
+        ))}
+      </datalist>
+      <span className="text-sm text-ink/70">Leave empty for everyone. Pick a track, or type a new name to add one.</span>
+    </label>
   );
 }

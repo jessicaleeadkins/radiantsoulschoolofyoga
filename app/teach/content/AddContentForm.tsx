@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { addContent } from "@/app/teach/content/actions";
+import { TrackField } from "@/app/teach/content/ContentManager";
 import { card, field, mainButton } from "@/components/ui";
 
 type ModuleOption = { id: string; program: string; number: number; title: string };
@@ -22,6 +23,7 @@ export function AddContentForm({
   categories,
   initialModuleId = "",
   onlyFor = null,
+  tracks = [],
 }: {
   modules: ModuleOption[];
   categories: CategoryOption[];
@@ -29,6 +31,8 @@ export function AddContentForm({
   initialModuleId?: string;
   /** Adding extra work for one student: only they will see it. */
   onlyFor?: { id: string; name: string } | null;
+  /** Elective tracks already in use (300HR). */
+  tracks?: string[];
 }) {
   const router = useRouter();
   const [type, setType] = useState<ContentType>("youtube");
@@ -180,11 +184,7 @@ export function AddContentForm({
         </>
       )}
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium text-brand">Elective track (optional)</span>
-        <input name="track" maxLength={60} placeholder="e.g. Kundalini" className={field} />
-        <span className="text-sm text-ink/70">For modules with pathways. Students who follow another track won&rsquo;t see it.</span>
-      </label>
+      {modules.find((m) => m.id === moduleId)?.program === "300HR" && <TrackField value="" tracks={tracks} id="new-item-track" />}
       {onlyFor && <input type="hidden" name="onlyFor" value={onlyFor.id} />}
 
       <label className="flex flex-col gap-1">

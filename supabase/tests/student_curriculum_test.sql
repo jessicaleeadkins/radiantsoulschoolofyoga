@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'ana@example.com'),
@@ -62,5 +62,8 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","r
 select is((select count(*)::int from public.student_module_dates), 0, 'or see anyone else''s');
 select is((select count(*)::int from public.assignments), 3, 'Ana still follows her cohort''s dates');
 reset role;
+select throws_ok($$ insert into public.assignments (module_id, title, kind, instructions, sort, track) values
+  ((select id from public.modules where program = '200HR' and number = 1), 'X', 'essay', 'Write.', 9, 'Kundalini') $$,
+  '22023', null, 'elective tracks are only for 300HR');
 select * from finish();
 rollback;

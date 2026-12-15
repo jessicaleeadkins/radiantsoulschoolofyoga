@@ -106,6 +106,15 @@ async function lessonUrl(v: Parsed): Promise<{ ok: true; url: string | null } | 
   return { ok: true, url: null };
 }
 
+const TRACKS_300_ONLY = "Elective tracks are only for the 300HR program.";
+
+/** Elective tracks belong to 300HR modules only. */
+async function trackAllowed(supabase: Awaited<ReturnType<typeof createServerClient>>, moduleId: string, track: string | null) {
+  if (!track) return true;
+  const { data: mod } = await supabase.from("modules").select("program").eq("id", moduleId).maybeSingle();
+  return mod?.program === "300HR";
+}
+
 export async function addContent(input: unknown): Promise<Result> {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
@@ -114,6 +123,7 @@ export async function addContent(input: unknown): Promise<Result> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
+  if (!(await trackAllowed(supabase, v.moduleId, v.track))) return { ok: false, error: TRACKS_300_ONLY };
 
   if (v.type === "assignment") {
     if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
@@ -170,6 +180,7 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
+  if (!(await trackAllowed(supabase, v.moduleId, v.track))) return { ok: false, error: TRACKS_300_ONLY };
 
   if (v.type === "assignment") {
     if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
