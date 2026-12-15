@@ -36,3 +36,16 @@ export const SUBMISSION_LABEL: Record<string, string> = {
   passed: "Passed",
   needs_revision: "Needs a revision",
 };
+
+/** Where a student stands across their released assignments. */
+export function summarizeAssignments(assignments: { id: string }[], latest: Map<string, { status: string }>) {
+  const summary = { total: assignments.length, passed: 0, waiting: 0, needsRevision: 0, notStarted: 0 };
+  for (const a of assignments) {
+    const status = latest.get(a.id)?.status;
+    if (status === "passed") summary.passed++;
+    else if (status === "submitted") summary.waiting++;
+    else if (status === "needs_revision") summary.needsRevision++;
+    else summary.notStarted++;
+  }
+  return summary;
+}

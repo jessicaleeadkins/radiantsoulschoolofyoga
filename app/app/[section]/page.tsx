@@ -7,6 +7,7 @@ const SECTIONS: Record<string, string> = {
   community: "Community",
   "check-in": "Book a Check-in",
   classes: "Live Classes",
+  workshops: "Workshops",
 };
 
 export default async function ComingSoon({ params }: { params: Promise<{ section: string }> }) {

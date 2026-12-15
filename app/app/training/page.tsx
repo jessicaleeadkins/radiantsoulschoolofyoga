@@ -5,7 +5,7 @@ import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
 import { PROGRAMS } from "@/lib/programs";
 import { TrainingOverview } from "@/components/TrainingOverview";
-import { mainButton } from "@/components/ui";
+import { mainButton, secondaryButton } from "@/components/ui";
 
 export default async function MyTraining() {
   const profile = await requireProfile();
@@ -36,6 +36,9 @@ export default async function MyTraining() {
         <p className="text-accent">{PROGRAMS[profile.program].name}</p>
         <h1 className="text-3xl font-semibold">My Training</h1>
       </div>
+      <Link href="/app/assignments" className={`${secondaryButton} self-start`}>
+        All my readings &amp; reflections
+      </Link>
       <TrainingOverview modules={training.modules} />
     </div>
   );

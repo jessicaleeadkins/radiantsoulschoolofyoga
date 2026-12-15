@@ -7,21 +7,33 @@ function tileNames() {
 }
 
 describe("HomeTiles", () => {
-  it("trainee sees My Training, My Hours, Community, Book a Check-in", () => {
+  it("trainee sees training, assignments, hours, library, community and check-in", () => {
     render(<HomeTiles level="trainee" firstName="Ana" nextUp={null} totalMinutes={0} requiredMinutes={12000} />);
-    expect(tileNames()).toEqual(["My Training", "My Hours", "Community", "Book a Check-in"]);
+    expect(tileNames()).toEqual(["My Training", "My Assignments", "My Hours", "Class Library", "Community", "Book a Check-in"]);
+    expect(screen.queryByText(/Ready to teach/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log practice" })).toHaveAttribute("href", "/app/log");
   });
 
-  it("member and free see Live Classes and Library instead of My Training and My Hours", () => {
+  it("member and free see classes, workshops and the library, no hours or practice log, and the 200-hour invitation", () => {
     for (const level of ["member", "free"] as const) {
       const { unmount } = render(
         <HomeTiles level={level} firstName={null} nextUp={null} totalMinutes={0} requiredMinutes={0} />,
       );
-      expect(tileNames()).toEqual(["Live Classes", "Library", "Community", "Book a Check-in"]);
+      expect(tileNames()).toEqual(["Live Classes", "Workshops", "Class Library", "Community"]);
       expect(screen.queryByText(/hours$/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Log practice" })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Ready to teach?" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "See the 200-hour training" })).toHaveAttribute(
+        "href",
+        "https://radiantsoulschoolofyoga.com/1230-2/",
+      );
       unmount();
     }
+  });
+
+  it("alumni get no 200-hour invitation", () => {
+    render(<HomeTiles level="alumni" firstName={null} nextUp={null} totalMinutes={0} requiredMinutes={0} />);
+    expect(screen.queryByText("Ready to teach?")).not.toBeInTheDocument();
   });
 
   it('shows "86.0 of 200 hours"', () => {

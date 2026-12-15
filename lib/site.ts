@@ -4,3 +4,7 @@ export function siteUrl(): string {
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return "http://localhost:3000";
 }
+
+// Public pages on the school's website that the app points people to.
+export const RADIANCE_URL = "https://radiantsoulschoolofyoga.com/1230-2/";
+export const INFO_FORM_URL = "https://forms.gle/4n37EeNhHa5b3Tiu7";
