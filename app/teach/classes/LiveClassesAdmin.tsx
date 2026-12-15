@@ -203,7 +203,7 @@ export function AddLiveClassForm() {
       key={formKey}
       onSubmit={onSubmit}
       onChange={(e) => {
-        const t = e.target as HTMLInputElement;
+        const t = e.target as unknown as HTMLInputElement;
         if (t.name === "startsAt") setStartsAt(t.value);
       }}
       className={`${card} flex flex-col gap-4`}
