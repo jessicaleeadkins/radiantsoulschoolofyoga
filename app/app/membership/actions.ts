@@ -6,7 +6,8 @@ import { customerFor } from "@/lib/payments";
 import { siteUrl } from "@/lib/site";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
-const NOT_READY: Result = { ok: false, error: "Payments aren't set up yet. Please check back soon." };
+const NOT_READY_TEXT = "Payments aren't set up yet. Please check back soon.";
+const NOT_READY: Result = { ok: false, error: NOT_READY_TEXT };
 const SCHOLARSHIP = "Every membership supports the Radiant Soul scholarship fund. Thank you.";
 
 async function me() {
@@ -30,7 +31,7 @@ export async function startMembership(interval: "month" | "year"): Promise<Resul
     return { ok: false, error: "You're already a member. Manage it in Settings." };
   }
   const amount = interval === "year" ? prices?.membership_yearly_cents : prices?.membership_monthly_cents;
-  if (!amount) return { ok: false, error: interval === "year" ? "Yearly membership isn't offered right now." : NOT_READY.error };
+  if (!amount) return { ok: false, error: interval === "year" ? "Yearly membership isn't offered right now." : NOT_READY_TEXT };
 
   try {
     const customer = await customerFor(supabase, user);
