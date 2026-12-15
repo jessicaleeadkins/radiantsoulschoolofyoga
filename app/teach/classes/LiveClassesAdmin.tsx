@@ -19,6 +19,10 @@ export type AdminClass = {
   past: boolean;
   hasRecording: boolean;
   seriesLabel: string | null;
+  kind?: string;
+  priceDollars?: string;
+  inPerson?: boolean;
+  location?: string | null;
 };
 
 const ORDINAL = ["", "1st", "2nd", "3rd", "4th", "5th"];
@@ -69,6 +73,28 @@ function ClassFields({ c, children }: { c?: AdminClass; children?: ReactNode }) 
             </option>
           ))}
         </select>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1">
+          <span className="font-medium text-brand">Type</span>
+          <select name="kind" defaultValue={c?.kind ?? "class"} className={field}>
+            <option value="class">Class (included in membership)</option>
+            <option value="workshop">Workshop or masterclass (bought separately)</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="font-medium text-brand">Price (optional)</span>
+          <input name="priceDollars" inputMode="decimal" placeholder="Default price" defaultValue={c?.priceDollars ?? ""} className={field} />
+          <span className="text-xs text-ink/60">Empty uses the price set in Payments.</span>
+        </label>
+      </div>
+      <label className="flex items-center gap-3">
+        <input type="checkbox" name="inPerson" defaultChecked={c?.inPerson ?? false} className="h-5 w-5 accent-brand" />
+        <span>Also in person (people can buy a spot)</span>
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-medium text-brand">Where, for in person (optional)</span>
+        <input name="location" maxLength={300} defaultValue={c?.location ?? ""} placeholder="e.g. St. Albans Yoga Fitness" className={field} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Description (optional)</span>

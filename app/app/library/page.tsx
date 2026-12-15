@@ -1,11 +1,25 @@
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { ClassCard } from "@/components/ClassCard";
-import { card, muted, pageTitle } from "@/components/ui";
+import { card, muted, pageTitle, sectionTitle } from "@/components/ui";
+import Link from "next/link";
+import { fulfillCheckout } from "@/lib/payments";
+import { stripeReady } from "@/lib/stripe";
+import { LockedClass } from "./LockedClass";
 
-export default async function LibraryPage() {
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
+  const { checkout } = await searchParams;
   const profile = await requireProfile();
   const supabase = await createServerClient();
+  let bought = false;
+  if (checkout && /^cs_[A-Za-z0-9_]+$/.test(checkout) && stripeReady()) {
+    try {
+      const done = await fulfillCheckout(checkout);
+      bought = done.paid && done.userId === profile.id;
+    } catch (error) {
+      console.error("library: checkout return failed", error instanceof Error ? error.message : error);
+    }
+  }
   // Opening the tab clears its number.
   await supabase.rpc("mark_seen", { p_area: "library" });
   const { data: classes } = await supabase
@@ -16,6 +30,17 @@ export default async function LibraryPage() {
 
   const fullAccess = isStaffRole(profile.role) || ["member", "trainee", "alumni"].includes(profile.level);
   const list = classes ?? [];
+  // What isn't unlocked yet, to buy one at a time.
+  let locked: { id: string; title: string; duration_minutes: number | null; style: string | null }[] = [];
+  let classPrice = 0;
+  if (!fullAccess) {
+    const [catalog, settings] = await Promise.all([
+      supabase.rpc("library_catalog"),
+      supabase.from("payment_settings").select("class_cents").maybeSingle(),
+    ]);
+    locked = (catalog.data ?? []).filter((c) => !c.unlocked);
+    classPrice = settings.data?.class_cents ?? 0;
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -23,7 +48,19 @@ export default async function LibraryPage() {
         <h1 className={pageTitle}>Class library</h1>
         <p className={muted}>Recorded classes to practice with, any time.</p>
       </div>
-      {!fullAccess && <p className={`${card} text-sm`}>You&rsquo;re seeing the free classes. Members get the full library.</p>}
+      {bought && (
+        <p role="status" className="rounded-xl bg-sand-light p-4 text-teal">
+          It&rsquo;s yours! Thank you for supporting the scholarship fund.
+        </p>
+      )}
+      {!fullAccess && (
+        <p className={`${card} text-sm`}>
+          You&rsquo;re seeing your classes. Members get the full library.{" "}
+          <Link href="/app/settings#membership" className="font-medium text-brand underline underline-offset-4">
+            See membership
+          </Link>
+        </p>
+      )}
       {list.length === 0 ? (
         <p>New classes are on their way.</p>
       ) : (
@@ -35,6 +72,16 @@ export default async function LibraryPage() {
             </li>
           ))}
         </ul>
+      )}
+      {locked.length > 0 && classPrice > 0 && stripeReady() && (
+        <section className="flex flex-col gap-3">
+          <h2 className={sectionTitle}>More in the library</h2>
+          <ul className="flex flex-col gap-2">
+            {locked.map((c) => (
+              <LockedClass key={c.id} id={c.id} title={c.title} minutes={c.duration_minutes} style={c.style} price={classPrice} />
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

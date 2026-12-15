@@ -1,24 +1,46 @@
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { classTimeLabel, isPast } from "@/lib/live";
-import { RADIANCE_URL } from "@/lib/site";
+import { fulfillCheckout } from "@/lib/payments";
+import { stripeReady } from "@/lib/stripe";
+import { dollars, listPrice } from "@/lib/stripe-form";
+import { BuyPanel } from "@/components/BuyPanel";
+import { buyLiveClass } from "./actions";
 import { card, mainButton } from "@/components/ui";
 
-export default async function LiveClassesPage() {
-  await requireProfile();
+export default async function LiveClassesPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
+  const { checkout } = await searchParams;
+  const profile = await requireProfile();
   const supabase = await createServerClient();
+
+  // Back from Stripe: record the purchase now, without waiting for Stripe's update.
+  let bought = false;
+  if (checkout && /^cs_[A-Za-z0-9_]+$/.test(checkout) && stripeReady()) {
+    try {
+      const done = await fulfillCheckout(checkout);
+      bought = done.paid && done.userId === profile.id;
+    } catch (error) {
+      console.error("classes: checkout return failed", error instanceof Error ? error.message : error);
+    }
+  }
+
   const since = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-  const [{ data: classes }, { data: links }] = await Promise.all([
+  const [{ data: classes }, { data: links }, { data: settings }, { data: mine }] = await Promise.all([
     supabase
       .from("live_classes")
-      .select("id, title, description, starts_at, duration_minutes, access")
+      .select("id, title, description, starts_at, duration_minutes, access, kind, price_cents, in_person, location")
       .eq("published", true)
       .gte("starts_at", since)
       .order("starts_at")
       .limit(30),
     // Row-level security returns only the links this person may use.
     supabase.from("live_class_links").select("class_id, join_url"),
+    supabase.from("payment_settings").select("class_cents, workshop_cents").maybeSingle(),
+    supabase.from("purchases").select("item_id, attendance").eq("user_id", profile.id),
   ]);
+  const spots = new Map((mine ?? []).map((p) => [p.item_id, p.attendance]));
+  const canSell = stripeReady() && Boolean(settings);
   const linkFor = new Map((links ?? []).map((l) => [l.class_id, l.join_url]));
   const now = new Date();
   const upcoming = (classes ?? []).filter((c) => !isPast(c.starts_at, c.duration_minutes, now));
@@ -29,33 +51,52 @@ export default async function LiveClassesPage() {
         <h1 className="text-2xl font-medium text-brand">Live Classes</h1>
         <p className="text-ink/70">All times are Eastern.</p>
       </div>
+      {bought && (
+        <p role="status" className="rounded-xl bg-sand-light p-4 text-teal">
+          You&rsquo;re in! Thank you for supporting the scholarship fund. Your class is below.
+        </p>
+      )}
       {upcoming.length === 0 ? (
         <p>No live classes on the schedule right now. Check back soon.</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {upcoming.map((c) => {
             const url = linkFor.get(c.id);
+            const list = settings ? listPrice(c, settings) : 0;
+            const spot = spots.get(c.id);
             return (
               <li key={c.id} className={`${card} flex flex-col gap-3`}>
                 <div>
                   <p className="text-sm font-medium text-accent">
                     {classTimeLabel(c.starts_at)} · {c.duration_minutes} min
+                    {c.kind === "workshop" ? " · Workshop" : ""}
+                    {c.in_person ? " · In person or live stream" : ""}
                   </p>
                   <h2 className="text-lg font-medium text-brand">{c.title}</h2>
                   {c.description && <p className="mt-1 whitespace-pre-line">{c.description}</p>}
+                  {c.in_person && c.location && <p className="mt-1 text-sm text-ink/70">In person at {c.location}</p>}
                 </div>
+                {spot === "in_person" && <p className="font-medium text-teal">You have a spot in person. See you there!</p>}
                 {url ? (
                   <a href={url} className={`${mainButton} self-start`}>
-                    Join class
+                    Join live stream
                   </a>
-                ) : (
+                ) : null}
+                {canSell && !spot && (!url || c.in_person) ? (
+                  <BuyPanel
+                    list={list}
+                    liveStream={!url}
+                    inPerson={c.in_person}
+                    buy={buyLiveClass.bind(null, c.id)}
+                  />
+                ) : !url && !spot ? (
                   <p className="text-ink/80">
-                    This class is for members and trainees.{" "}
-                    <a href={RADIANCE_URL} className="font-medium text-brand underline underline-offset-4">
-                      Explore our teacher training
-                    </a>
+                    {c.kind === "workshop" ? `This workshop is ${dollars(list)}.` : "This class is for members."}{" "}
+                    <Link href="/app/settings#membership" className="font-medium text-brand underline underline-offset-4">
+                      See membership
+                    </Link>
                   </p>
-                )}
+                ) : null}
               </li>
             );
           })}

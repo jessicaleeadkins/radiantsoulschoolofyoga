@@ -83,6 +83,32 @@ describe("addLiveClass", () => {
     expect(link).toEqual({ class_id: cls.id, join_url: "https://zoom.us/j/123" });
   });
 
+  it("saves a paid workshop that's also in person", async () => {
+    const f = setup("teacher");
+    expect(
+      await addLiveClass({
+        title: "Backbends",
+        startsAt: "2026-12-20T18:00",
+        durationMinutes: "120",
+        access: "members",
+        joinUrl: "https://zoom.us/j/9",
+        kind: "workshop",
+        priceDollars: "$40",
+        inPerson: "on",
+        location: "St. Albans Yoga Fitness",
+      }),
+    ).toEqual({ ok: true });
+    const [cls] = f.calls.insert.find((c) => c.table === "live_classes")!.row as unknown as Record<string, unknown>[];
+    expect(cls).toMatchObject({ kind: "workshop", price_cents: 4000, in_person: true, location: "St. Albans Yoga Fitness" });
+  });
+
+  it("uses the default price and live stream only unless set", async () => {
+    const f = setup("teacher");
+    await addLiveClass({ title: "Flow", startsAt: "2026-12-20T18:00", durationMinutes: "60", access: "members", joinUrl: "https://zoom.us/j/1" });
+    const [cls] = f.calls.insert.find((c) => c.table === "live_classes")!.row as unknown as Record<string, unknown>[];
+    expect(cls).toMatchObject({ kind: "class", price_cents: null, in_person: false, location: null });
+  });
+
   it('needs a time: "Pick a day and time."', async () => {
     setup("teacher");
     expect(await addLiveClass({ title: "x", startsAt: "", durationMinutes: "60", access: "members", joinUrl: "https://zoom.us/j/1" })).toEqual({

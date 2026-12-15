@@ -2,6 +2,10 @@ import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, pageTitle, sectionTitle, muted, secondaryButton } from "@/components/ui";
 import { EmailForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
+import { JoinButtons, ManageButton } from "./MembershipButtons";
+import { fulfillCheckout } from "@/lib/payments";
+import { stripeReady } from "@/lib/stripe";
+import { dollars } from "@/lib/stripe-form";
 
 const PLAN_LABEL: Record<string, string> = {
   free: "Free account",
@@ -11,14 +15,36 @@ const PLAN_LABEL: Record<string, string> = {
 };
 const PROGRAM_LABEL: Record<string, string> = { "200HR": "Radiance (200HR)", "300HR": "Embodiment (300HR)" };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
-  const { reset } = await searchParams;
-  const profile = await requireProfile();
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ reset?: string; checkout?: string }> }) {
+  const { reset, checkout } = await searchParams;
+  let profile = await requireProfile();
   const supabase = await createServerClient();
-  const [{ data: settings }, { data: auth }] = await Promise.all([
+
+  // Back from Stripe's checkout: record it now, without waiting for Stripe's update to arrive.
+  let joined = false;
+  if (checkout && /^cs_[A-Za-z0-9_]+$/.test(checkout) && stripeReady()) {
+    try {
+      const done = await fulfillCheckout(checkout);
+      joined = done.paid && done.userId === profile.id && done.kind === "membership";
+      if (joined) {
+        const { data: fresh } = await supabase.from("profiles").select("*").eq("id", profile.id).single();
+        if (fresh) profile = fresh;
+      }
+    } catch (error) {
+      console.error("settings: checkout return failed", error instanceof Error ? error.message : error);
+    }
+  }
+
+  const [{ data: settings }, { data: auth }, { data: membership }, { data: prices }] = await Promise.all([
     supabase.from("notification_settings").select("training, library, community, email_mode").eq("user_id", profile.id).maybeSingle(),
     supabase.auth.getUser(),
+    supabase.from("memberships").select("status, current_period_end").eq("user_id", profile.id).maybeSingle(),
+    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents").maybeSingle(),
   ]);
+  const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
+  const renews = membership?.current_period_end
+    ? new Date(membership.current_period_end).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+    : null;
   const email = auth.user?.email ?? profile.email ?? "";
   // A change waiting for confirmation shows until the link in the email is used.
   const pendingEmail = auth.user?.new_email ?? null;
@@ -61,15 +87,45 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         />
       </section>
 
-      <section className={`${card} flex flex-col gap-2`} aria-labelledby="plan">
+      <section id="membership" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="plan">
         <h2 id="plan" className={sectionTitle}>
           Your plan
         </h2>
+        {joined && (
+          <p role="status" className="rounded-xl bg-sand-light p-3 text-teal">
+            Welcome! You&rsquo;re a member now. Thank you for supporting the scholarship fund.
+          </p>
+        )}
         <p className="text-lg text-brand">
           {PLAN_LABEL[profile.level] ?? "Free account"}
           {isStudent && profile.program ? ` · ${PROGRAM_LABEL[profile.program] ?? profile.program}` : ""}
+          {memberLive && profile.level !== "member" ? " · Membership" : ""}
         </p>
-        <p className={muted}>Membership sign-up and billing will be managed here soon.</p>
+        {memberLive ? (
+          <>
+            <p className={muted}>
+              {membership?.status === "past_due"
+                ? "Your last payment didn't go through. Update your card to keep your membership."
+                : renews
+                  ? `Your membership renews on ${renews}.`
+                  : "Your membership is active."}
+            </p>
+            <ManageButton />
+          </>
+        ) : profile.level === "free" && stripeReady() && prices?.membership_monthly_cents ? (
+          <>
+            <p className={muted}>Members join live-stream classes, watch the full class library, and take part in Community. Every membership supports the scholarship fund.</p>
+            <JoinButtons
+              monthly={dollars(prices.membership_monthly_cents)}
+              yearly={prices.membership_yearly_cents ? dollars(prices.membership_yearly_cents) : null}
+            />
+          </>
+        ) : null}
+        {(profile.level === "free" || profile.level === "member") && (
+          <a href="/app/enrol" className="self-start font-medium text-brand underline underline-offset-4">
+            Join a teacher training
+          </a>
+        )}
       </section>
 
       <form action="/auth/signout" method="post">
