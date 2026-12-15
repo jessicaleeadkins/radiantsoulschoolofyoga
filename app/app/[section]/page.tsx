@@ -4,9 +4,7 @@ import { mainButton } from "@/components/ui";
 
 // Sections that arrive in later plans. Each shows a short note until then.
 const SECTIONS: Record<string, string> = {
-  community: "Community",
   "check-in": "Book a Check-in",
-  classes: "Live Classes",
   workshops: "Workshops",
 };
 

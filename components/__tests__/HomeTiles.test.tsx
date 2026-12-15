@@ -48,4 +48,19 @@ describe("HomeTiles", () => {
     expect(screen.getByRole("heading", { name: "Welcome, Ana" })).toBeInTheDocument();
     expect(screen.getByText("Next up: Anatomy lab · Sat, Dec 19")).toBeInTheDocument();
   });
+
+  it("shows the latest announcement when there is one", () => {
+    render(
+      <HomeTiles
+        level="free"
+        firstName={null}
+        nextUp={null}
+        totalMinutes={0}
+        requiredMinutes={0}
+        announcement={{ id: "n1", title: "New moon workshop", body: "Saturday at 10", link_url: null, created_at: "2026-12-14T15:00:00Z" }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "New moon workshop" })).toBeInTheDocument();
+    expect(screen.getByText("Saturday at 10")).toBeInTheDocument();
+  });
 });

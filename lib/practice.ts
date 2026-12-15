@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const SCHOOL_TIME_ZONE = "America/New_York";
+import { SCHOOL_TIME_ZONE } from "@/lib/school";
+export { SCHOOL_TIME_ZONE };
 
 export const LOG_KINDS = [
   { value: "class", label: "Class" },

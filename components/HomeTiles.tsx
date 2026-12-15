@@ -3,6 +3,7 @@ import { formatHours } from "@/lib/hours";
 import { mainButton, secondaryButton } from "@/components/ui";
 import { INFO_FORM_URL, RADIANCE_URL } from "@/lib/site";
 import type { Level } from "@/lib/levels";
+import { AnnouncementCard, type Announcement } from "@/components/AnnouncementCard";
 
 const TRAINEE_TILES = [
   { label: "My Training", href: "/app/training" },
@@ -26,12 +27,14 @@ export function HomeTiles({
   nextUp,
   totalMinutes,
   requiredMinutes,
+  announcement = null,
 }: {
   level: Level;
   firstName: string | null;
   nextUp: string | null;
   totalMinutes: number;
   requiredMinutes: number;
+  announcement?: Announcement | null;
 }) {
   const isTrainee = level === "trainee";
   const tiles = isTrainee ? TRAINEE_TILES : MEMBER_TILES;
@@ -41,6 +44,7 @@ export function HomeTiles({
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-semibold text-brand">{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
       {nextUp && <p>Next up: {nextUp}</p>}
+      {announcement && <AnnouncementCard a={announcement} />}
 
       {isTrainee && (
         <section aria-label="Your hours" className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm">

@@ -19,6 +19,15 @@ export default async function StudentHome() {
   let requiredMinutes = 0;
   let nextUp: string | null = null;
 
+  // Row-level security returns only announcements meant for this person; show the newest.
+  const { data: announcement } = await supabase
+    .from("announcements")
+    .select("id, title, body, link_url, created_at")
+    .eq("published", true)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   if (profile.level === "trainee" && profile.program) {
     const [hours, next] = await Promise.all([
       loadHours(supabase, profile.id, profile.program),
@@ -42,6 +51,7 @@ export default async function StudentHome() {
       nextUp={nextUp}
       totalMinutes={totalMinutes}
       requiredMinutes={requiredMinutes}
+      announcement={announcement}
     />
   );
 }
