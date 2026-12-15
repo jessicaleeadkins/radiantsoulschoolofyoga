@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
-import { deleteContent, moveModuleItem, moveModuleItemTo, quickEditItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
+import { deleteContent, moveItemToModule, moveModuleItem, moveModuleItemTo, quickEditItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
 import { card, field, secondaryButton } from "@/components/ui";
 
 export type Module = { id: string; program: string; number: number; title: string };
@@ -198,7 +198,7 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
   published: boolean;
   children: React.ReactNode;
   /** Arrows and a typed step number for the module's path. */
-  move?: { moduleId: string; position: number; first: boolean; last: boolean; total?: number };
+  move?: { moduleId: string; position: number; first: boolean; last: boolean; total?: number; modules?: { id: string; label: string }[] };
   /** The item's type, editable in place. */
   kind?: string;
 }) {
@@ -250,6 +250,11 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
     const n = Number(step);
     if (!step || !Number.isFinite(n) || n === move.position) return setStep(String(move.position));
     run(() => moveModuleItemTo(move.moduleId, id, n), "Moved.", () => setStep(String(move.position)));
+  }
+  const [target, setTarget] = useState("");
+  function moveToModule() {
+    if (!target) return;
+    run(() => moveItemToModule(table, id, target), "Moved.", () => setTarget(""));
   }
   function commitName() {
     const t = name.trim();
@@ -343,6 +348,29 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
               maxLength={200}
               className={`w-full rounded-lg border border-transparent bg-transparent px-2 py-1 font-medium hover:border-sand focus:border-brand focus:bg-white ${published ? "text-brand" : "text-ink/50"}`}
             />
+            {move.modules && move.modules.length > 0 && (
+              <span className="flex flex-wrap items-center gap-2">
+                <select
+                  value={target}
+                  disabled={pending}
+                  onChange={(e) => setTarget(e.target.value)}
+                  aria-label={`Move "${title}" to another module`}
+                  className="h-9 max-w-full rounded-lg border border-sand bg-white px-2 text-sm"
+                >
+                  <option value="">Move to another module…</option>
+                  {move.modules.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                {target && (
+                  <button type="button" disabled={pending} onClick={moveToModule} className={secondaryButton}>
+                    {pending ? "Moving…" : "Move"}
+                  </button>
+                )}
+              </span>
+            )}
           </span>
         ) : (
           <span className="flex-1">

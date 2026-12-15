@@ -478,6 +478,56 @@ export async function moveModuleItemTo(moduleId: string, itemId: string, positio
   return { ok: true };
 }
 
+/**
+ * Move a step into another module, as its last step. Student progress, submissions and quizzes stay
+ * with it. Moving to the other training clears what belongs to one training: an assignment's hours
+ * category and an elective track.
+ */
+export async function moveItemToModule(table: "lessons" | "assignments", itemId: string, toModuleId: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  if (table !== "lessons" && table !== "assignments") return { ok: false, error: "We couldn't find that item." };
+
+  const item =
+    table === "lessons"
+      ? await supabase.from("lessons").select("id, module_id").eq("id", itemId).maybeSingle()
+      : await supabase.from("assignments").select("id, module_id").eq("id", itemId).maybeSingle();
+  if (item.error) return failed(item.error);
+  if (!item.data) return { ok: false, error: "We couldn't find that item." };
+  const fromId = item.data.module_id;
+  if (fromId === toModuleId) return { ok: false, error: "It's already in that module." };
+
+  const [{ data: from }, { data: to }, lessons, assignments] = await Promise.all([
+    supabase.from("modules").select("id, program").eq("id", fromId).maybeSingle(),
+    supabase.from("modules").select("id, program").eq("id", toModuleId).maybeSingle(),
+    supabase.from("lessons").select("sort").eq("module_id", toModuleId),
+    supabase.from("assignments").select("sort").eq("module_id", toModuleId),
+  ]);
+  if (!to) return { ok: false, error: "We couldn't find that module." };
+  const loadError = lessons.error ?? assignments.error;
+  if (loadError) return failed(loadError);
+  const last = Math.max(0, ...[...(lessons.data ?? []), ...(assignments.data ?? [])].map((r) => r.sort ?? 0));
+  const otherTraining = from?.program !== to.program;
+
+  const { error } =
+    table === "lessons"
+      ? await supabase
+          .from("lessons")
+          .update({ module_id: to.id, sort: last + 1, ...(otherTraining ? { track: null } : {}) })
+          .eq("id", itemId)
+      : await supabase
+          .from("assignments")
+          .update({ module_id: to.id, sort: last + 1, ...(otherTraining ? { category_id: null, track: null } : {}) })
+          .eq("id", itemId);
+  if (error) return failed(error);
+  revalidatePath(`/teach/modules/${fromId}`);
+  revalidatePath(`/teach/modules/${to.id}`);
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
 const LESSON_KINDS = ["canva", "youtube", "reading", "link"] as const;
 const ASSIGNMENT_KINDS = ["essay", "reading"] as const;
 

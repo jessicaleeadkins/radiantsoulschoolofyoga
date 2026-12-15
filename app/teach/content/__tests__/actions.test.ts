@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, deleteContent, moveModuleItem, moveModuleItemTo, quickEditItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, deleteContent, moveModuleItem, moveModuleItemTo, moveItemToModule, quickEditItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -437,5 +437,60 @@ describe("inline step edits", () => {
   it("needs a title", async () => {
     stepSetup();
     expect(await quickEditItem("lessons", "l1", { title: "  " })).toEqual({ ok: false, error: "Please give it a title." });
+  });
+});
+
+describe("moveItemToModule", () => {
+  const OTHER = "55555555-5555-4555-8555-555555555555";
+  const ADV = "66666666-6666-4666-8666-666666666666";
+  function moveSetup(role = "teacher") {
+    return useFake({
+      user: { id: "me" },
+      tables: {
+        profiles: [{ id: "me", role }],
+        modules: [
+          { id: MOD, program: "200HR", number: 1 },
+          { id: OTHER, program: "200HR", number: 2 },
+          { id: ADV, program: "300HR", number: 1 },
+        ],
+        lessons: [
+          { id: "l1", module_id: MOD, sort: 1, track: null },
+          { id: "l9", module_id: OTHER, sort: 4, track: null },
+        ],
+        assignments: [
+          { id: "a1", module_id: MOD, sort: 2, category_id: "cat-200", track: null },
+          { id: "a9", module_id: OTHER, sort: 5, category_id: null, track: null },
+        ],
+      },
+    });
+  }
+
+  it("puts a step at the end of the other module, keeping its student work and quiz with it", async () => {
+    const f = moveSetup();
+    expect(await moveItemToModule("lessons", "l1", OTHER)).toEqual({ ok: true });
+    expect(f.calls.update).toHaveLength(1);
+    expect(f.calls.update[0]).toMatchObject({ table: "lessons", values: { module_id: OTHER, sort: 6 } });
+  });
+  it("keeps an assignment's hours category within the same training", async () => {
+    const f = moveSetup();
+    await moveItemToModule("assignments", "a1", OTHER);
+    expect(f.calls.update[0].values).toEqual({ module_id: OTHER, sort: 6 });
+  });
+  it("clears the hours category and elective track when it moves to the other training", async () => {
+    const f = moveSetup();
+    await moveItemToModule("assignments", "a1", ADV);
+    expect(f.calls.update[0].values).toEqual({ module_id: ADV, sort: 1, category_id: null, track: null });
+  });
+  it("says when it's already there, or the module is gone", async () => {
+    moveSetup();
+    expect(await moveItemToModule("lessons", "l1", MOD)).toEqual({ ok: false, error: "It's already in that module." });
+    expect(await moveItemToModule("lessons", "l1", "77777777-7777-4777-8777-777777777777")).toEqual({
+      ok: false,
+      error: "We couldn't find that module.",
+    });
+  });
+  it("is for teachers", async () => {
+    moveSetup("student");
+    expect(await moveItemToModule("lessons", "l1", OTHER)).toEqual({ ok: false, error: "Only teachers can do that." });
   });
 });
