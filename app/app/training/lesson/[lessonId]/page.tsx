@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
+import { moduleDates } from "@/lib/training-data";
 import { toEmbedUrl, type LessonKind } from "@/lib/embeds";
 import { canOpenModule, lockedLessons, stepAfter, stepHref } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
@@ -27,7 +28,9 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
     .select("id, number, title, opens_on, program")
     .eq("id", lesson.module_id)
     .maybeSingle();
-  if (!mod || !canOpenModule(mod, profile, todayInSchoolTz(new Date()))) notFound();
+  if (!mod) notFound();
+  const opensOn = (await moduleDates(supabase, profile.id)).get(mod.id) ?? null;
+  if (!canOpenModule({ ...mod, opens_on: opensOn }, profile, todayInSchoolTz(new Date()))) notFound();
 
   const [{ data: siblings }, { data: siblingTasks }, { data: progress }, { data: quizRows }] = await Promise.all([
     supabase.from("lessons").select("id, sort").eq("module_id", mod.id).eq("published", true),

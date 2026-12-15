@@ -368,18 +368,6 @@ export async function setLibraryPublished(classId: string, published: boolean): 
   return { ok: true };
 }
 
-export async function setModuleOpensOn(moduleId: string, opensOn: string): Promise<Result> {
-  const supabase = await createServerClient();
-  const me = await whoAmI(supabase);
-  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
-  if (opensOn && !DATE.test(opensOn)) return { ok: false, error: "Please pick a date." };
-
-  const { error } = await supabase.from("modules").update({ opens_on: opensOn || null }).eq("id", moduleId);
-  if (error) return failed(error);
-  revalidatePath("/teach/content");
-  return { ok: true };
-}
-
 type Client = Awaited<ReturnType<typeof createServerClient>>;
 
 /** Lessons and assignments share one order per module, so a new item goes after the last of either. */
@@ -437,14 +425,9 @@ const moduleSchema = z.object({
     .max(1000, "Please keep the description under 1,000 characters.")
     .optional()
     .transform((s) => s || null),
-  opensOn: z
-    .string()
-    .optional()
-    .refine((s) => !s || DATE.test(s), "Please pick a date.")
-    .transform((s) => s || null),
 });
 
-/** Save a module's title, description and open date. */
+/** Save a module's title and description. Open dates are set per cohort in Curriculum. */
 export async function updateModule(moduleId: string, input: unknown): Promise<Result> {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
@@ -455,7 +438,7 @@ export async function updateModule(moduleId: string, input: unknown): Promise<Re
 
   const { error } = await supabase
     .from("modules")
-    .update({ title: v.title, description: v.description, opens_on: v.opensOn })
+    .update({ title: v.title, description: v.description })
     .eq("id", moduleId);
   if (error) return failed(error);
   revalidatePath("/teach/content");

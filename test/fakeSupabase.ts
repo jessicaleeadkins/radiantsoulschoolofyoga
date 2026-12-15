@@ -71,8 +71,8 @@ export function fakeSupabase(opts: {
       },
       upsert: (row: Row, options?: { onConflict?: string }) => {
         calls.upsert.push({ table, row });
-        const key = options?.onConflict ?? "id";
-        const existing = rows.find((r) => r[key] === row[key]);
+        const keys = (options?.onConflict ?? "id").split(",").map((k) => k.trim());
+        const existing = rows.find((r) => keys.every((k) => r[k] === row[k]));
         if (existing) Object.assign(existing, row);
         else rows.push({ ...row });
         return Promise.resolve({ data: null, error: null });

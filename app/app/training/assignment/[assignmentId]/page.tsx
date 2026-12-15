@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isStaffRole, requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
+import { moduleDates } from "@/lib/training-data";
 import { canOpenModule, latestByAssignment, lockedLessons, SUBMISSION_LABEL } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { SubmitForm } from "./SubmitForm";
@@ -28,7 +29,9 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
     .maybeSingle();
   if (!assignment) notFound();
   const { data: mod } = await supabase.from("modules").select("id, number, title, opens_on, program").eq("id", assignment.module_id).maybeSingle();
-  if (!mod || !canOpenModule(mod, profile, todayInSchoolTz(new Date()))) notFound();
+  if (!mod) notFound();
+  const opensOn = (await moduleDates(supabase, profile.id)).get(mod.id) ?? null;
+  if (!canOpenModule({ ...mod, opens_on: opensOn }, profile, todayInSchoolTz(new Date()))) notFound();
 
   // One path per module: a lecture quiz not yet passed locks the steps after it, assignments included.
   if (!isStaffRole(profile.role)) {
