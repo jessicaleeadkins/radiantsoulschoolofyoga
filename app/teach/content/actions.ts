@@ -9,6 +9,12 @@ import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 export type Result = { ok: true } | { ok: false; error: string };
 
 const base = {
+  summary: z
+    .string()
+    .trim()
+    .max(600, "Please keep the summary under 600 characters.")
+    .optional()
+    .transform((v) => v || null),
   moduleId: z.string().uuid("Pick a module."),
   title: z.string().trim().min(1, "Add a title.").max(200, "Please keep the title under 200 characters."),
   contentNote: z
@@ -134,6 +140,7 @@ export async function addContent(input: unknown): Promise<Result> {
     url,
     body: v.type === "reading" ? v.body : null,
     content_note: v.contentNote,
+    summary: v.summary,
     sort: (existing?.length ?? 0) + 1,
     created_by: me!.id,
   });
@@ -184,6 +191,7 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
         url: checked.url,
         body: v.type === "reading" ? v.body : null,
         content_note: v.contentNote,
+        summary: v.summary,
       })
       .eq("id", itemId);
     if (error) return failed(error);
@@ -200,6 +208,48 @@ export async function setContentPublished(table: "lessons" | "assignments", item
   if (table !== "lessons" && table !== "assignments") return { ok: false, error: "We couldn't save that. Please try again." };
   const { error } = await supabase.from(table).update({ published: Boolean(published) }).eq("id", itemId);
   if (error) return failed(error);
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+type QuizQuestionInput = { prompt: string; options: string[]; correctIndex: number; explanation?: string | null };
+
+/** Replace a lecture's quiz. An empty list removes it (the lecture goes back to "Mark as done"). */
+export async function saveQuiz(lessonId: string, input: QuizQuestionInput[]): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  const list = Array.isArray(input) ? input : [];
+  if (list.length > 20) return { ok: false, error: "Please keep a quiz to 20 questions or fewer." };
+
+  const clean = [];
+  for (const [i, raw] of list.entries()) {
+    const n = i + 1;
+    const prompt = String(raw?.prompt ?? "").trim();
+    const options = (Array.isArray(raw?.options) ? raw.options : []).map((o) => String(o).trim()).filter(Boolean);
+    if (!prompt) return { ok: false, error: `Question ${n} needs a question.` };
+    if (options.length < 2) return { ok: false, error: `Question ${n} needs at least 2 answers.` };
+    if (options.length > 6) return { ok: false, error: `Question ${n} can have at most 6 answers.` };
+    const correct = Number(raw?.correctIndex);
+    if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) {
+      return { ok: false, error: `Question ${n}: pick which answer is right.` };
+    }
+    clean.push({ id: crypto.randomUUID(), prompt, options, correct, explanation: String(raw?.explanation ?? "").trim() || null, sort: n });
+  }
+
+  const del = await supabase.from("lesson_quiz_questions").delete().eq("lesson_id", lessonId);
+  if (del.error) return failed(del.error);
+  if (clean.length > 0) {
+    const q = await supabase
+      .from("lesson_quiz_questions")
+      .insert(clean.map((c) => ({ id: c.id, lesson_id: lessonId, prompt: c.prompt, options: c.options, sort: c.sort })));
+    if (q.error) return failed(q.error);
+    const k = await supabase
+      .from("lesson_quiz_keys")
+      .insert(clean.map((c) => ({ question_id: c.id, correct_index: c.correct, explanation: c.explanation })));
+    if (k.error) return failed(k.error);
+  }
   revalidatePath("/teach/content");
   revalidatePath("/app/training", "layout");
   return { ok: true };

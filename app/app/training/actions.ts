@@ -26,6 +26,26 @@ export async function setLessonDone(lessonId: string, done: boolean): Promise<Re
   return { ok: true };
 }
 
+export type QuizResult =
+  | { ok: true; score: number; total: number; passed: boolean; wrong: string[] }
+  | { ok: false; error: string };
+
+/** Grade a lecture quiz on the server. Passing (80%+) marks the lecture done and opens what follows. */
+export async function submitQuiz(lessonId: string, answers: number[]): Promise<QuizResult> {
+  if (!Array.isArray(answers) || answers.length === 0 || answers.some((a) => !Number.isInteger(a) || a < 0)) {
+    return { ok: false, error: "Answer every question, then check your answers." };
+  }
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers });
+  if (error || !data) {
+    console.error("submitQuiz failed", error?.code, error?.message);
+    return { ok: false, error: "We couldn't check your answers. Please try again." };
+  }
+  const r = data as { score: number; total: number; passed: boolean; wrong: string[] };
+  if (r.passed) revalidatePath("/app/training", "layout");
+  return { ok: true, score: r.score, total: r.total, passed: r.passed, wrong: r.wrong ?? [] };
+}
+
 const submissionSchema = z.object({
   assignmentId: z.string().uuid(),
   body: z.string().trim().min(1, "Write something before you send it.").max(20000, "That's a little long. Please trim it."),

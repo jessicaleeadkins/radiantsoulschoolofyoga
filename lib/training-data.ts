@@ -1,18 +1,21 @@
 import type { createServerClient } from "@/lib/supabase/server";
 import type { ProgramCode } from "@/lib/programs";
-import { isModuleOpen, latestByAssignment, moduleProgress } from "@/lib/training";
+import { isModuleOpen, latestByAssignment, lockedLessons, moduleProgress } from "@/lib/training";
 
 type Client = Awaited<ReturnType<typeof createServerClient>>;
 
 /** A student's view of their program: modules with open state, lessons, assignments and progress. */
 export async function loadTraining(supabase: Client, userId: string, program: ProgramCode, today: string) {
-  const [modules, lessons, assignments, progress, submissions] = await Promise.all([
+  const [modules, lessons, assignments, progress, submissions, quizzes] = await Promise.all([
     supabase.from("modules").select("id, number, title, opens_on").eq("program", program).order("number"),
-    supabase.from("lessons").select("id, module_id, title, kind, sort").eq("published", true).order("sort"),
+    supabase.from("lessons").select("id, module_id, title, kind, sort, summary").eq("published", true).order("sort"),
     supabase.from("assignments").select("id, module_id, title, kind, due_on, sort").eq("published", true).order("sort"),
     supabase.from("lesson_progress").select("lesson_id").eq("user_id", userId),
     supabase.from("submissions").select("assignment_id, status, created_at").eq("user_id", userId),
+    supabase.from("lesson_quiz_questions").select("lesson_id"),
   ]);
+  // Lectures with a quiz: they count as done once the quiz is passed, and lock what follows until then.
+  const quizIds = new Set((quizzes.data ?? []).map((q) => q.lesson_id));
 
   const doneIds = new Set((progress.data ?? []).map((p) => p.lesson_id));
   const latest = latestByAssignment(submissions.data ?? []);
@@ -20,12 +23,20 @@ export async function loadTraining(supabase: Client, userId: string, program: Pr
   return {
     doneIds,
     latest,
+    quizIds,
     modules: (modules.data ?? []).map((m) => {
       const open = isModuleOpen(m.opens_on, today);
       // Staff can read every lesson; only show what this student would see.
       const moduleLessons = open ? (lessons.data ?? []).filter((l) => l.module_id === m.id) : [];
       const moduleAssignments = open ? (assignments.data ?? []).filter((a) => a.module_id === m.id) : [];
-      return { ...m, open, lessons: moduleLessons, assignments: moduleAssignments, progress: moduleProgress(moduleLessons, doneIds) };
+      return {
+        ...m,
+        open,
+        lessons: moduleLessons,
+        assignments: moduleAssignments,
+        progress: moduleProgress(moduleLessons, doneIds),
+        locked: lockedLessons(moduleLessons, quizIds, doneIds),
+      };
     }),
   };
 }

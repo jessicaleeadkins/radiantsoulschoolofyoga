@@ -27,7 +27,7 @@ export default async function ViewAsModule({ params }: { params: Promise<{ id: s
           Back to {name.split(" ")[0]}&rsquo;s view
         </Link>
       </div>
-      <ModuleView mod={mod} doneIds={training.doneIds} latest={training.latest} readOnly />
+      <ModuleView mod={mod} doneIds={training.doneIds} latest={training.latest} quizIds={training.quizIds} readOnly />
     </div>
   );
 }

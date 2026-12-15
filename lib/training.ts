@@ -59,3 +59,17 @@ export function canOpenModule(
   const staff = viewer.role === "teacher" || viewer.role === "admin";
   return (staff || mod.program === viewer.program) && isModuleOpen(mod.opens_on, today);
 }
+
+/**
+ * Lessons a student can't open yet: everything after the first lecture (in lesson order)
+ * whose quiz they haven't passed. Passing a quiz marks its lecture done.
+ */
+export function lockedLessons<T extends { id: string; sort: number }>(lessons: T[], quizIds: Set<string>, doneIds: Set<string>): Set<string> {
+  const locked = new Set<string>();
+  let blocked = false;
+  for (const l of [...lessons].sort((a, b) => a.sort - b.sort)) {
+    if (blocked) locked.add(l.id);
+    else if (quizIds.has(l.id) && !doneIds.has(l.id)) blocked = true;
+  }
+  return locked;
+}

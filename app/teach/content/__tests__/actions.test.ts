@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, saveQuiz, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -235,5 +235,48 @@ describe("updateContent", () => {
     expect(f.calls.update[0]).toMatchObject({ table: "lessons", values: { published: false } });
     setup("student");
     expect(await updateContent("l0", { type: "reading", moduleId: MOD, title: "x", body: "y" })).toEqual({ ok: false, error: "Only teachers can do that." });
+  });
+});
+
+describe("lesson summaries", () => {
+  it("saves a summary with a lesson edit", async () => {
+    const f = setup("teacher");
+    await updateContent("l0", { type: "reading", moduleId: MOD, title: "Intro", body: "Text", summary: "A short welcome." });
+    expect(f.calls.update[0].values).toMatchObject({ summary: "A short welcome." });
+  });
+});
+
+describe("saveQuiz", () => {
+  const q = { prompt: "Yoga means", options: ["To stretch", "To yoke"], correctIndex: 1, explanation: "From yuj." };
+
+  it("replaces the lecture's questions and answer keys", async () => {
+    const f = setup("teacher");
+    expect(await saveQuiz("l0", [q, { ...q, prompt: "Again" }])).toEqual({ ok: true });
+    expect(f.calls.delete[0]).toMatchObject({ table: "lesson_quiz_questions", filters: [["lesson_id", "l0"]] });
+    const questions = f.calls.insert.find((c) => c.table === "lesson_quiz_questions")!.row as unknown as Record<string, unknown>[];
+    expect(questions.map((x) => [x.prompt, x.sort])).toEqual([
+      ["Yoga means", 1],
+      ["Again", 2],
+    ]);
+    const keys = f.calls.insert.find((c) => c.table === "lesson_quiz_keys")!.row as unknown as Record<string, unknown>[];
+    expect(keys[0]).toEqual({ question_id: questions[0].id, correct_index: 1, explanation: "From yuj." });
+  });
+
+  it("an empty list removes the quiz", async () => {
+    const f = setup("teacher");
+    expect(await saveQuiz("l0", [])).toEqual({ ok: true });
+    expect(f.calls.insert).toHaveLength(0);
+  });
+
+  it("checks each question", async () => {
+    setup("teacher");
+    expect(await saveQuiz("l0", [{ ...q, options: ["Only one"] }])).toEqual({ ok: false, error: "Question 1 needs at least 2 answers." });
+    expect(await saveQuiz("l0", [{ ...q, correctIndex: 5 }])).toEqual({ ok: false, error: "Question 1: pick which answer is right." });
+    expect(await saveQuiz("l0", [{ ...q, prompt: " " }])).toEqual({ ok: false, error: "Question 1 needs a question." });
+  });
+
+  it("only teachers edit quizzes", async () => {
+    setup("student");
+    expect(await saveQuiz("l0", [q])).toEqual({ ok: false, error: "Only teachers can do that." });
   });
 });

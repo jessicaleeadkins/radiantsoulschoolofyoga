@@ -28,7 +28,13 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
       <Link href={`/app/training?program=${program}`} className="text-brand underline-offset-4 hover:underline">
         ← {profile.program === program ? "My Training" : "Coursework"}
       </Link>
-      <ModuleView mod={mod} doneIds={training.doneIds} latest={training.latest} />
+      {/* Teachers browsing the coursework are never locked out; students follow the quizzes in order. */}
+      <ModuleView
+        mod={isStaffRole(profile.role) ? { ...mod, locked: new Set<string>() } : mod}
+        doneIds={training.doneIds}
+        latest={training.latest}
+        quizIds={training.quizIds}
+      />
     </div>
   );
 }

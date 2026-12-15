@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { nextLesson, SUBMISSION_LABEL } from "@/lib/training";
 import { ProgressBar } from "@/components/ProgressBar";
 import { card, mainButton } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 
 const KIND_LABEL: Record<string, string> = {
   youtube: "Virtual class",
@@ -15,7 +16,8 @@ type Mod = {
   number: number;
   title: string;
   progress: { done: number; total: number };
-  lessons: { id: string; title: string; kind: string; sort: number }[];
+  lessons: { id: string; title: string; kind: string; sort: number; summary?: string | null }[];
+  locked?: Set<string>;
   assignments: { id: string; title: string; kind: string }[];
 };
 
@@ -27,14 +29,20 @@ export function ModuleView({
   mod,
   doneIds,
   latest,
+  quizIds = new Set<string>(),
   readOnly = false,
 }: {
   mod: Mod;
   doneIds: Set<string>;
   latest: Map<string, { status: string }>;
+  quizIds?: Set<string>;
   readOnly?: boolean;
 }) {
-  const next = nextLesson(mod.lessons, doneIds);
+  const locked = mod.locked ?? new Set<string>();
+  const next = nextLesson(
+    mod.lessons.filter((l) => !locked.has(l.id)),
+    doneIds,
+  );
   const row = (href: string, className: string, children: ReactNode) =>
     readOnly ? (
       <div className={className}>{children}</div>
@@ -64,26 +72,34 @@ export function ModuleView({
         <ul className="flex flex-col gap-2">
           {mod.lessons.map((l) => {
             const done = doneIds.has(l.id);
+            const isLocked = locked.has(l.id);
+            const hasQuiz = quizIds.has(l.id);
+            const body = (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${done ? "border-teal bg-teal text-white" : "border-sand text-ink/40"}`}
+                >
+                  {done ? "✓" : isLocked ? <Icon name="lock" className="h-4 w-4" /> : ""}
+                </span>
+                <span className="flex-1">
+                  <span className={`block font-medium ${isLocked ? "text-ink/50" : "text-brand"}`}>{l.title}</span>
+                  <span className="text-sm text-ink/70">
+                    {KIND_LABEL[l.kind] ?? "Lesson"}
+                    {hasQuiz && (done ? " · Quiz passed" : " · Quiz")}
+                    {done && !hasQuiz ? " · Done" : ""}
+                  </span>
+                  {l.summary && <span className="mt-1 line-clamp-2 block text-sm text-ink/70">{l.summary}</span>}
+                  {isLocked && <span className="mt-1 block text-xs text-accent">Opens when you pass the quiz before it</span>}
+                </span>
+              </>
+            );
             return (
               <li key={l.id}>
-                {row(
-                  `/app/training/lesson/${l.id}`,
-                  `${card} flex items-center gap-4 py-4`,
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${done ? "border-teal bg-teal text-white" : "border-sand"}`}
-                    >
-                      {done ? "✓" : ""}
-                    </span>
-                    <span className="flex-1">
-                      <span className="block font-medium text-brand">{l.title}</span>
-                      <span className="text-sm text-ink/70">
-                        {KIND_LABEL[l.kind] ?? "Lesson"}
-                        {done ? " · Done" : ""}
-                      </span>
-                    </span>
-                  </>,
+                {isLocked ? (
+                  <div className={`${card} flex items-start gap-4 py-4 opacity-80`}>{body}</div>
+                ) : (
+                  row(`/app/training/lesson/${l.id}`, `${card} flex items-start gap-4 py-4`, body)
                 )}
               </li>
             );

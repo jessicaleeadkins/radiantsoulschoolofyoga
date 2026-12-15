@@ -81,3 +81,28 @@ describe("canOpenModule", () => {
     expect(canOpenModule({ program: "200HR", opens_on: null }, { program: null, role: "admin" }, "2026-12-14")).toBe(false);
   });
 });
+
+describe("lockedLessons", () => {
+  const lessons = [
+    { id: "l1", sort: 1 },
+    { id: "l2", sort: 2 },
+    { id: "l3", sort: 3 },
+    { id: "l4", sort: 4 },
+  ];
+  it("locks everything after a lecture whose quiz isn't passed", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons(lessons, new Set(["l2"]), new Set(["l1"]))]).toEqual(["l3", "l4"]);
+  });
+  it("opens the rest once the quiz is passed", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons(lessons, new Set(["l2"]), new Set(["l2"]))]).toEqual([]);
+  });
+  it("leaves everything open when no lesson has a quiz", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons(lessons, new Set(), new Set())]).toEqual([]);
+  });
+  it("follows lesson order, not list order", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons([lessons[3], lessons[0], lessons[1]], new Set(["l1"]), new Set())]).toEqual(["l2", "l4"]);
+  });
+});
