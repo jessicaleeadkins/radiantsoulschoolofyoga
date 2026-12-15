@@ -25,7 +25,7 @@ export default async function ContentPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <h1 className="text-3xl font-semibold">Add training content</h1>
+        <h1 className="text-2xl font-medium text-brand">Add training content</h1>
         <p className="text-ink/70">For lectures, virtual classes and assignments inside a YTT module. Not part of a module?</p>
         <nav aria-label="Other things to add" className="flex flex-wrap gap-2">
           <Link href="/teach/library" className={secondaryButton}>
@@ -41,7 +41,7 @@ export default async function ContentPage() {
       </div>
       <AddContentForm modules={modules ?? []} categories={categories ?? []} />
       <section className={`${card} flex flex-col gap-2`}>
-        <h2 className="text-xl font-semibold">When modules open</h2>
+        <h2 className="text-lg font-medium">When modules open</h2>
         <p className="text-ink/70">Students see a module&rsquo;s lessons from this date on. Leave it empty to keep a module closed.</p>
         <ModuleDates modules={mods} />
       </section>

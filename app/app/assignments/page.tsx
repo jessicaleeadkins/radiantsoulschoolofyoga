@@ -20,7 +20,7 @@ export default async function MyAssignments() {
   if (!enrolled || !profile.program) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-3xl font-semibold">My Assignments</h1>
+        <h1 className="text-2xl font-medium text-brand">My Assignments</h1>
         <p>
           {isStaffRole(profile.role)
             ? "Assignments show here for enrolled students. To see a student's, open Teach, then Users, then View as."
@@ -46,7 +46,7 @@ export default async function MyAssignments() {
     <div className="flex flex-col gap-6">
       <div>
         <p className="text-accent">{PROGRAMS[profile.program].name}</p>
-        <h1 className="text-3xl font-semibold">My Assignments</h1>
+        <h1 className="text-2xl font-medium text-brand">My Assignments</h1>
       </div>
 
       {summary.total > 0 ? (
@@ -61,7 +61,7 @@ export default async function MyAssignments() {
 
       {open.map((m) => (
         <section key={m.id} aria-labelledby={`module-${m.id}`} className="flex flex-col gap-3">
-          <h2 id={`module-${m.id}`} className="text-xl font-semibold text-brand">
+          <h2 id={`module-${m.id}`} className="text-lg font-medium text-brand">
             <span className="block text-sm font-medium uppercase tracking-wide text-accent">Module {m.number}</span>
             {m.title}
           </h2>

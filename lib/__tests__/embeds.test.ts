@@ -43,3 +43,15 @@ describe("isCanvaShortlink", () => {
     expect(isCanvaShortlink("https://www.canva.com/design/DAG/tok/view")).toBe(false);
   });
 });
+
+describe("youtubeThumbnail", () => {
+  it("gives the video's still for a youtu.be or watch link", async () => {
+    const { youtubeThumbnail } = await import("@/lib/embeds");
+    expect(youtubeThumbnail("https://youtu.be/Oh0iPuT5uEI")).toBe("https://i.ytimg.com/vi/Oh0iPuT5uEI/hqdefault.jpg");
+    expect(youtubeThumbnail("https://www.youtube.com/watch?v=Oh0iPuT5uEI")).toBe("https://i.ytimg.com/vi/Oh0iPuT5uEI/hqdefault.jpg");
+  });
+  it("is null for anything else", async () => {
+    const { youtubeThumbnail } = await import("@/lib/embeds");
+    expect(youtubeThumbnail("https://vimeo.com/1")).toBeNull();
+  });
+});

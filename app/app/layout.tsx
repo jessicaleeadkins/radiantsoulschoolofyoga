@@ -6,7 +6,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const profile = await requireProfile();
   return (
     <>
-      <AppHeader showTeach={isStaffRole(profile.role)} />
+      <AppHeader showTeach={isStaffRole(profile.role)} level={profile.level} />
       <main className={page}>{children}</main>
     </>
   );

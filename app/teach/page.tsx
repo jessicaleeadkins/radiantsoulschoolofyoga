@@ -15,7 +15,7 @@ export default async function TeachToday() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold">Today</h1>
+      <h1 className="text-2xl font-medium text-brand">Today</h1>
       <section className={`${card} flex flex-col gap-4`}>
         <Link href="/teach/review" className={mainButton}>
           Work to review ({toReview})

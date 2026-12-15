@@ -106,6 +106,88 @@ export type Database = {
           { foreignKeyName: "announcements_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      forum_posts: {
+        Row: {
+          author_id: string
+          author_is_staff: boolean
+          author_name: string | null
+          body: string
+          created_at: string
+          id: string
+          last_activity_at: string
+          pinned: boolean
+          private: boolean
+          reply_count: number
+          space: Database["public"]["Enums"]["forum_space"]
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          author_is_staff?: boolean
+          author_name?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string
+          pinned?: boolean
+          private?: boolean
+          reply_count?: number
+          space?: Database["public"]["Enums"]["forum_space"]
+          title: string
+        }
+        Update: {
+          author_id?: string
+          author_is_staff?: boolean
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string
+          pinned?: boolean
+          private?: boolean
+          reply_count?: number
+          space?: Database["public"]["Enums"]["forum_space"]
+          title?: string
+        }
+        Relationships: [
+          { foreignKeyName: "forum_posts_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      forum_replies: {
+        Row: {
+          author_id: string
+          author_is_staff: boolean
+          author_name: string | null
+          body: string
+          created_at: string
+          id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          author_is_staff?: boolean
+          author_name?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          post_id: string
+        }
+        Update: {
+          author_id?: string
+          author_is_staff?: boolean
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "forum_replies_post_id_fkey"; columns: ["post_id"]; isOneToOne: false; referencedRelation: "forum_posts"; referencedColumns: ["id"] },
+          { foreignKeyName: "forum_replies_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       live_classes: {
         Row: {
           access: Database["public"]["Enums"]["library_access"]
@@ -611,6 +693,7 @@ export type Database = {
       can_access_program: { Args: { p: Database["public"]["Enums"]["program_code"] }; Returns: boolean }
       has_membership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       school_today: { Args: Record<PropertyKey, never>; Returns: string }
@@ -620,6 +703,7 @@ export type Database = {
       announcement_audience: "everyone" | "members" | "trainees"
       assignment_kind: "essay" | "reading"
       block_type: "together" | "breakout" | "asana_lab"
+      forum_space: "school" | "everyone"
       lesson_kind: "youtube" | "canva" | "reading" | "link"
       library_access: "free" | "members"
       log_kind: "class" | "meditation" | "self_practice" | "teaching"
@@ -648,6 +732,7 @@ export const Constants = {
       announcement_audience: ["everyone", "members", "trainees"],
       assignment_kind: ["essay", "reading"],
       block_type: ["together", "breakout", "asana_lab"],
+      forum_space: ["school", "everyone"],
       lesson_kind: ["youtube", "canva", "reading", "link"],
       library_access: ["free", "members"],
       log_kind: ["class", "meditation", "self_practice", "teaching"],

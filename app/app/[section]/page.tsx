@@ -14,7 +14,7 @@ export default async function ComingSoon({ params }: { params: Promise<{ section
   if (!title) notFound();
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-brand">{title}</h1>
+      <h1 className="text-2xl font-medium text-brand">{title}</h1>
       <p>This part of the platform is on its way. We&rsquo;ll let you know when it opens.</p>
       <Link href="/app" className={mainButton}>
         Back to home

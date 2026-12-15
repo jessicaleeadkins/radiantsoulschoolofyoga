@@ -11,7 +11,7 @@ export function AnnouncementCard({ a, headingLevel = "h2" }: { a: Announcement; 
   return (
     <article className={`${card} flex flex-col gap-2 border-l-4 border-accent`}>
       <p className="text-sm text-ink/70">Announcement · {postedOn(a.created_at)}</p>
-      <H className="text-xl font-semibold text-brand">{a.title}</H>
+      <H className="text-lg font-medium text-brand">{a.title}</H>
       <p className="whitespace-pre-line">{a.body}</p>
       {a.link_url && (
         <a href={a.link_url} className="self-start font-medium text-brand underline underline-offset-4">

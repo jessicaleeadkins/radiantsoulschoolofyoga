@@ -1,35 +1,84 @@
-import Link from "next/link";
-import { Wordmark } from "@/components/Wordmark";
+"use client";
 
-export function AppHeader({ showTeach }: { showTeach: boolean }) {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Wordmark } from "@/components/Wordmark";
+import { Icon } from "@/components/Icon";
+import { isActive, tabsFor } from "@/lib/nav";
+
+/**
+ * Slim top bar everywhere. On phones the main places sit in a bottom tab bar, one tap away;
+ * on wider screens they sit in the top bar.
+ */
+export function AppHeader({ showTeach, level }: { showTeach: boolean; level: string }) {
+  const pathname = usePathname() ?? "/app";
+  const tabs = tabsFor(level);
+  const inTeach = pathname.startsWith("/teach");
+
   return (
-    <header className="border-b-4 border-accent bg-white">
-      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-        <Link href="/app" aria-label="Home">
-          <Wordmark />
-        </Link>
-        <nav aria-label="Account" className="flex items-center gap-5 text-brand">
-          <Link href="/app" className="underline-offset-4 hover:underline">
-            Home
+    <>
+      <header className="sticky top-0 z-20 border-b border-sand-light bg-cream/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-3">
+          <Link href="/app" aria-label="Home">
+            <Wordmark />
           </Link>
-          <Link href="/app/classes" className="underline-offset-4 hover:underline">
-            Live classes
-          </Link>
-          <Link href="/app/library" className="underline-offset-4 hover:underline">
-            Library
-          </Link>
-          {showTeach && (
-            <Link href="/teach" className="underline-offset-4 hover:underline">
-              Teach
-            </Link>
-          )}
-          <form action="/auth/signout" method="post">
-            <button type="submit" className="underline-offset-4 hover:underline">
-              Sign out
-            </button>
-          </form>
+          <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
+            {tabs.map((t) => {
+              const on = !inTeach && isActive(pathname, t.href);
+              return (
+                <Link
+                  key={t.href}
+                  href={t.href}
+                  aria-current={on ? "page" : undefined}
+                  className={`rounded-full px-3 py-1.5 text-sm ${on ? "bg-brand text-white" : "text-brand hover:bg-sand-light"}`}
+                >
+                  {t.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="flex items-center gap-3 text-sm text-brand">
+            {showTeach && (
+              <Link
+                href={inTeach ? "/app" : "/teach"}
+                className="rounded-full border border-sand px-3 py-1.5 hover:border-brand"
+              >
+                {inTeach ? "Student view" : "Teach"}
+              </Link>
+            )}
+            <form action="/auth/signout" method="post">
+              <button type="submit" className="underline-offset-4 hover:underline">
+                Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      {!inTeach && (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-sand-light bg-white pb-[env(safe-area-inset-bottom)] sm:hidden"
+        >
+          <ul className="mx-auto flex max-w-md justify-around">
+            {tabs.map((t) => {
+              const on = isActive(pathname, t.href);
+              return (
+                <li key={t.href} className="flex-1">
+                  <Link
+                    href={t.href}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${on ? "text-brand" : "text-ink/50"}`}
+                  >
+                    <Icon name={t.icon} className={`h-6 w-6 ${on ? "stroke-[2.25]" : ""}`} />
+                    {t.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
-      </div>
-    </header>
+      )}
+    </>
   );
 }

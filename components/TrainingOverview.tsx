@@ -30,7 +30,7 @@ export function TrainingOverview({
         const inner = (
           <>
             <p className="text-sm font-medium uppercase tracking-wide text-accent">Module {m.number}</p>
-            <p className="text-xl font-semibold text-brand">{m.title}</p>
+            <p className="text-lg font-medium text-brand">{m.title}</p>
             {m.open ? (
               <div className="mt-3 flex flex-col gap-2">
                 <p>

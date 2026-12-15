@@ -1,57 +1,75 @@
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
+import { loadTraining } from "@/lib/training-data";
 import { PROGRAMS } from "@/lib/programs";
 import { todayInSchoolTz } from "@/lib/practice";
-import { HomeTiles } from "@/components/HomeTiles";
-
-function formatDay(isoDate: string) {
-  return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(
-    new Date(`${isoDate}T00:00:00Z`),
-  );
-}
+import { nextLesson, summarizeAssignments } from "@/lib/training";
+import { classTimeLabel } from "@/lib/live";
+import { HomeDashboard } from "@/components/HomeDashboard";
 
 export default async function StudentHome() {
   const profile = await requireProfile();
   const supabase = await createServerClient();
+  const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
+  const today = todayInSchoolTz(new Date());
 
-  let totalMinutes = 0;
-  let requiredMinutes = 0;
-  let nextUp: string | null = null;
+  // Row-level security returns only the announcements meant for this person; show the newest.
+  const [announcement, nextLive, recent, hours, training] = await Promise.all([
+    supabase
+      .from("announcements")
+      .select("id, title, body, link_url, created_at")
+      .eq("published", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("live_classes")
+      .select("title, starts_at")
+      .eq("published", true)
+      .gte("starts_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(1)
+      .maybeSingle(),
+    enrolled
+      ? Promise.resolve({ data: [] })
+      : supabase
+          .from("library_classes")
+          .select("id, title, url, description, duration_minutes, style")
+          .eq("published", true)
+          .order("created_at", { ascending: false })
+          .limit(2),
+    enrolled && profile.program ? loadHours(supabase, profile.id, profile.program) : Promise.resolve(null),
+    enrolled && profile.program ? loadTraining(supabase, profile.id, profile.program, today) : Promise.resolve(null),
+  ]);
 
-  // Row-level security returns only announcements meant for this person; show the newest.
-  const { data: announcement } = await supabase
-    .from("announcements")
-    .select("id, title, body, link_url, created_at")
-    .eq("published", true)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (profile.level === "trainee" && profile.program) {
-    const [hours, next] = await Promise.all([
-      loadHours(supabase, profile.id, profile.program),
-      supabase
-        .from("session_blocks")
-        .select("title, held_on")
-        .gte("held_on", todayInSchoolTz(new Date()))
-        .order("held_on")
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    totalMinutes = hours.totalMinutes;
-    requiredMinutes = PROGRAMS[profile.program].requiredMinutes;
-    if (next.data) nextUp = `${next.data.title} · ${formatDay(next.data.held_on)}`;
+  let continueLesson = null;
+  let assignments = null;
+  if (training) {
+    const open = training.modules.filter((m) => m.open);
+    for (const m of open) {
+      const next = nextLesson(m.lessons, training.doneIds);
+      if (next) {
+        continueLesson = { lessonId: next.id, lessonTitle: next.title, moduleNumber: m.number, done: m.progress.done, total: m.progress.total };
+        break;
+      }
+    }
+    assignments = summarizeAssignments(
+      open.flatMap((m) => m.assignments),
+      training.latest,
+    );
   }
 
   return (
-    <HomeTiles
+    <HomeDashboard
       level={profile.level}
       firstName={profile.full_name?.split(" ")[0] ?? null}
-      nextUp={nextUp}
-      totalMinutes={totalMinutes}
-      requiredMinutes={requiredMinutes}
-      announcement={announcement}
+      announcement={announcement.data}
+      nextClass={nextLive.data ? { title: nextLive.data.title, when: classTimeLabel(nextLive.data.starts_at) } : null}
+      continueLesson={continueLesson}
+      hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}
+      assignments={assignments}
+      recentClasses={recent.data ?? []}
     />
   );
 }

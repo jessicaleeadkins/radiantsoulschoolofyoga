@@ -8,7 +8,7 @@ import { LOG_KINDS, todayInSchoolTz } from "@/lib/practice";
 import { CategoryBars } from "@/components/CategoryBars";
 import { ProgressBar } from "@/components/ProgressBar";
 import { QuickLog } from "@/app/app/hours/QuickLog";
-import { card, mainButton } from "@/components/ui";
+import { card, cardFlush, mainButton } from "@/components/ui";
 
 function shortDay(isoDate: string) {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
@@ -19,7 +19,7 @@ export default async function HoursPage() {
   if (!profile.program) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-3xl font-semibold text-brand">My Hours</h1>
+        <h1 className="text-2xl font-medium text-brand">My Hours</h1>
         <p>Your hours show here once a teacher adds you to a training program.</p>
         <Link href="/app" className={mainButton}>
           Back to home
@@ -52,16 +52,17 @@ export default async function HoursPage() {
     <div className="flex flex-col gap-5">
       <section aria-labelledby="hours-heading" className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 id="hours-heading" className="text-3xl font-semibold text-brand">
-            My Hours
+          <h1 id="hours-heading" className="text-2xl font-medium text-brand">
+            My hours
           </h1>
           <p className="text-sm text-ink/70">{program.name}</p>
         </div>
-        <p className="text-lg">
-          <span className="font-semibold">{formatHours(hours.totalMinutes)}</span> of {program.requiredMinutes / 60} hours
-          {pending > 0 && <span className="text-ink/70"> · {pending} waiting for a teacher</span>}
+        <p className="text-3xl font-medium leading-tight">
+          {formatHours(hours.totalMinutes)}
+          <span className="text-base font-normal text-ink/60"> / {program.requiredMinutes / 60} h</span>
         </p>
         <ProgressBar done={Math.min(hours.totalMinutes, program.requiredMinutes)} total={program.requiredMinutes} label="Total hours" />
+        {pending > 0 && <p className="text-sm text-ink/60">{pending} waiting for a teacher</p>}
       </section>
 
       <QuickLog today={todayInSchoolTz(new Date())} />
@@ -74,13 +75,13 @@ export default async function HoursPage() {
       </details>
 
       <section aria-labelledby="recent-heading" className="flex flex-col gap-2">
-        <h2 id="recent-heading" className="text-xl font-semibold">
+        <h2 id="recent-heading" className="text-lg font-medium">
           Recent practice
         </h2>
         {logs.length === 0 ? (
           <p className="text-ink/70">Nothing logged yet. Your first practice will show here.</p>
         ) : (
-          <ul className={`${card} flex flex-col divide-y divide-sand-light py-1`}>
+          <ul className={`${cardFlush} flex flex-col divide-y divide-sand-light px-5`}>
             {logs.map((l) => (
               <li key={l.id} className="flex items-center justify-between gap-3 py-3">
                 <span>

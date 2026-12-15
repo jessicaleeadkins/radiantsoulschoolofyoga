@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl } from "@/lib/embeds";
+import { lengthLabel } from "@/components/ClassCard";
 
 export default async function LibraryClassPage({ params }: { params: Promise<{ classId: string }> }) {
   const { classId } = await params;
@@ -23,12 +24,12 @@ export default async function LibraryClassPage({ params }: { params: Promise<{ c
       </Link>
       <div>
         <p className="text-sm font-medium uppercase tracking-wide text-accent">
-          {[c.style, c.duration_minutes ? `${c.duration_minutes} min` : null].filter(Boolean).join(" · ") || "Class"}
+          {[c.style, lengthLabel(c.duration_minutes)].filter(Boolean).join(" · ") || "Class"}
         </p>
-        <h1 className="text-3xl font-semibold">{c.title}</h1>
+        <h1 className="text-2xl font-medium text-brand">{c.title}</h1>
       </div>
       {embed && (
-        <div className="relative w-full overflow-hidden rounded-2xl bg-ink/5 shadow-sm" style={{ paddingTop: "56.25%" }}>
+        <div className="relative w-full overflow-hidden rounded-2xl bg-ink/5" style={{ paddingTop: "56.25%" }}>
           <iframe
             src={embed}
             title={c.title}

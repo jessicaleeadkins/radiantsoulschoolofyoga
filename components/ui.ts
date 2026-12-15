@@ -1,8 +1,13 @@
-// Shared class names so every screen's one main button looks the same.
+// Shared class names so every screen looks the same. Flat and light: soft borders, no shadows.
 export const mainButton =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-7 py-3 text-lg font-medium text-white shadow-sm hover:bg-teal disabled:opacity-60 sm:w-auto";
+  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand px-7 py-3 text-base font-medium text-white hover:bg-brand-dark disabled:opacity-50 sm:w-auto";
 export const secondaryButton =
-  "inline-flex min-h-12 items-center justify-center rounded-full border-2 border-brand px-6 py-2 text-lg font-medium text-brand hover:bg-sand-light disabled:opacity-60";
-export const page = "mx-auto w-full max-w-3xl px-5 py-8";
-export const card = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-sand/40";
-export const field = "min-h-12 rounded-xl border-2 border-sand bg-white px-4 text-lg focus:border-brand";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-sand bg-white px-5 py-2 text-base font-medium text-brand hover:border-brand disabled:opacity-50";
+export const page = "mx-auto w-full max-w-3xl px-5 pt-6 pb-28 sm:pb-12";
+export const card = "rounded-2xl bg-white p-5 ring-1 ring-sand-light";
+export const field = "min-h-12 rounded-xl border border-sand bg-white px-4 text-base focus:border-brand";
+export const pageTitle = "text-2xl font-medium text-brand";
+export const sectionTitle = "text-lg font-medium text-ink";
+export const eyebrow = "text-xs font-medium uppercase tracking-wider text-accent";
+export const muted = "text-sm text-ink/60";
+export const cardFlush = "rounded-2xl bg-white ring-1 ring-sand-light";

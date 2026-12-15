@@ -13,12 +13,12 @@ export default async function TeachAnnouncementsPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-semibold">Announcements</h1>
+        <h1 className="text-2xl font-medium text-brand">Announcements</h1>
         <p className="text-ink/70">The newest one shows at the top of home for the people you choose, and all of them on Community.</p>
       </div>
       <PostAnnouncementForm />
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Posted</h2>
+        <h2 className="text-lg font-medium">Posted</h2>
         <AnnouncementList rows={data ?? []} />
       </section>
     </div>

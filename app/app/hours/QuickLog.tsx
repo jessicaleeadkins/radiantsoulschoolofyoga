@@ -39,6 +39,8 @@ export function QuickLog({ today }: { today: string }) {
   const [when, setWhen] = useState<"today" | "yesterday" | "earlier">("today");
   const [earlierDate, setEarlierDate] = useState(shiftDate(today, -2));
   const [note, setNote] = useState("");
+  const [showDay, setShowDay] = useState(false);
+  const [showNote, setShowNote] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -65,6 +67,8 @@ export function QuickLog({ today }: { today: string }) {
         setOtherMinutes("");
         setNote("");
         setWhen("today");
+        setShowDay(false);
+        setShowNote(false);
         setRequestId(null);
         router.refresh();
       } else setMessage({ ok: false, text: result.error });
@@ -77,7 +81,7 @@ export function QuickLog({ today }: { today: string }) {
 
   return (
     <form id="log-practice" onSubmit={onSubmit} aria-labelledby="quicklog-heading" className={`${card} flex flex-col gap-4`}>
-      <h2 id="quicklog-heading" className="text-xl font-semibold text-brand">
+      <h2 id="quicklog-heading" className="text-lg font-medium">
         Log a practice
       </h2>
 
@@ -115,31 +119,42 @@ export function QuickLog({ today }: { today: string }) {
         </label>
       )}
 
-      <Group legend="When">
-        <Chip name="when" value="today" checked={when === "today"} onChange={() => setWhen("today")}>
-          Today
-        </Chip>
-        <Chip name="when" value="yesterday" checked={when === "yesterday"} onChange={() => setWhen("yesterday")}>
-          Yesterday
-        </Chip>
-        <Chip name="when" value="earlier" checked={when === "earlier"} onChange={() => setWhen("earlier")}>
-          Earlier
-        </Chip>
-      </Group>
-      {when === "earlier" && (
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink/70">
+        <span className="font-medium text-ink">{when === "today" ? "Today" : when === "yesterday" ? "Yesterday" : loggedOn}</span>
+        <span aria-hidden="true">·</span>
+        <button type="button" aria-expanded={showDay} onClick={() => setShowDay((v) => !v)} className="text-brand underline underline-offset-4">
+          Change day
+        </button>
+        <span aria-hidden="true">·</span>
+        <button type="button" aria-expanded={showNote} onClick={() => setShowNote((v) => !v)} className="text-brand underline underline-offset-4">
+          Add a note
+        </button>
+      </p>
+      {showDay && (
+        <Group legend="When">
+          <Chip name="when" value="today" checked={when === "today"} onChange={() => setWhen("today")}>
+            Today
+          </Chip>
+          <Chip name="when" value="yesterday" checked={when === "yesterday"} onChange={() => setWhen("yesterday")}>
+            Yesterday
+          </Chip>
+          <Chip name="when" value="earlier" checked={when === "earlier"} onChange={() => setWhen("earlier")}>
+            Earlier
+          </Chip>
+        </Group>
+      )}
+      {showDay && when === "earlier" && (
         <label className="flex items-center gap-3">
           <span className="font-medium">Date</span>
           <input type="date" required max={today} value={earlierDate} onChange={(e) => setEarlierDate(e.target.value)} className={field} />
         </label>
       )}
-
-      <details className="group">
-        <summary className="cursor-pointer text-brand underline-offset-4 hover:underline">Add a note (optional)</summary>
-        <label className="mt-2 flex flex-col gap-1">
-          <span className="sr-only">Note</span>
+      {showNote && (
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Note</span>
           <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} py-3`} />
         </label>
-      </details>
+      )}
 
       {message && (
         <p role={message.ok ? "status" : "alert"} className={message.ok ? "rounded-xl bg-sand-light p-3 text-teal" : "text-red-800"}>
@@ -148,7 +163,7 @@ export function QuickLog({ today }: { today: string }) {
       )}
 
       <button type="submit" disabled={submitting || !requestId || !minutes} className={mainButton}>
-        {submitting ? "Saving…" : "Log practice"}
+        {submitting ? "Saving…" : minutes ? `Log ${minutes} min` : "Log practice"}
       </button>
     </form>
   );

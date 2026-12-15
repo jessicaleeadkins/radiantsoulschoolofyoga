@@ -37,7 +37,7 @@ export default async function HoursToConfirm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-brand">Hours to confirm</h1>
+      <h1 className="text-2xl font-medium text-brand">Hours to confirm</h1>
       {rows.length === 0 ? (
         <>
           <p>All caught up. Nothing is waiting.</p>
