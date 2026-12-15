@@ -2,14 +2,14 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, saveQuiz, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, moveModuleItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
 function setup(role: "teacher" | "student") {
   return useFake({
     user: { id: "me" },
-    tables: { profiles: [{ id: "me", role }], lessons: [{ id: "l0", module_id: MOD }], modules: [{ id: MOD }] },
+    tables: { profiles: [{ id: "me", role }], lessons: [{ id: "l0", module_id: MOD, sort: 1 }], modules: [{ id: MOD }] },
   });
 }
 
@@ -278,5 +278,54 @@ describe("saveQuiz", () => {
   it("only teachers edit quizzes", async () => {
     setup("student");
     expect(await saveQuiz("l0", [q])).toEqual({ ok: false, error: "Only teachers can do that." });
+  });
+});
+
+describe("one path per module", () => {
+  function pathSetup(role: "teacher" | "student" = "teacher") {
+    return useFake({
+      user: { id: "me" },
+      tables: {
+        profiles: [{ id: "me", role }],
+        modules: [{ id: MOD }],
+        lessons: [{ id: "l1", module_id: MOD, sort: 1 }, { id: "l2", module_id: MOD, sort: 3 }],
+        assignments: [{ id: "a1", module_id: MOD, sort: 2 }],
+      },
+    });
+  }
+
+  it("adds a new assignment after the last lesson or assignment", async () => {
+    const f = pathSetup();
+    await addContent({ type: "assignment", moduleId: MOD, title: "Reflection", instructions: "Write." });
+    expect(f.calls.insert[0].row).toMatchObject({ sort: 4 });
+  });
+
+  it("moves an assignment above the lesson before it, renumbering both tables", async () => {
+    const f = pathSetup();
+    expect(await moveModuleItem(MOD, "a1", "up")).toEqual({ ok: true });
+    const sorts = Object.fromEntries(f.calls.update.map((u) => [u.filters.find(([c]) => c === "id")?.[1], [u.table, u.values.sort]]));
+    expect(sorts).toEqual({ a1: ["assignments", 1], l1: ["lessons", 2] }); // l2 keeps 3: unchanged rows are left alone
+  });
+
+  it('says "That\'s already at the top." when the first item moves up', async () => {
+    pathSetup();
+    expect(await moveModuleItem(MOD, "l1", "up")).toEqual({ ok: false, error: "That's already at the top." });
+  });
+
+  it("lets only teachers reorder", async () => {
+    const f = pathSetup("student");
+    expect(await moveModuleItem(MOD, "a1", "up")).toEqual({ ok: false, error: "Only teachers can do that." });
+    expect(f.calls.update.length).toBe(0);
+  });
+
+  it("saves a module's title, description and open date", async () => {
+    const f = pathSetup();
+    expect(await updateModule(MOD, { title: " Foundations ", description: "Where it begins.", opensOn: "2027-01-10" })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ table: "modules", values: { title: "Foundations", description: "Where it begins.", opens_on: "2027-01-10" } });
+  });
+
+  it('asks for a title: "Please give the module a title."', async () => {
+    pathSetup();
+    expect(await updateModule(MOD, { title: " ", description: "", opensOn: "" })).toEqual({ ok: false, error: "Please give the module a title." });
   });
 });

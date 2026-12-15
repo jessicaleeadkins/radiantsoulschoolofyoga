@@ -17,7 +17,7 @@ const questions = [
 describe("LectureQuiz", () => {
   beforeEach(() => submitQuiz.mockReset());
 
-  it("checks answers once every question is answered, and opens the next lesson on a pass", async () => {
+  it("checks answers once every question is answered, and opens the next step on a pass", async () => {
     submitQuiz.mockResolvedValue({ ok: true, score: 2, total: 2, passed: true, wrong: [] });
     render(<LectureQuiz lessonId="l1" questions={questions} passed={false} nextHref="/app/training/lesson/l2" />);
     const check = screen.getByRole("button", { name: "Check my answers" });
@@ -29,7 +29,7 @@ describe("LectureQuiz", () => {
     await userEvent.click(check);
     await waitFor(() => expect(submitQuiz).toHaveBeenCalledWith("l1", [1, 1]));
     expect(await screen.findByRole("status")).toHaveTextContent("You passed: 2 of 2");
-    expect(screen.getByRole("link", { name: "Next lesson" })).toHaveAttribute("href", "/app/training/lesson/l2");
+    expect(screen.getByRole("link", { name: "Next step" })).toHaveAttribute("href", "/app/training/lesson/l2");
     expect(refresh).toHaveBeenCalled();
   });
 

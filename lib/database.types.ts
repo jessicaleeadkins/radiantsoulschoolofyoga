@@ -429,6 +429,7 @@ export type Database = {
         Row: {
           id: string
           number: number
+          description: string | null
           opens_on: string | null
           program: Database["public"]["Enums"]["program_code"]
           title: string
@@ -437,6 +438,7 @@ export type Database = {
         Insert: {
           id?: string
           number: number
+          description?: string | null
           opens_on?: string | null
           program: Database["public"]["Enums"]["program_code"]
           title: string
@@ -444,6 +446,7 @@ export type Database = {
         Update: {
           id?: string
           number?: number
+          description?: string | null
           opens_on?: string | null
           program?: Database["public"]["Enums"]["program_code"]
           title?: string

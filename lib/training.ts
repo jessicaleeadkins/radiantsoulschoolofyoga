@@ -73,3 +73,46 @@ export function lockedLessons<T extends { id: string; sort: number }>(lessons: T
   }
   return locked;
 }
+
+export type PathStep<L, A> = { type: "lesson"; item: L } | { type: "assignment"; item: A };
+
+/** A module's lessons and assignments as one path, in the order the teacher set. */
+export function modulePath<L extends { sort: number }, A extends { sort: number }>(lessons: L[], assignments: A[]): PathStep<L, A>[] {
+  const steps: PathStep<L, A>[] = [
+    ...lessons.map((item) => ({ type: "lesson" as const, item })),
+    ...assignments.map((item) => ({ type: "assignment" as const, item })),
+  ];
+  // Stable sort keeps lessons ahead of assignments when two share a number.
+  return steps.sort((a, b) => a.item.sort - b.item.sort);
+}
+
+/**
+ * The module's items after moving one up or down a place, renumbered 1, 2, 3…
+ * Null when it can't move (already first or last, or not in the list).
+ */
+export function movedOrder<T extends { id: string; sort: number }>(items: T[], id: string, direction: "up" | "down"): T[] | null {
+  const ordered = [...items].sort((a, b) => a.sort - b.sort);
+  const i = ordered.findIndex((x) => x.id === id);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ordered.length) return null;
+  [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+  return ordered.map((x, n) => ({ ...x, sort: n + 1 }));
+}
+
+export type StepRef = { type: "lesson" | "assignment"; id: string };
+
+/** The step that follows `id` on the module's path, or null when it's the last. */
+export function stepAfter<L extends { id: string; sort: number }, A extends { id: string; sort: number }>(
+  lessons: L[],
+  assignments: A[],
+  id: string,
+): StepRef | null {
+  const path = modulePath(lessons, assignments);
+  const i = path.findIndex((p) => p.item.id === id);
+  const next = i >= 0 ? path[i + 1] : undefined;
+  return next ? { type: next.type, id: next.item.id } : null;
+}
+
+export function stepHref(step: StepRef): string {
+  return `/app/training/${step.type}/${step.id}`;
+}

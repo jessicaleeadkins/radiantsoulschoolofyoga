@@ -9,7 +9,7 @@ import { card, mainButton, secondaryButton } from "@/components/ui";
 type Question = { id: string; prompt: string; options: string[] };
 type Outcome = { score: number; total: number; passed: boolean; wrong: string[] };
 
-/** A short check on the lecture. 80% or more passes, marks the lecture done and opens the next lesson. */
+/** A short check on the lecture. 80% or more passes, marks the lecture done and opens the next step. */
 export function LectureQuiz({ lessonId, questions, passed, nextHref }: { lessonId: string; questions: Question[]; passed: boolean; nextHref: string }) {
   const router = useRouter();
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
@@ -26,7 +26,7 @@ export function LectureQuiz({ lessonId, questions, passed, nextHref }: { lessonI
         </h2>
         <p className="text-teal">✓ You&rsquo;ve passed this quiz.</p>
         <Link href={nextHref} className={`${mainButton} self-start`}>
-          Next lesson
+          Next step
         </Link>
       </section>
     );
@@ -65,7 +65,7 @@ export function LectureQuiz({ lessonId, questions, passed, nextHref }: { lessonI
           Quick quiz
         </h2>
         <p className="text-sm text-ink/70">
-          {questions.length} questions. Pass with 80% to open the next lesson. You can try as many times as you like.
+          {questions.length} questions. Pass with 80% to open the next step. You can try as many times as you like.
         </p>
       </div>
       <form key={formKey} onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -104,10 +104,10 @@ export function LectureQuiz({ lessonId, questions, passed, nextHref }: { lessonI
           outcome.passed ? (
             <div className="flex flex-col items-start gap-3">
               <p role="status" className="font-medium text-teal">
-                ✓ You passed: {outcome.score} of {outcome.total}. The next lesson is open.
+                ✓ You passed: {outcome.score} of {outcome.total}. The next step is open.
               </p>
               <Link href={nextHref} className={mainButton}>
-                Next lesson
+                Next step
               </Link>
             </div>
           ) : (

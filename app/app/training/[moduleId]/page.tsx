@@ -5,6 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
 import { ModuleView } from "@/components/ModuleView";
+import { secondaryButton } from "@/components/ui";
 
 export default async function ModulePage({ params }: { params: Promise<{ moduleId: string }> }) {
   const { moduleId } = await params;
@@ -25,9 +26,16 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/app/training?program=${program}`} className="text-brand underline-offset-4 hover:underline">
-        ← {profile.program === program ? "My Training" : "Coursework"}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href={`/app/training?program=${program}`} className="text-brand underline-offset-4 hover:underline">
+          ← {profile.program === program ? "My Training" : "Coursework"}
+        </Link>
+        {isStaffRole(profile.role) && (
+          <Link href={`/teach/modules/${mod.id}`} className={secondaryButton}>
+            Edit this module
+          </Link>
+        )}
+      </div>
       {/* Teachers browsing the coursework are never locked out; students follow the quizzes in order. */}
       <ModuleView
         mod={isStaffRole(profile.role) ? { ...mod, locked: new Set<string>() } : mod}

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl, type LessonKind } from "@/lib/embeds";
-import { canOpenModule, lockedLessons, nextLesson } from "@/lib/training";
+import { canOpenModule, lockedLessons, stepAfter, stepHref } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { ContentNoteGate } from "@/components/ContentNoteGate";
 import { LessonDoneButton } from "./LessonDoneButton";
@@ -29,19 +29,22 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
     .maybeSingle();
   if (!mod || !canOpenModule(mod, profile, todayInSchoolTz(new Date()))) notFound();
 
-  const [{ data: siblings }, { data: progress }, { data: quizRows }] = await Promise.all([
+  const [{ data: siblings }, { data: siblingTasks }, { data: progress }, { data: quizRows }] = await Promise.all([
     supabase.from("lessons").select("id, sort").eq("module_id", mod.id).eq("published", true),
+    supabase.from("assignments").select("id, sort").eq("module_id", mod.id).eq("published", true),
     supabase.from("lesson_progress").select("lesson_id").eq("user_id", profile.id),
     supabase.from("lesson_quiz_questions").select("id, lesson_id, prompt, options, sort").order("sort"),
   ]);
   const doneIds = new Set((progress ?? []).map((p) => p.lesson_id));
   const quizIds = new Set((quizRows ?? []).map((q) => q.lesson_id));
   const questions = (quizRows ?? []).filter((q) => q.lesson_id === lesson.id);
-  const isLocked = !isStaffRole(profile.role) && lockedLessons(siblings ?? [], quizIds, doneIds).has(lesson.id);
+  // Lessons and assignments share one path, so a quiz locks whatever comes after it.
+  const path = [...(siblings ?? []), ...(siblingTasks ?? [])];
+  const isLocked = !isStaffRole(profile.role) && lockedLessons(path, quizIds, doneIds).has(lesson.id);
   const done = doneIds.has(lesson.id);
-  const following = nextLesson((siblings ?? []).filter((s) => s.id !== lesson.id), new Set([...doneIds, lesson.id]));
+  const following = stepAfter(siblings ?? [], siblingTasks ?? [], lesson.id);
   const moduleHref = `/app/training/${mod.id}`;
-  const nextHref = following ? `/app/training/lesson/${following.id}` : moduleHref;
+  const nextHref = following ? stepHref(following) : moduleHref;
 
   const embed = lesson.url ? toEmbedUrl(lesson.kind as LessonKind, lesson.url) : null;
 
