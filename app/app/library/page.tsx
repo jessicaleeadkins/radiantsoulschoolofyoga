@@ -34,7 +34,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   // What isn't unlocked yet, to buy one at a time.
   let locked: { id: string; title: string; duration_minutes: number | null; style: string | null }[] = [];
   let classPrice = 0;
-  let sale: { was: number | null; name: string | null } = { was: null, name: null };
+  let sale: { price: number; was: number | null; name: string | null } = { price: 0, was: null, name: null };
   if (!fullAccess) {
     const [catalog, settings] = await Promise.all([
       supabase.rpc("library_catalog"),
