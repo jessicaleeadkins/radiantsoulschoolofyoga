@@ -629,6 +629,123 @@ export type Database = {
         Update: { user_id?: string; module_id?: string; track?: string }
         Relationships: []
       }
+      payment_settings: {
+        Row: {
+          id: boolean
+          membership_monthly_cents: number
+          membership_yearly_cents: number | null
+          class_cents: number
+          workshop_cents: number
+          ytt200_full_cents: number | null
+          ytt200_deposit_cents: number | null
+          ytt200_plan_months: number | null
+          ytt300_full_cents: number | null
+          ytt300_deposit_cents: number | null
+          ytt300_plan_months: number | null
+          stripe_webhook_id: string | null
+          stripe_portal_config: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          membership_monthly_cents?: number
+          membership_yearly_cents?: number | null
+          class_cents?: number
+          workshop_cents?: number
+          ytt200_full_cents?: number | null
+          ytt200_deposit_cents?: number | null
+          ytt200_plan_months?: number | null
+          ytt300_full_cents?: number | null
+          ytt300_deposit_cents?: number | null
+          ytt300_plan_months?: number | null
+          stripe_webhook_id?: string | null
+          stripe_portal_config?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          membership_monthly_cents?: number
+          membership_yearly_cents?: number | null
+          class_cents?: number
+          workshop_cents?: number
+          ytt200_full_cents?: number | null
+          ytt200_deposit_cents?: number | null
+          ytt200_plan_months?: number | null
+          ytt300_full_cents?: number | null
+          ytt300_deposit_cents?: number | null
+          ytt300_plan_months?: number | null
+          stripe_webhook_id?: string | null
+          stripe_portal_config?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      memberships: {
+        Row: {
+          user_id: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          status: string | null
+          current_period_end: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          status?: string | null
+          current_period_end?: string | null
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          status?: string | null
+          current_period_end?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      purchases: {
+        Row: {
+          id: string
+          user_id: string | null
+          kind: string
+          item_id: string | null
+          attendance: string | null
+          amount_cents: number
+          list_cents: number | null
+          stripe_session_id: string | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          user_id?: string | null
+          kind: string
+          item_id?: string | null
+          attendance?: string | null
+          amount_cents: number
+          list_cents?: number | null
+          stripe_session_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          kind?: string
+          item_id?: string | null
+          attendance?: string | null
+          amount_cents?: number
+          list_cents?: number | null
+          stripe_session_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       cohort_module_dates: {
         Row: { cohort_id: string; module_id: string; opens_on: string }
         ComputedFields: never
@@ -845,6 +962,25 @@ export type Database = {
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
       submit_quiz: { Args: { p_lesson: string; p_answers: number[] }; Returns: Json }
       mark_seen: { Args: { p_area: string }; Returns: undefined }
+      stripe_sync_membership: {
+        Args: { p_secret: string; p_user: string; p_customer: string; p_subscription: string; p_status: string; p_period_end: string | null }
+        Returns: undefined
+      }
+      stripe_sync_customer: { Args: { p_secret: string; p_user: string; p_customer: string }; Returns: undefined }
+      stripe_sync_purchase: {
+        Args: {
+          p_secret: string
+          p_session: string
+          p_user: string
+          p_kind: string
+          p_item: string | null
+          p_attendance: string | null
+          p_amount: number
+          p_list: number | null
+        }
+        Returns: undefined
+      }
+      payment_totals: { Args: Record<PropertyKey, never>; Returns: { scholarship_cents: number; extra_cents: number; purchase_count: number }[] }
       set_account_active: { Args: { p_user: string; p_active: boolean }; Returns: undefined }
       admin_set_password: { Args: { p_user: string; p_password: string }; Returns: undefined }
       is_active: { Args: Record<PropertyKey, never>; Returns: boolean }

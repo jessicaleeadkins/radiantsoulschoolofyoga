@@ -3,6 +3,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { UserRow } from "@/app/teach/users/UserRow";
 import { InviteForm, RequestList } from "@/app/teach/users/AccessAdmin";
 import { field } from "@/components/ui";
+import { SubNav } from "@/components/SubNav";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const me = await requireAdmin();
@@ -23,6 +24,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-6">
+      <SubNav
+        label="People"
+        items={[
+          { href: "/teach/users", label: "People" },
+          { href: "/teach/payments", label: "Payments" },
+        ]}
+        current="/teach/users"
+      />
       <h1 className="text-2xl font-medium text-brand">People</h1>
 
       <section aria-labelledby="waiting-heading" className="flex flex-col gap-3">

@@ -1,0 +1,110 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createServerClient } from "@/lib/supabase/server";
+import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
+import { cents } from "@/lib/stripe-form";
+import { stripe, stripeReady } from "@/lib/stripe";
+import { PRODUCTION_URL, siteUrl } from "@/lib/site";
+
+type Result = { ok: true } | { ok: false; error: string };
+
+async function adminClient() {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  return { supabase, admin: me?.role === "admin" };
+}
+
+function months(typed: unknown): number | null {
+  const n = Number(String(typed ?? "").trim());
+  return Number.isInteger(n) && n >= 2 && n <= 24 ? n : null;
+}
+
+/** Prices, typed in dollars. An empty price means "not offered yet". */
+export async function savePrices(input: Record<string, unknown>): Promise<Result> {
+  const { supabase, admin } = await adminClient();
+  if (!admin) return { ok: false, error: ONLY_ADMINS };
+  const c = (k: string) => cents(String(input[k] ?? ""));
+  const monthly = c("membershipMonthly");
+  if (!monthly) return { ok: false, error: "Please set the monthly membership price." };
+  const classPrice = c("classPrice");
+  const workshopPrice = c("workshopPrice");
+  if (classPrice === null || workshopPrice === null) return { ok: false, error: "Please set the class and workshop prices." };
+  for (const p of ["200", "300"] as const) {
+    const full = c(`ytt${p}Full`);
+    const deposit = c(`ytt${p}Deposit`);
+    if (full && deposit && deposit >= full) return { ok: false, error: `The ${p}HR deposit should be less than the full price.` };
+  }
+  const { error } = await supabase
+    .from("payment_settings")
+    .update({
+      membership_monthly_cents: monthly,
+      membership_yearly_cents: c("membershipYearly"),
+      class_cents: classPrice,
+      workshop_cents: workshopPrice,
+      ytt200_full_cents: c("ytt200Full"),
+      ytt200_deposit_cents: c("ytt200Deposit"),
+      ytt200_plan_months: months(input.ytt200Months),
+      ytt300_full_cents: c("ytt300Full"),
+      ytt300_deposit_cents: c("ytt300Deposit"),
+      ytt300_plan_months: months(input.ytt300Months),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
+  if (error) {
+    console.error("savePrices failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save the prices. Please try again." };
+  }
+  revalidatePath("/teach/payments");
+  return { ok: true };
+}
+
+const EVENTS = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "invoice.paid",
+];
+
+/** Point Stripe's updates at this site and set up the page where members manage their plan. Safe to run again. */
+export async function finishStripeSetup(): Promise<Result> {
+  const { supabase, admin } = await adminClient();
+  if (!admin) return { ok: false, error: ONLY_ADMINS };
+  if (!stripeReady()) return { ok: false, error: "Add your Stripe key in Vercel first." };
+  const { data: settings } = await supabase.from("payment_settings").select("stripe_webhook_id, stripe_portal_config").maybeSingle();
+  try {
+    const update: { stripe_webhook_id?: string; stripe_portal_config?: string } = {};
+    if (!settings?.stripe_webhook_id) {
+      const hook = await stripe<{ id: string }>("webhook_endpoints", {
+        url: `${PRODUCTION_URL}/api/stripe/webhook`,
+        enabled_events: EVENTS,
+        description: "Radiant Soul app",
+      });
+      update.stripe_webhook_id = hook.id;
+    }
+    if (!settings?.stripe_portal_config) {
+      const portal = await stripe<{ id: string }>("billing_portal/configurations", {
+        business_profile: { headline: "Manage your Radiant Soul membership" },
+        features: {
+          customer_update: { enabled: true, allowed_updates: ["email", "address"] },
+          invoice_history: { enabled: true },
+          payment_method_update: { enabled: true },
+          subscription_cancel: { enabled: true, mode: "at_period_end" },
+        },
+        default_return_url: `${siteUrl()}/app/settings`,
+      });
+      update.stripe_portal_config = portal.id;
+    }
+    if (Object.keys(update).length > 0) {
+      const { error } = await supabase.from("payment_settings").update(update).eq("id", true);
+      if (error) throw new Error(error.message);
+    }
+  } catch (error) {
+    console.error("finishStripeSetup failed", error instanceof Error ? error.message : error);
+    return { ok: false, error: `Stripe setup didn't finish: ${error instanceof Error ? error.message : "please try again"}.` };
+  }
+  revalidatePath("/teach/payments");
+  return { ok: true };
+}

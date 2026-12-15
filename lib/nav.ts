@@ -28,7 +28,7 @@ const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teac
 const REVIEW: Tab = { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours"] };
 const CURRICULUM: Tab = { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students"] };
 const TEACH_CLASSES: Tab = { label: "Classes", href: "/teach/classes", icon: "video", also: ["/teach/library"] };
-const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users" };
+const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users", also: ["/teach/payments"] };
 
 export function teachTabs(role: string): Tab[] {
   const tabs = [TODAY, REVIEW, CURRICULUM, TEACH_CLASSES];
