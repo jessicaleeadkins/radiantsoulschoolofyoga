@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, deleteContent, moveModuleItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, deleteContent, moveModuleItem, moveModuleItemTo, quickEditItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -379,5 +379,63 @@ describe("tracks and extras", () => {
     const f = setup("teacher");
     await addContent({ type: "assignment", moduleId: MOD, title: "Essay", instructions: "Write." });
     expect(f.calls.insert[0].row).toMatchObject({ track: null, only_for: null });
+  });
+});
+
+describe("inline step edits", () => {
+  function stepSetup() {
+    return useFake({
+      user: { id: "me" },
+      tables: {
+        profiles: [{ id: "me", role: "teacher" }],
+        lessons: [
+          { id: "l1", module_id: MOD, sort: 1, kind: "canva", url: "https://www.canva.com/design/DAG1/x/view", body: null },
+          { id: "l2", module_id: MOD, sort: 3, kind: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", body: null },
+        ],
+        assignments: [{ id: "a1", module_id: MOD, sort: 2, kind: "essay" }],
+      },
+    });
+  }
+
+  it("moves a step to the number typed", async () => {
+    const f = stepSetup();
+    expect(await moveModuleItemTo(MOD, "l2", 1)).toEqual({ ok: true });
+    const sorts = Object.fromEntries(f.calls.update.map((u) => [u.filters.find(([c]) => c === "id")?.[1], u.values.sort]));
+    expect(sorts).toEqual({ l2: 1, l1: 2, a1: 3 });
+  });
+
+  it("renames a step in place", async () => {
+    const f = stepSetup();
+    expect(await quickEditItem("assignments", "a1", { title: " Ethics reflection " })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ table: "assignments", values: { title: "Ethics reflection" } });
+  });
+
+  it("changes an assignment's type", async () => {
+    const f = stepSetup();
+    expect(await quickEditItem("assignments", "a1", { kind: "reading" })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ values: { kind: "reading" } });
+  });
+
+  it("changes a lesson's type when its link fits", async () => {
+    const f = stepSetup();
+    expect(await quickEditItem("lessons", "l2", { kind: "link" })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ table: "lessons", values: { kind: "link" } });
+  });
+
+  it("asks to open Edit when the new type needs something the step doesn't have", async () => {
+    stepSetup();
+    expect(await quickEditItem("lessons", "l1", { kind: "youtube" })).toEqual({
+      ok: false,
+      error: "That type needs a YouTube link. Open Edit to change the link and the type together.",
+    });
+    expect(await quickEditItem("lessons", "l1", { kind: "reading" })).toEqual({
+      ok: false,
+      error: "A text lesson needs its text. Open Edit to add it and change the type together.",
+    });
+  });
+
+  it("needs a title", async () => {
+    stepSetup();
+    expect(await quickEditItem("lessons", "l1", { title: "  " })).toEqual({ ok: false, error: "Please give it a title." });
   });
 });
