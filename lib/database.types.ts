@@ -710,6 +710,7 @@ export type Database = {
         Row: {
           cohort_id: string | null
           created_at: string | null
+          disabled_at: string | null
           email: string | null
           full_name: string | null
           id: string
@@ -722,6 +723,7 @@ export type Database = {
         Insert: {
           cohort_id?: string | null
           created_at?: string | null
+          disabled_at?: string | null
           email?: string | null
           full_name?: string | null
           id: string
@@ -733,6 +735,7 @@ export type Database = {
         Update: {
           cohort_id?: string | null
           created_at?: string | null
+          disabled_at?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
@@ -816,6 +819,9 @@ export type Database = {
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
       submit_quiz: { Args: { p_lesson: string; p_answers: number[] }; Returns: Json }
       mark_seen: { Args: { p_area: string }; Returns: undefined }
+      set_account_active: { Args: { p_user: string; p_active: boolean }; Returns: undefined }
+      admin_set_password: { Args: { p_user: string; p_password: string }; Returns: undefined }
+      is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
       module_dates_for: { Args: { p_user: string }; Returns: { module_id: string; opens_on: string | null }[] }
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }

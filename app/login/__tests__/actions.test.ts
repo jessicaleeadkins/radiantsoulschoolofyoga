@@ -88,3 +88,15 @@ describe("resetPassword", () => {
     expect(sendPasswordResetEmail).not.toHaveBeenCalled();
   });
 });
+
+describe("turned-off accounts", () => {
+  it("says so instead of sending a link", async () => {
+    useFake({ user: null, rpc: { sign_in_gate: () => "off" } });
+    sendMagicLink.mockReset();
+    expect(await sendSignInLink(form("ana@example.com"))).toEqual({
+      ok: false,
+      error: "This account is turned off. If you think that's a mistake, please contact the school.",
+    });
+    expect(sendMagicLink).not.toHaveBeenCalled();
+  });
+});
