@@ -51,7 +51,7 @@ export function HomeTiles({
           <p className="text-xl font-semibold">
             {formatHours(totalMinutes)} of {Math.round(requiredMinutes / 60)} hours
           </p>
-          <Link href="/app/log" className={mainButton}>
+          <Link href="/app/hours" className={mainButton}>
             Log practice
           </Link>
         </section>

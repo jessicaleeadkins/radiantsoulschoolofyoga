@@ -11,7 +11,7 @@ describe("HomeTiles", () => {
     render(<HomeTiles level="trainee" firstName="Ana" nextUp={null} totalMinutes={0} requiredMinutes={12000} />);
     expect(tileNames()).toEqual(["My Training", "My Assignments", "My Hours", "Class Library", "Community", "Book a Check-in"]);
     expect(screen.queryByText(/Ready to teach/)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Log practice" })).toHaveAttribute("href", "/app/log");
+    expect(screen.getByRole("link", { name: "Log practice" })).toHaveAttribute("href", "/app/hours");
   });
 
   it("member and free see classes, workshops and the library, no hours or practice log, and the 200-hour invitation", () => {

@@ -4,16 +4,14 @@ import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
 import { loadTraining } from "@/lib/training-data";
-import { formatHours } from "@/lib/hours";
+import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
 import { todayInSchoolTz, LOG_KINDS } from "@/lib/practice";
 import { PROGRAMS } from "@/lib/programs";
 import { SUBMISSION_LABEL } from "@/lib/training";
 import { HomeTiles } from "@/components/HomeTiles";
-import { HoursRings } from "@/components/HoursRings";
+import { CategoryBars } from "@/components/CategoryBars";
 import { TrainingOverview } from "@/components/TrainingOverview";
 import { card } from "@/components/ui";
-
-const LOG_STATUS: Record<string, string> = { pending: "Waiting for a teacher", approved: "Confirmed", rejected: "Not counted" };
 
 // Read-only: shows what this student sees, using the admin's own session. Nothing here acts as them.
 export default async function ViewAsStudent({ params }: { params: Promise<{ id: string }> }) {
@@ -72,14 +70,14 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
           <h2 className="text-xl font-semibold">
             Hours: {formatHours(hours.totalMinutes)} of {PROGRAMS[program].requiredMinutes / 60}
           </h2>
-          <HoursRings categories={hours.categories} />
+          <CategoryBars categories={hours.categories} />
         </section>
       )}
 
       {training && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Their training</h2>
-          <TrainingOverview modules={training.modules} linkable={false} />
+          <TrainingOverview modules={training.modules} moduleHref={(m) => `/teach/users/${person.id}/modules/${m}`} />
         </section>
       )}
 
@@ -91,7 +89,7 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
           <ul className="flex flex-col gap-2">
             {(logs.data ?? []).map((l) => (
               <li key={l.id} className={card}>
-                {l.logged_on} · {kindLabel.get(l.kind) ?? l.kind} · {l.minutes} min · {LOG_STATUS[l.status]}
+                {l.logged_on} · {kindLabel.get(l.kind) ?? l.kind} · {l.minutes} min · {LOG_STATUS_LABEL[l.status]}
               </li>
             ))}
           </ul>

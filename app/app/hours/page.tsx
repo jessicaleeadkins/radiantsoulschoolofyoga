@@ -2,10 +2,17 @@ import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
-import { formatHours } from "@/lib/hours";
+import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
 import { PROGRAMS } from "@/lib/programs";
-import { HoursRings } from "@/components/HoursRings";
-import { mainButton } from "@/components/ui";
+import { LOG_KINDS, todayInSchoolTz } from "@/lib/practice";
+import { CategoryBars } from "@/components/CategoryBars";
+import { ProgressBar } from "@/components/ProgressBar";
+import { QuickLog } from "@/app/app/hours/QuickLog";
+import { card, mainButton } from "@/components/ui";
+
+function shortDay(isoDate: string) {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
+}
 
 export default async function HoursPage() {
   const profile = await requireProfile();
@@ -22,8 +29,14 @@ export default async function HoursPage() {
   }
 
   const supabase = await createServerClient();
-  const [hours, pending] = await Promise.all([
+  const [hours, recent, waiting] = await Promise.all([
     loadHours(supabase, profile.id, profile.program),
+    supabase
+      .from("practice_logs")
+      .select("id, kind, minutes, logged_on, status")
+      .eq("user_id", profile.id)
+      .order("logged_on", { ascending: false })
+      .limit(5),
     supabase
       .from("practice_logs")
       .select("id", { count: "exact", head: true })
@@ -31,18 +44,57 @@ export default async function HoursPage() {
       .eq("status", "pending"),
   ]);
   const program = PROGRAMS[profile.program];
+  const logs = recent.data ?? [];
+  const pending = waiting.count ?? 0;
+  const kindLabel = new Map<string, string>(LOG_KINDS.map((k) => [k.value, k.label]));
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-brand">My Hours</h1>
-      <p className="text-xl">
-        {formatHours(hours.totalMinutes)} of {program.requiredMinutes / 60} hours · {program.name}
-      </p>
-      {(pending.count ?? 0) > 0 && <p>{pending.count} logged practice waiting for a teacher to confirm.</p>}
-      <HoursRings categories={hours.categories} />
-      <Link href="/app/log" className={mainButton}>
-        Log practice
-      </Link>
+    <div className="flex flex-col gap-5">
+      <section aria-labelledby="hours-heading" className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 id="hours-heading" className="text-3xl font-semibold text-brand">
+            My Hours
+          </h1>
+          <p className="text-sm text-ink/70">{program.name}</p>
+        </div>
+        <p className="text-lg">
+          <span className="font-semibold">{formatHours(hours.totalMinutes)}</span> of {program.requiredMinutes / 60} hours
+          {pending > 0 && <span className="text-ink/70"> · {pending} waiting for a teacher</span>}
+        </p>
+        <ProgressBar done={Math.min(hours.totalMinutes, program.requiredMinutes)} total={program.requiredMinutes} label="Total hours" />
+      </section>
+
+      <QuickLog today={todayInSchoolTz(new Date())} />
+
+      <details className={`${card} group`}>
+        <summary className="cursor-pointer font-semibold text-brand">Hours by category</summary>
+        <div className="mt-4">
+          <CategoryBars categories={hours.categories} />
+        </div>
+      </details>
+
+      <section aria-labelledby="recent-heading" className="flex flex-col gap-2">
+        <h2 id="recent-heading" className="text-xl font-semibold">
+          Recent practice
+        </h2>
+        {logs.length === 0 ? (
+          <p className="text-ink/70">Nothing logged yet. Your first practice will show here.</p>
+        ) : (
+          <ul className={`${card} flex flex-col divide-y divide-sand-light py-1`}>
+            {logs.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 py-3">
+                <span>
+                  <span className="font-medium">{kindLabel.get(l.kind) ?? l.kind}</span>
+                  <span className="text-ink/70"> · {l.minutes} min · {shortDay(l.logged_on)}</span>
+                </span>
+                <span className={`shrink-0 text-sm ${l.status === "approved" ? "text-teal" : l.status === "rejected" ? "text-red-800" : "text-ink/70"}`}>
+                  {LOG_STATUS_LABEL[l.status]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
