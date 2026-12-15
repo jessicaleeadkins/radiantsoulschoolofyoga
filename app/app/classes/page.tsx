@@ -5,6 +5,7 @@ import { classTimeLabel, isPast } from "@/lib/live";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { dollars, listPrice } from "@/lib/stripe-form";
+import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { BuyPanel } from "@/components/BuyPanel";
 import { buyLiveClass } from "./actions";
 import { card, mainButton } from "@/components/ui";
@@ -36,13 +37,14 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
       .limit(30),
     // Row-level security returns only the links this person may use.
     supabase.from("live_class_links").select("class_id, join_url"),
-    supabase.from("payment_settings").select("class_cents, workshop_cents").maybeSingle(),
+    supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("purchases").select("item_id, attendance").eq("user_id", profile.id),
   ]);
   const spots = new Map((mine ?? []).map((p) => [p.item_id, p.attendance]));
   const canSell = stripeReady() && Boolean(settings);
   const linkFor = new Map((links ?? []).map((l) => [l.class_id, l.join_url]));
   const now = new Date();
+  const today = easternToday(now);
   const upcoming = (classes ?? []).filter((c) => !isPast(c.starts_at, c.duration_minutes, now));
 
   return (
@@ -62,7 +64,8 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
         <ul className="flex flex-col gap-4">
           {upcoming.map((c) => {
             const url = linkFor.get(c.id);
-            const list = settings ? listPrice(c, settings) : 0;
+            const sale = classSale(settings ? listPrice(c, settings) : 0, settings as PricingSettings | null, today);
+            const list = sale.price;
             const spot = spots.get(c.id);
             return (
               <li key={c.id} className={`${card} flex flex-col gap-3`}>
@@ -85,6 +88,8 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                 {canSell && !spot && (!url || c.in_person) ? (
                   <BuyPanel
                     list={list}
+                    was={sale.was}
+                    saleName={sale.name}
                     liveStream={!url}
                     inPerson={c.in_person}
                     buy={buyLiveClass.bind(null, c.id)}

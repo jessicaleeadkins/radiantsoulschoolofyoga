@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripeKeyProblem, stripeReady, stripeTestMode } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
+import { activeSpecial, easternToday, tuitionQuote, type PricingSettings } from "@/lib/pricing";
 import { PURCHASE_LABEL } from "@/lib/people";
 import { SubNav } from "@/components/SubNav";
 import { Icon } from "@/components/Icon";
@@ -64,6 +65,40 @@ export default async function PaymentsPage() {
   const tuitionSet = Boolean(settings?.ytt200_full_cents || settings?.ytt300_full_cents);
   const monthTotal = (thisMonth ?? []).reduce((sum, p) => sum + p.amount_cents, 0);
   const toDollars = (c: number | null | undefined) => (c ? String(c / 100) : "");
+  const today = easternToday();
+  const pricing = settings as PricingSettings | null;
+  const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const previews: Record<string, string> = {};
+  for (const p of ["200", "300"] as const) {
+    const plans = pricing
+      ? ([
+          ["full", "Pay in full"],
+          ["deposit", "Deposit"],
+          ["plan", "Monthly"],
+        ] as const)
+      : [];
+    const lines: string[] = [];
+    for (const [plan, label] of plans) {
+      const q = tuitionQuote(pricing!, `${p}HR`, plan, today);
+      if (!q) break;
+      if (plan === "full") lines.push(`${label}: ${dollars(q.total)}${q.discounts.length ? ` (${q.discounts.map((d) => d.label.toLowerCase()).join(" + ")})` : ""}`);
+      if (plan === "deposit" && q.deposit) lines.push(`Deposit ${dollars(q.deposit)}, then ${dollars(q.balance ?? 0)}`);
+      if (plan === "plan" && q.monthly) lines.push(`${q.months} payments of ${dollars(q.monthly)}`);
+    }
+    previews[p] = lines.length ? `Students asking today see: ${lines.join(" · ")}` : "Enrolment is closed until you set a full price.";
+  }
+  const running: string[] = [];
+  for (const p of ["200", "300"] as const) {
+    const until = pricing?.[`ytt${p}_early_until`];
+    if (pricing?.[`ytt${p}_early_on`] && pricing[`ytt${p}_early_off_cents`] && (!until || today <= until)) {
+      running.push(`${p}HR early bird, ${dollars(pricing[`ytt${p}_early_off_cents`]!)} off${until ? ` through ${day(until)}` : ""}`);
+    }
+  }
+  const sp = pricing ? activeSpecial(pricing, today) : null;
+  if (sp && pricing) {
+    const where = [pricing.special_tuition && "tuition", pricing.special_classes && "classes"].filter(Boolean).join(" and ");
+    running.push(`${sp.name}, ${sp.percent}% off ${where}${sp.until ? ` through ${day(sp.until)}` : ""}`);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -136,7 +171,12 @@ export default async function PaymentsPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className={sectionTitle}>Prices</h2>
+        <p className={`${card} text-sm`}>
+          <span className="font-medium text-brand">Offers running now: </span>
+          {running.length ? running.join(" · ") : "none. Turn on an early bird or special below."}
+        </p>
         <PricesForm
+          previews={previews}
           initial={{
             membershipMonthly: toDollars(settings?.membership_monthly_cents),
             membershipYearly: toDollars(settings?.membership_yearly_cents),
@@ -148,6 +188,20 @@ export default async function PaymentsPage() {
             ytt300Full: toDollars(settings?.ytt300_full_cents),
             ytt300Deposit: toDollars(settings?.ytt300_deposit_cents),
             ytt300Months: settings?.ytt300_plan_months ? String(settings.ytt300_plan_months) : "",
+            ytt200PifOff: toDollars(settings?.ytt200_pif_off_cents),
+            ytt300PifOff: toDollars(settings?.ytt300_pif_off_cents),
+            ytt200EarlyOn: settings?.ytt200_early_on ? "on" : "",
+            ytt200EarlyOff: toDollars(settings?.ytt200_early_off_cents),
+            ytt200EarlyUntil: settings?.ytt200_early_until ?? "",
+            ytt300EarlyOn: settings?.ytt300_early_on ? "on" : "",
+            ytt300EarlyOff: toDollars(settings?.ytt300_early_off_cents),
+            ytt300EarlyUntil: settings?.ytt300_early_until ?? "",
+            specialOn: settings?.special_on ? "on" : "",
+            specialName: settings?.special_name ?? "",
+            specialPercent: settings?.special_percent ? String(settings.special_percent) : "",
+            specialUntil: settings?.special_until ?? "",
+            specialTuition: settings?.special_tuition === false ? "" : "on",
+            specialClasses: settings?.special_classes === false ? "" : "on",
           }}
         />
       </section>

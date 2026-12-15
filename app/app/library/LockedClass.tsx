@@ -8,7 +8,23 @@ import { Icon } from "@/components/Icon";
 import { secondaryButton } from "@/components/ui";
 
 /** A members' video someone can buy on its own. */
-export function LockedClass({ id, title, minutes, style, price }: { id: string; title: string; minutes: number | null; style: string | null; price: number }) {
+export function LockedClass({
+  id,
+  title,
+  minutes,
+  style,
+  price,
+  was = null,
+  saleName = null,
+}: {
+  id: string;
+  title: string;
+  minutes: number | null;
+  style: string | null;
+  price: number;
+  was?: number | null;
+  saleName?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-sand-light bg-white p-4">
@@ -26,7 +42,7 @@ export function LockedClass({ id, title, minutes, style, price }: { id: string; 
           </button>
         )}
       </div>
-      {open && <BuyPanel list={price} buy={(_attendance, amount) => buyLibraryClass(id, amount)} />}
+      {open && <BuyPanel list={price} was={was} saleName={saleName} buy={(_attendance, amount) => buyLibraryClass(id, amount)} />}
     </li>
   );
 }

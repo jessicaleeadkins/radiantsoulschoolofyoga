@@ -60,6 +60,64 @@ describe("savePrices", () => {
       error: "The 200HR deposit should be less than the full price.",
     });
   });
+  const BASE = { membershipMonthly: "25", classPrice: "12", workshopPrice: "35", ytt200Full: "3000" };
+  it("saves the pay-in-full discount, the early bird and a special", async () => {
+    const f = setup();
+    expect(
+      await savePrices({
+        ...BASE,
+        ytt200PifOff: "200",
+        ytt200EarlyOn: "on",
+        ytt200EarlyOff: "300",
+        ytt200EarlyUntil: "2027-01-31",
+        specialOn: "on",
+        specialName: " Winter special ",
+        specialPercent: "15",
+        specialUntil: "",
+        specialTuition: "on",
+      }),
+    ).toEqual({ ok: true });
+    expect(f.calls.update[0].values).toMatchObject({
+      ytt200_pif_off_cents: 20000,
+      ytt200_early_on: true,
+      ytt200_early_off_cents: 30000,
+      ytt200_early_until: "2027-01-31",
+      ytt300_early_on: false,
+      special_on: true,
+      special_name: "Winter special",
+      special_percent: 15,
+      special_until: null,
+      special_tuition: true,
+      special_classes: false,
+    });
+  });
+  it("keeps offers that are switched off, ready to turn back on", async () => {
+    const f = setup();
+    expect(await savePrices({ ...BASE, ytt200EarlyOff: "300", ytt200EarlyUntil: "2027-01-31", specialPercent: "15" })).toEqual({ ok: true });
+    expect(f.calls.update[0].values).toMatchObject({ ytt200_early_on: false, ytt200_early_off_cents: 30000, special_on: false, special_percent: 15 });
+  });
+  it("needs an amount and a last day for an early bird that's on", async () => {
+    setup();
+    expect(await savePrices({ ...BASE, ytt200EarlyOn: "on", ytt200EarlyOff: "300" })).toEqual({
+      ok: false,
+      error: "Please set the 200HR early bird's amount off and last day.",
+    });
+  });
+  it("keeps discounts below the full price", async () => {
+    setup();
+    expect(await savePrices({ ...BASE, ytt200PifOff: "3000" })).toEqual({ ok: false, error: "The 200HR discounts should be less than the full price." });
+  });
+  it("needs a percent between 1 and 90 and something to apply to for a special that's on", async () => {
+    setup();
+    expect(await savePrices({ ...BASE, specialOn: "on", specialPercent: "95", specialTuition: "on" })).toEqual({
+      ok: false,
+      error: "Please set the special's percent off, from 1 to 90.",
+    });
+    expect(await savePrices({ ...BASE, specialOn: "on", specialPercent: "10" })).toEqual({
+      ok: false,
+      error: "Please choose what the special applies to.",
+    });
+  });
   it("is for admins", async () => {
     setup("teacher");
     expect(await savePrices({ membershipMonthly: "25" })).toEqual({ ok: false, error: "Only admins can do that." });

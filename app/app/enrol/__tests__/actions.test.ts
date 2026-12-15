@@ -93,4 +93,33 @@ describe("payEnrolment", () => {
     setup({ status: "enrolled", plan: "full", paid_cents: 280000 });
     expect(await payEnrolment(ENROL)).toEqual({ ok: false, error: "Your tuition is paid. Thank you!" });
   });
+  it("charges the price locked in when they asked, early bird and all", async () => {
+    setup({ status: "approved", plan: "full", total_cents: 230000 });
+    await payEnrolment(ENROL);
+    expect(stripe.mock.calls[0][1]).toMatchObject({ line_items: [{ price_data: { unit_amount: 230000 } }], metadata: { kind: "ytt_full", list_cents: "230000" } });
+  });
+  it("works the monthly plan and the balance from that price", async () => {
+    setup({ status: "approved", plan: "plan", total_cents: 240000 });
+    await payEnrolment(ENROL);
+    expect(stripe.mock.calls[0][1]).toMatchObject({ line_items: [{ price_data: { unit_amount: 40000 } }] });
+    stripe.mockClear();
+    setup({ status: "enrolled", plan: "deposit", paid_cents: 50000, total_cents: 250000 });
+    await payEnrolment(ENROL);
+    expect(stripe.mock.calls[0][1]).toMatchObject({ line_items: [{ price_data: { unit_amount: 200000 } }] });
+  });
+  it("adds a scholarship gift as its own line, kept out of the tuition", async () => {
+    setup({ status: "approved", plan: "deposit" });
+    await payEnrolment(ENROL, 5000);
+    expect(stripe.mock.calls[0][1]).toMatchObject({
+      line_items: [{ price_data: { unit_amount: 50000 } }, { price_data: { unit_amount: 5000, product_data: { name: "Scholarship gift" } } }],
+      metadata: { kind: "ytt_deposit", list_cents: "50000" },
+    });
+  });
+  it("only takes the gift amounts offered, and none on a monthly plan", async () => {
+    setup({ status: "approved", plan: "full" });
+    expect(await payEnrolment(ENROL, 123)).toEqual({ ok: false, error: "Please choose one of the gift amounts." });
+    setup({ status: "approved", plan: "plan" });
+    await payEnrolment(ENROL, 5000);
+    expect(stripe.mock.calls[0][1].line_items).toHaveLength(1);
+  });
 });

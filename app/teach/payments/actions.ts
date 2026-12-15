@@ -20,7 +20,17 @@ function months(typed: unknown): number | null {
   return Number.isInteger(n) && n >= 2 && n <= 24 ? n : null;
 }
 
-/** Prices, typed in dollars. An empty price means "not offered yet". */
+function day(typed: unknown): string | null {
+  const t = String(typed ?? "").trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t)) ? t : null;
+}
+
+const isOn = (v: unknown) => v === "on" || v === "true" || v === true;
+
+/**
+ * Prices, typed in dollars. An empty price means "not offered yet". Offers (early bird, special)
+ * keep their amounts when switched off, so they can be turned back on.
+ */
 export async function savePrices(input: Record<string, unknown>): Promise<Result> {
   const { supabase, admin } = await adminClient();
   if (!admin) return { ok: false, error: ONLY_ADMINS };
@@ -34,7 +44,20 @@ export async function savePrices(input: Record<string, unknown>): Promise<Result
     const full = c(`ytt${p}Full`);
     const deposit = c(`ytt${p}Deposit`);
     if (full && deposit && deposit >= full) return { ok: false, error: `The ${p}HR deposit should be less than the full price.` };
+    if (isOn(input[`ytt${p}EarlyOn`]) && (!c(`ytt${p}EarlyOff`) || !day(input[`ytt${p}EarlyUntil`]))) {
+      return { ok: false, error: `Please set the ${p}HR early bird's amount off and last day.` };
+    }
+    if (full && (c(`ytt${p}EarlyOff`) ?? 0) + (c(`ytt${p}PifOff`) ?? 0) >= full) {
+      return { ok: false, error: `The ${p}HR discounts should be less than the full price.` };
+    }
   }
+  const percentTyped = Number(String(input.specialPercent ?? "").trim());
+  const percent = Number.isInteger(percentTyped) && percentTyped >= 1 && percentTyped <= 90 ? percentTyped : null;
+  const specialOn = isOn(input.specialOn);
+  const specialTuition = isOn(input.specialTuition);
+  const specialClasses = isOn(input.specialClasses);
+  if (specialOn && !percent) return { ok: false, error: "Please set the special's percent off, from 1 to 90." };
+  if (specialOn && !specialTuition && !specialClasses) return { ok: false, error: "Please choose what the special applies to." };
   const { error } = await supabase
     .from("payment_settings")
     .update({
@@ -48,6 +71,20 @@ export async function savePrices(input: Record<string, unknown>): Promise<Result
       ytt300_full_cents: c("ytt300Full"),
       ytt300_deposit_cents: c("ytt300Deposit"),
       ytt300_plan_months: months(input.ytt300Months),
+      ytt200_pif_off_cents: c("ytt200PifOff"),
+      ytt300_pif_off_cents: c("ytt300PifOff"),
+      ytt200_early_on: isOn(input.ytt200EarlyOn),
+      ytt200_early_off_cents: c("ytt200EarlyOff"),
+      ytt200_early_until: day(input.ytt200EarlyUntil),
+      ytt300_early_on: isOn(input.ytt300EarlyOn),
+      ytt300_early_off_cents: c("ytt300EarlyOff"),
+      ytt300_early_until: day(input.ytt300EarlyUntil),
+      special_on: specialOn,
+      special_name: String(input.specialName ?? "").trim().slice(0, 60) || null,
+      special_percent: percent,
+      special_until: day(input.specialUntil),
+      special_tuition: specialTuition,
+      special_classes: specialClasses,
       updated_at: new Date().toISOString(),
     })
     .eq("id", true);

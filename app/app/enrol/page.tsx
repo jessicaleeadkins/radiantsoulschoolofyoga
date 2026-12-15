@@ -4,6 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { dollars, tuition } from "@/lib/stripe-form";
+import { easternToday, tuitionQuote, type PricingSettings } from "@/lib/pricing";
 import { EnrolForm, PayButton } from "./EnrolForms";
 import { card, muted, pageTitle, sectionTitle } from "@/components/ui";
 
@@ -29,9 +30,31 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
   const [{ data: settings }, { data: cohorts }, { data: mine }] = await Promise.all([
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("cohorts").select("id, name, program, starts_on").order("starts_on", { ascending: false }),
-    supabase.from("enrolments").select("id, program, plan, status, paid_cents, cohort_id, created_at").eq("user_id", profile.id).order("created_at"),
+    supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note, cohort_id, created_at").eq("user_id", profile.id).order("created_at"),
   ]);
   const cohortName = new Map((cohorts ?? []).map((c) => [c.id, c.name]));
+  const today = easternToday();
+  const pricing = settings as PricingSettings | null;
+  const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  /** The ways to pay a training today, with any savings spelled out. */
+  function plansFor(program: string) {
+    if (!pricing) return [];
+    const out: { value: string; label: string; was: number | null; note: string | null }[] = [];
+    for (const plan of ["full", "deposit", "plan"] as const) {
+      const q = tuitionQuote(pricing, program, plan, today);
+      if (!q) continue;
+      const saved = q.full - q.total;
+      const note = q.discounts.length
+        ? `${q.discounts.map((d) => (d.until ? `${d.label} (ends ${day(d.until)})` : d.label)).join(" + ")}: you save ${dollars(saved)}`
+        : null;
+      if (plan === "full") out.push({ value: "full", label: `Pay in full · ${dollars(q.total)}`, was: saved > 0 ? q.full : null, note });
+      if (plan === "deposit" && q.deposit && q.balance)
+        out.push({ value: "deposit", label: `Deposit ${dollars(q.deposit)} now, then ${dollars(q.balance)} later`, was: null, note });
+      if (plan === "plan" && q.months && q.monthly)
+        out.push({ value: "plan", label: `${q.months} monthly payments of ${dollars(q.monthly)}`, was: null, note });
+    }
+    return out;
+  }
   const open = (["200HR", "300HR"] as const)
     .map((p) => ({ program: p, t: settings ? tuition(settings, p) : null }))
     .filter((o) => o.t && !(mine ?? []).some((e) => e.program === o.program && e.status !== "declined"));
@@ -53,13 +76,19 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
 
       {(mine ?? []).map((e) => {
         const t = settings ? tuition(settings, e.program) : null;
-        const owed = t ? t.full - e.paid_cents : 0;
+        // The price they locked in when they asked (older requests pay the full price).
+        const total = e.total_cents ?? t?.full ?? 0;
+        const deposit = t?.deposit && t.deposit < total ? t.deposit : null;
+        const monthly = t?.months ? Math.ceil(total / t.months) : null;
+        const owed = total - e.paid_cents;
         return (
           <section key={e.id} className={`${card} flex flex-col gap-2`}>
             <h2 className={sectionTitle}>{PROGRAM_NAME[e.program]}</h2>
             <p className="text-sm text-ink/70">
               {e.cohort_id ? `${cohortName.get(e.cohort_id) ?? "Cohort"} · ` : ""}
               {PLAN_NAME[e.plan]}
+              {t && ` · Tuition ${dollars(total)}`}
+              {e.discount_note && ` (${e.discount_note})`}
             </p>
             {e.status === "requested" && <p>Your request is in. We&rsquo;ll be in touch soon.</p>}
             {e.status === "declined" && <p>This request wasn&rsquo;t approved. Please reach out to the school with any questions.</p>}
@@ -68,12 +97,14 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
                 <p>You&rsquo;re approved! Pay to start your training.</p>
                 <PayButton
                   enrolmentId={e.id}
+                  gifts={e.plan !== "plan"}
+                  amount={e.plan === "full" ? total : (deposit ?? undefined)}
                   label={
                     e.plan === "full"
-                      ? `Pay ${dollars(t.full)}`
-                      : e.plan === "deposit" && t.deposit
-                        ? `Pay the ${dollars(t.deposit)} deposit`
-                        : `Start ${t.months} monthly payments of ${dollars(t.monthly ?? 0)}`
+                      ? `Pay ${dollars(total)}`
+                      : e.plan === "deposit" && deposit
+                        ? `Pay the ${dollars(deposit)} deposit`
+                        : `Start ${t.months} monthly payments of ${dollars(monthly ?? 0)}`
                   }
                 />
               </>
@@ -81,7 +112,7 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
             {e.status === "enrolled" && (
               <>
                 <p className="text-teal">You&rsquo;re enrolled. Paid so far: {dollars(e.paid_cents)}.</p>
-                {e.plan === "deposit" && owed > 0 && <PayButton enrolmentId={e.id} label={`Pay the ${dollars(owed)} balance`} />}
+                {e.plan === "deposit" && owed > 0 && <PayButton enrolmentId={e.id} gifts amount={owed} label={`Pay the ${dollars(owed)} balance`} />}
                 {e.plan === "plan" && owed > 0 && <p className={muted}>Your monthly payments continue automatically.</p>}
               </>
             )}
@@ -96,11 +127,7 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
             options={open.map((o) => ({
               program: o.program,
               name: PROGRAM_NAME[o.program],
-              full: o.t!.full,
-              deposit: o.t!.deposit,
-              balance: o.t!.balance,
-              months: o.t!.months,
-              monthly: o.t!.monthly,
+              plans: plansFor(o.program),
               cohorts: (cohorts ?? []).filter((c) => c.program === o.program).map((c) => ({ id: c.id, name: c.name })),
             }))}
           />

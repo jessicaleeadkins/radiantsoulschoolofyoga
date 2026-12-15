@@ -5,6 +5,7 @@ import { card, muted, pageTitle, sectionTitle } from "@/components/ui";
 import Link from "next/link";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
+import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { LockedClass } from "./LockedClass";
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
@@ -33,13 +34,15 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   // What isn't unlocked yet, to buy one at a time.
   let locked: { id: string; title: string; duration_minutes: number | null; style: string | null }[] = [];
   let classPrice = 0;
+  let sale: { price: number; was: number | null; name: string | null } = { price: 0, was: null, name: null };
   if (!fullAccess) {
     const [catalog, settings] = await Promise.all([
       supabase.rpc("library_catalog"),
-      supabase.from("payment_settings").select("class_cents").maybeSingle(),
+      supabase.from("payment_settings").select("*").maybeSingle(),
     ]);
     locked = (catalog.data ?? []).filter((c) => !c.unlocked);
-    classPrice = settings.data?.class_cents ?? 0;
+    sale = classSale(settings.data?.class_cents ?? 0, settings.data as PricingSettings | null, easternToday());
+    classPrice = sale.price;
   }
 
   return (
@@ -78,7 +81,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <h2 className={sectionTitle}>More in the library</h2>
           <ul className="flex flex-col gap-2">
             {locked.map((c) => (
-              <LockedClass key={c.id} id={c.id} title={c.title} minutes={c.duration_minutes} style={c.style} price={classPrice} />
+              <LockedClass key={c.id} id={c.id} title={c.title} minutes={c.duration_minutes} style={c.style} price={classPrice} was={sale.was} saleName={sale.name} />
             ))}
           </ul>
         </section>

@@ -657,6 +657,20 @@ export type Database = {
           stripe_webhook_id: string | null
           stripe_portal_config: string | null
           updated_at: string
+          ytt200_pif_off_cents: number | null
+          ytt300_pif_off_cents: number | null
+          ytt200_early_on: boolean
+          ytt200_early_off_cents: number | null
+          ytt200_early_until: string | null
+          ytt300_early_on: boolean
+          ytt300_early_off_cents: number | null
+          ytt300_early_until: string | null
+          special_on: boolean
+          special_name: string | null
+          special_percent: number | null
+          special_until: string | null
+          special_tuition: boolean
+          special_classes: boolean
         }
         ComputedFields: never
         Insert: {
@@ -674,6 +688,20 @@ export type Database = {
           stripe_webhook_id?: string | null
           stripe_portal_config?: string | null
           updated_at?: string
+          ytt200_pif_off_cents?: number | null
+          ytt300_pif_off_cents?: number | null
+          ytt200_early_on?: boolean
+          ytt200_early_off_cents?: number | null
+          ytt200_early_until?: string | null
+          ytt300_early_on?: boolean
+          ytt300_early_off_cents?: number | null
+          ytt300_early_until?: string | null
+          special_on?: boolean
+          special_name?: string | null
+          special_percent?: number | null
+          special_until?: string | null
+          special_tuition?: boolean
+          special_classes?: boolean
         }
         Update: {
           id?: boolean
@@ -690,6 +718,20 @@ export type Database = {
           stripe_webhook_id?: string | null
           stripe_portal_config?: string | null
           updated_at?: string
+          ytt200_pif_off_cents?: number | null
+          ytt300_pif_off_cents?: number | null
+          ytt200_early_on?: boolean
+          ytt200_early_off_cents?: number | null
+          ytt200_early_until?: string | null
+          ytt300_early_on?: boolean
+          ytt300_early_off_cents?: number | null
+          ytt300_early_until?: string | null
+          special_on?: boolean
+          special_name?: string | null
+          special_percent?: number | null
+          special_until?: string | null
+          special_tuition?: boolean
+          special_classes?: boolean
         }
         Relationships: []
       }
@@ -771,6 +813,8 @@ export type Database = {
           created_at: string
           decided_at: string | null
           decided_by: string | null
+          total_cents: number | null
+          discount_note: string | null
         }
         ComputedFields: never
         Insert: {
@@ -785,6 +829,8 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          total_cents?: number | null
+          discount_note?: string | null
         }
         Update: {
           id?: string
@@ -798,6 +844,8 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          total_cents?: number | null
+          discount_note?: string | null
         }
         Relationships: []
       }
