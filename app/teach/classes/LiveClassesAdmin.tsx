@@ -24,7 +24,7 @@ export type AdminClass = {
 const ORDINAL = ["", "1st", "2nd", "3rd", "4th", "5th"];
 
 /** Form fields → plain object; checkboxes named "weekdays" come through as a list. */
-function formData(form: HTMLFormElement) {
+function formData(form: HTMLFormElement): Record<string, unknown> {
   const fd = new FormData(form);
   return { ...Object.fromEntries(fd), weekdays: fd.getAll("weekdays").map(String) };
 }
