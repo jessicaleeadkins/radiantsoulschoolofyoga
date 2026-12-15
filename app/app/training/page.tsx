@@ -12,6 +12,8 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
   const staff = isStaffRole(profile.role);
   const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
   const { program: asked } = await searchParams;
+  // Opening the tab clears its number.
+  await (await createServerClient()).rpc("mark_seen", { p_area: "training" });
 
   // Students see their own program. Teachers browse either training's released coursework.
   const program: ProgramCode | null = enrolled ? profile.program : staff ? (asked === "300HR" ? "300HR" : "200HR") : null;

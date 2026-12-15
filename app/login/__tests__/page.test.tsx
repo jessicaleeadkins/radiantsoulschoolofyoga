@@ -4,7 +4,9 @@ import { vi } from "vitest";
 
 const sendSignInLink = vi.hoisted(() => vi.fn());
 const requestAccessName = vi.hoisted(() => vi.fn());
-vi.mock("@/app/login/actions", () => ({ sendSignInLink, requestAccessName }));
+const signInWithPassword = vi.hoisted(() => vi.fn());
+const resetPassword = vi.hoisted(() => vi.fn());
+vi.mock("@/app/login/actions", () => ({ sendSignInLink, requestAccessName, signInWithPassword, resetPassword }));
 
 import { LoginForm } from "@/app/login/LoginForm";
 
@@ -14,12 +16,36 @@ describe("login page", () => {
     sendSignInLink.mockResolvedValue({ ok: true });
   });
 
-  it('shows one email field and one button named "Email me a sign-in link"', () => {
+  it('starts with one email field, "Email me a sign-in link", and a way to use a password', () => {
     render(<LoginForm />);
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in with a password instead" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Password")).toBeNull();
+  });
+
+  it("signs in with a password", async () => {
+    signInWithPassword.mockResolvedValue({ ok: false, error: "That email and password don't match. Try again, or email yourself a sign-in link." });
+    render(<LoginForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with a password instead" }));
+    await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "wrong-one");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("don't match");
+    const fd = signInWithPassword.mock.calls[0][0] as FormData;
+    expect(fd.get("password")).toBe("wrong-one");
+    expect(sendSignInLink).not.toHaveBeenCalled();
+  });
+
+  it("sends a reset link for a forgotten password", async () => {
+    resetPassword.mockResolvedValue({ ok: true });
+    render(<LoginForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with a password instead" }));
+    await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("a link to choose a new password is on its way");
+    expect(resetPassword).toHaveBeenCalledWith("ana@example.com");
   });
 
   it('after submit shows "Check your email for your sign-in link."', async () => {

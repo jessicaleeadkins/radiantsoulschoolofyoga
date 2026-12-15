@@ -1,11 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { requestAccessName, sendSignInLink } from "@/app/login/actions";
+import { requestAccessName, resetPassword, sendSignInLink, signInWithPassword } from "@/app/login/actions";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
 import { mainButton } from "@/components/ui";
 
-type State = { status: "idle" | "sending" | "sent" } | { status: "pending"; email: string } | { status: "error"; message: string };
+const quietLink = "self-start text-brand underline underline-offset-4 disabled:opacity-50";
+
+type State =
+  | { status: "idle" | "sending" | "sent" | "reset-sent" }
+  | { status: "pending"; email: string }
+  | { status: "error"; message: string };
 
 export function LoginForm({ linkError = false }: { linkError?: boolean }) {
   const [state, setState] = useState<State>(
@@ -13,6 +18,9 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
       ? { status: "error", message: "That link didn't work or has expired. Please ask for a new one." }
       : { status: "idle" },
   );
+  // People who set a password in Settings can use it; everyone can still get an emailed link.
+  const [mode, setMode] = useState<"link" | "password">("link");
+  const [email, setEmail] = useState("");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,6 +31,16 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
       return;
     }
     setState({ status: "sending" });
+    if (mode === "password") {
+      try {
+        const result = await signInWithPassword(formData);
+        if (result.ok) window.location.assign("/app");
+        else setState({ status: "error", message: result.error });
+      } catch {
+        setState({ status: "error", message: "We couldn't sign you in. Please try again in a minute." });
+      }
+      return;
+    }
     try {
       const result = await sendSignInLink(formData);
       if (!result.ok) setState({ status: "error", message: result.error });
@@ -33,7 +51,25 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
     }
   }
 
+  async function onForgot() {
+    if (!isValidEmail(email.trim())) {
+      setState({ status: "error", message: "Enter your email above, then choose \u201cForgot your password?\u201d" });
+      return;
+    }
+    setState({ status: "sending" });
+    const result = await resetPassword(email);
+    setState(result.ok ? { status: "reset-sent" } : { status: "error", message: result.error });
+  }
+
   if (state.status === "pending") return <RequestReceived email={state.email} />;
+
+  if (state.status === "reset-sent") {
+    return (
+      <p role="status" className="rounded-xl bg-sand p-5 text-lg">
+        If that email has an account, a link to choose a new password is on its way.
+      </p>
+    );
+  }
 
   if (state.status === "sent") {
     return (
@@ -55,18 +91,49 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
         autoComplete="email"
         inputMode="email"
         required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
         aria-invalid={state.status === "error" ? true : undefined}
         aria-describedby={state.status === "error" ? "email-error" : undefined}
         className="min-h-12 rounded-xl border-2 border-sand bg-white px-4 text-lg"
       />
+      {mode === "password" && (
+        <>
+          <label htmlFor="password" className="text-lg font-semibold">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            className="min-h-12 rounded-xl border-2 border-sand bg-white px-4 text-lg"
+          />
+        </>
+      )}
       {state.status === "error" && (
         <p id="email-error" role="alert" className="text-lg text-red-800">
           {state.message}
         </p>
       )}
       <button type="submit" disabled={state.status === "sending"} className={mainButton}>
-        Email me a sign-in link
+        {mode === "password" ? "Sign in" : "Email me a sign-in link"}
       </button>
+      {mode === "password" ? (
+        <>
+          <button type="button" onClick={onForgot} disabled={state.status === "sending"} className={quietLink}>
+            Forgot your password?
+          </button>
+          <button type="button" onClick={() => { setMode("link"); setState({ status: "idle" }); }} className={quietLink}>
+            Email me a sign-in link instead
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={() => { setMode("password"); setState({ status: "idle" }); }} className={quietLink}>
+          Sign in with a password instead
+        </button>
+      )}
     </form>
   );
 }

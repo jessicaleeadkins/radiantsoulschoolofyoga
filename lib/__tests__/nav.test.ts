@@ -1,4 +1,4 @@
-import { isActive, tabActive, tabsFor, teachTabs } from "@/lib/nav";
+import { badgeFor, isActive, tabActive, tabsFor, teachTabs } from "@/lib/nav";
 
 describe("tabsFor", () => {
   it("trainees and alumni get training and hours", () => {
@@ -43,5 +43,18 @@ describe("teachTabs", () => {
   });
   it("student tabs still match by their own path", () => {
     expect(tabActive("/app/training/x", tabsFor("trainee")[1])).toBe(true);
+  });
+});
+
+describe("badgeFor", () => {
+  const badges = { training: 2, library: 0, community: 12 };
+  it("puts each count on its tab", () => {
+    expect(badgeFor("/app/training", badges, "/app")).toBe("2");
+    expect(badgeFor("/app/community", badges, "/app")).toBe("9+");
+  });
+  it("shows nothing for zero, for tabs without counts, or on the tab you're on", () => {
+    expect(badgeFor("/app/library", badges, "/app")).toBeNull();
+    expect(badgeFor("/app/classes", badges, "/app")).toBeNull();
+    expect(badgeFor("/app/training", badges, "/app/training/abc")).toBeNull();
   });
 });

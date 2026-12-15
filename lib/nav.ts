@@ -40,3 +40,17 @@ export function tabActive(pathname: string, tab: Tab): boolean {
   const own = tab.href === "/teach" ? pathname === "/teach" : isActive(pathname, tab.href);
   return own || (tab.also ?? []).some((p) => isActive(pathname, p));
 }
+
+const BADGE_AREA: Record<string, "training" | "library" | "community"> = {
+  "/app/training": "training",
+  "/app/library": "library",
+  "/app/community": "community",
+};
+
+/** The number to show on a tab ("9+" past nine), or null: none for zero, or while you're on that tab. */
+export function badgeFor(href: string, badges: Partial<Record<string, number>>, pathname: string): string | null {
+  const area = BADGE_AREA[href];
+  const n = area ? (badges[area] ?? 0) : 0;
+  if (n <= 0 || isActive(pathname, href)) return null;
+  return n > 9 ? "9+" : String(n);
+}

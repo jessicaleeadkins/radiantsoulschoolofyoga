@@ -6,6 +6,8 @@ import { card, muted, pageTitle } from "@/components/ui";
 export default async function LibraryPage() {
   const profile = await requireProfile();
   const supabase = await createServerClient();
+  // Opening the tab clears its number.
+  await supabase.rpc("mark_seen", { p_area: "library" });
   const { data: classes } = await supabase
     .from("library_classes")
     .select("id, title, url, description, duration_minutes, style")

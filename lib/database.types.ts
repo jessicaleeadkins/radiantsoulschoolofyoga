@@ -349,6 +349,41 @@ export type Database = {
           { foreignKeyName: "lesson_progress_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      notification_settings: {
+        Row: {
+          user_id: string
+          training: boolean
+          library: boolean
+          community: boolean
+          email_mode: Database["public"]["Enums"]["email_mode"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id: string
+          training?: boolean
+          library?: boolean
+          community?: boolean
+          email_mode?: Database["public"]["Enums"]["email_mode"]
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          training?: boolean
+          library?: boolean
+          community?: boolean
+          email_mode?: Database["public"]["Enums"]["email_mode"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      seen_marks: {
+        Row: { user_id: string; area: string; seen_at: string }
+        ComputedFields: never
+        Insert: { user_id: string; area: string; seen_at?: string }
+        Update: { user_id?: string; area?: string; seen_at?: string }
+        Relationships: []
+      }
       lesson_quiz_keys: {
         Row: { correct_index: number; explanation: string | null; question_id: string }
         ComputedFields: never
@@ -773,6 +808,8 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
       submit_quiz: { Args: { p_lesson: string; p_answers: number[] }; Returns: Json }
+      mark_seen: { Args: { p_area: string }; Returns: undefined }
+      my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -784,6 +821,7 @@ export type Database = {
       announcement_audience: "everyone" | "members" | "trainees"
       assignment_kind: "essay" | "reading"
       block_type: "together" | "breakout" | "asana_lab"
+      email_mode: "instant" | "daily" | "off"
       forum_space: "school" | "everyone"
       lesson_kind: "youtube" | "canva" | "reading" | "link"
       library_access: "free" | "members"
@@ -814,6 +852,7 @@ export const Constants = {
       announcement_audience: ["everyone", "members", "trainees"],
       assignment_kind: ["essay", "reading"],
       block_type: ["together", "breakout", "asana_lab"],
+      email_mode: ["instant", "daily", "off"],
       forum_space: ["school", "everyone"],
       lesson_kind: ["youtube", "canva", "reading", "link"],
       library_access: ["free", "members"],
