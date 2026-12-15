@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, setLibraryPublished, setModuleOpensOn, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -168,11 +168,72 @@ describe("updateLibraryClass", () => {
     });
   });
 
+  it("changes the video link and who can watch", async () => {
+    const f = setup("teacher");
+    expect(
+      await updateLibraryClass("k1", { title: "Deep Stretch", url: "https://youtu.be/dQw4w9WgXcQ", access: "free" }),
+    ).toEqual({ ok: true });
+    expect(f.calls.update[0].values).toMatchObject({ url: "https://youtu.be/dQw4w9WgXcQ", access: "free" });
+    expect(await updateLibraryClass("k1", { title: "x", url: "https://vimeo.com/1" })).toEqual({
+      ok: false,
+      error: "That doesn't look like a YouTube link.",
+    });
+  });
+
   it("clears the length when left blank; students cannot edit", async () => {
     const f = setup("teacher");
     await updateLibraryClass("k1", { title: "Deep Stretch", description: "", durationMinutes: "", style: "" });
     expect(f.calls.update[0].values).toMatchObject({ description: null, duration_minutes: null, style: null });
     setup("student");
     expect(await updateLibraryClass("k1", { title: "x" })).toEqual({ ok: false, error: "Only teachers can do that." });
+  });
+});
+
+describe("updateContent", () => {
+  it("edits a virtual class's title, link and note, keeping its place", async () => {
+    const f = setup("teacher");
+    expect(
+      await updateContent("l0", { type: "youtube", moduleId: MOD, title: "Sun A, slowly", url: "https://youtu.be/dQw4w9WgXcQ", contentNote: "Go gently" }),
+    ).toEqual({ ok: true });
+    const u = f.calls.update[0];
+    expect(u.table).toBe("lessons");
+    expect(u.values).toMatchObject({ title: "Sun A, slowly", url: "https://youtu.be/dQw4w9WgXcQ", content_note: "Go gently", kind: "youtube" });
+    expect(u.values).not.toHaveProperty("sort");
+  });
+
+  it("edits a reflection's prompt, word targets and credit", async () => {
+    const f = setup("teacher");
+    expect(
+      await updateContent("a1", {
+        type: "assignment",
+        moduleId: MOD,
+        title: "Reflection: Meeting your shadow",
+        assignmentKind: "essay",
+        instructions: "New prompt",
+        minWords: "300",
+        maxWords: "600",
+        creditMinutes: "45",
+      }),
+    ).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({
+      table: "assignments",
+      values: { title: "Reflection: Meeting your shadow", instructions: "New prompt", min_words: 300, max_words: 600, credit_minutes: 45 },
+    });
+  });
+
+  it("checks links the same way as adding", async () => {
+    setup("teacher");
+    expect(await updateContent("l0", { type: "youtube", moduleId: MOD, title: "x", url: "https://vimeo.com/1" })).toEqual({
+      ok: false,
+      error: "That doesn't look like a YouTube link.",
+    });
+  });
+
+  it("hides and shows; students cannot", async () => {
+    const f = setup("teacher");
+    expect(await setContentPublished("lessons", "l0", false)).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ table: "lessons", values: { published: false } });
+    setup("student");
+    expect(await updateContent("l0", { type: "reading", moduleId: MOD, title: "x", body: "y" })).toEqual({ ok: false, error: "Only teachers can do that." });
   });
 });

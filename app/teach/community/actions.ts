@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl } from "@/lib/embeds";
 import { schoolLocalToUtc } from "@/lib/live";
+import { occurrences, type Recurrence } from "@/lib/recurrence";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -45,6 +46,17 @@ const liveSchema = z.object({
   description: optionalText(2000),
 });
 
+const repeatSchema = z.object({
+  repeat: z.enum(["none", "daily", "weekly", "monthly"]).default("none"),
+  every: z.coerce.number().int().min(1, "Repeat at least every 1.").max(52, "Repeat at most every 52.").default(1),
+  weekdays: z.preprocess(
+    (v) => (v === undefined || v === "" ? [] : Array.isArray(v) ? v : [v]),
+    z.array(z.coerce.number().int().min(0).max(6)),
+  ),
+  monthlyBy: z.enum(["date", "weekday"]).default("date"),
+  until: z.string().optional(),
+});
+
 async function staff() {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
@@ -76,6 +88,21 @@ export async function postAnnouncement(input: unknown): Promise<Result> {
   return { ok: true };
 }
 
+export async function updateAnnouncement(id: string, input: unknown): Promise<Result> {
+  const { supabase, me } = await staff();
+  if (!me) return { ok: false, error: ONLY_TEACHERS };
+  const parsed = announcementSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  const { error } = await supabase
+    .from("announcements")
+    .update({ title: v.title, body: v.body, audience: v.audience, link_url: v.linkUrl })
+    .eq("id", id);
+  if (error) return failed(error);
+  refresh();
+  return { ok: true };
+}
+
 export async function setAnnouncementPublished(id: string, published: boolean): Promise<Result> {
   const { supabase, me } = await staff();
   if (!me) return { ok: false, error: ONLY_TEACHERS };
@@ -99,31 +126,118 @@ export async function addLiveClass(input: unknown): Promise<Result> {
   if (!me) return { ok: false, error: ONLY_TEACHERS };
   const parsed = liveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const rep = repeatSchema.safeParse(input);
+  if (!rep.success) return { ok: false, error: rep.error.issues[0].message };
   const v = parsed.data;
-  const id = crypto.randomUUID();
-  const { error } = await supabase.from("live_classes").insert({
-    id,
+  const r = rep.data;
+  const local = String((input as { startsAt?: string }).startsAt);
+
+  const row = (startsAt: string, seriesId: string | null) => ({
+    id: crypto.randomUUID(),
     title: v.title,
     description: v.description,
-    starts_at: v.startsAt,
+    starts_at: startsAt,
     duration_minutes: v.durationMinutes,
     access: v.access,
     created_by: me.id,
+    series_id: seriesId,
   });
+
+  let classes: ReturnType<typeof row>[];
+  let seriesId: string | null = null;
+  if (r.repeat === "none") {
+    classes = [row(v.startsAt, null)];
+  } else {
+    if (!r.until || !/^\d{4}-\d{2}-\d{2}$/.test(r.until)) return { ok: false, error: "Pick the last day it repeats." };
+    if (r.until < local.slice(0, 10)) return { ok: false, error: "The last day has to be on or after the first class." };
+    const rule: Recurrence = { freq: r.repeat, interval: r.every, weekdays: r.weekdays, monthlyBy: r.monthlyBy, until: r.until };
+    const dates = occurrences(local, rule);
+    if (dates.length === 0) return { ok: false, error: "No classes fall between the start and the last day. Check the days you picked." };
+    seriesId = crypto.randomUUID();
+    const { error } = await supabase.from("live_class_series").insert({
+      id: seriesId,
+      freq: r.repeat,
+      every: r.every,
+      weekdays: r.weekdays,
+      monthly_by: r.monthlyBy,
+      until: r.until,
+      created_by: me.id,
+    });
+    if (error) return failed(error);
+    classes = dates.map((d) => row(schoolLocalToUtc(d)!, seriesId));
+  }
+
+  const { error } = await supabase.from("live_classes").insert(classes);
   if (error) return failed(error);
-  const link = await supabase.from("live_class_links").insert({ class_id: id, join_url: v.joinUrl });
-  if (link.error) {
-    await supabase.from("live_classes").delete().eq("id", id);
-    return failed(link.error);
+  const links = await supabase.from("live_class_links").insert(classes.map((c) => ({ class_id: c.id, join_url: v.joinUrl })));
+  if (links.error) {
+    if (seriesId) await supabase.from("live_class_series").delete().eq("id", seriesId);
+    for (const c of classes) await supabase.from("live_classes").delete().eq("id", c.id);
+    return failed(links.error);
   }
   refresh();
   return { ok: true };
 }
 
-export async function deleteLiveClass(id: string): Promise<Result> {
+type Scope = "one" | "later";
+
+/** Edit one class, or this class and every later class in its series (each keeps its own date, moved by the same amount). */
+export async function updateLiveClass(id: string, input: unknown, scope: Scope = "one"): Promise<Result> {
   const { supabase, me } = await staff();
   if (!me) return { ok: false, error: ONLY_TEACHERS };
-  const { error } = await supabase.from("live_classes").delete().eq("id", id);
+  const parsed = liveSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+
+  const { data: current } = await supabase.from("live_classes").select("id, series_id, starts_at").eq("id", id).maybeSingle();
+  if (!current) return { ok: false, error: "We couldn't find that class." };
+  const fields = { title: v.title, description: v.description, duration_minutes: v.durationMinutes, access: v.access };
+
+  if (scope === "one" || !current.series_id) {
+    const { error } = await supabase.from("live_classes").update({ ...fields, starts_at: v.startsAt }).eq("id", id);
+    if (error) return failed(error);
+    const link = await supabase.from("live_class_links").update({ join_url: v.joinUrl }).eq("class_id", id);
+    if (link.error) return failed(link.error);
+    refresh();
+    return { ok: true };
+  }
+
+  const shift = new Date(v.startsAt).getTime() - new Date(current.starts_at).getTime();
+  const { data: later } = await supabase
+    .from("live_classes")
+    .select("id, starts_at")
+    .eq("series_id", current.series_id)
+    .gte("starts_at", current.starts_at);
+  const rows = later ?? [];
+  for (const c of rows) {
+    const { error } = await supabase
+      .from("live_classes")
+      .update({ ...fields, starts_at: new Date(new Date(c.starts_at).getTime() + shift).toISOString() })
+      .eq("id", c.id);
+    if (error) return failed(error);
+  }
+  const link = await supabase
+    .from("live_class_links")
+    .update({ join_url: v.joinUrl })
+    .in(
+      "class_id",
+      rows.map((c) => c.id),
+    );
+  if (link.error) return failed(link.error);
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteLiveClass(id: string, scope: Scope = "one"): Promise<Result> {
+  const { supabase, me } = await staff();
+  if (!me) return { ok: false, error: ONLY_TEACHERS };
+  const { data: current } = await supabase.from("live_classes").select("id, series_id, starts_at").eq("id", id).maybeSingle();
+  if (!current) return { ok: false, error: "We couldn't find that class." };
+  const query =
+    scope === "later" && current.series_id
+      ? supabase.from("live_classes").delete().eq("series_id", current.series_id).gte("starts_at", current.starts_at)
+      : supabase.from("live_classes").delete().eq("id", id);
+  const { error } = await query;
   if (error) return failed(error);
   refresh();
   return { ok: true };

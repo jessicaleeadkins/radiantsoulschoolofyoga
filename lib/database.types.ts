@@ -188,6 +188,15 @@ export type Database = {
           { foreignKeyName: "forum_replies_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      live_class_series: {
+        Row: { created_at: string; created_by: string | null; every: number; freq: string; id: string; monthly_by: string; until: string; weekdays: number[] }
+        ComputedFields: never
+        Insert: { created_at?: string; created_by?: string | null; every?: number; freq: string; id?: string; monthly_by?: string; until: string; weekdays?: number[] }
+        Update: { created_at?: string; created_by?: string | null; every?: number; freq?: string; id?: string; monthly_by?: string; until?: string; weekdays?: number[] }
+        Relationships: [
+          { foreignKeyName: "live_class_series_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       live_classes: {
         Row: {
           access: Database["public"]["Enums"]["library_access"]
@@ -198,6 +207,7 @@ export type Database = {
           id: string
           published: boolean
           recording_class_id: string | null
+          series_id: string | null
           starts_at: string
           title: string
         }
@@ -211,6 +221,7 @@ export type Database = {
           id?: string
           published?: boolean
           recording_class_id?: string | null
+          series_id?: string | null
           starts_at: string
           title: string
         }
@@ -223,6 +234,7 @@ export type Database = {
           id?: string
           published?: boolean
           recording_class_id?: string | null
+          series_id?: string | null
           starts_at?: string
           title?: string
         }

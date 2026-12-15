@@ -15,9 +15,13 @@ export function fakeSupabase(opts: { user: { id: string } | null; tables?: Recor
     let pendingUpdate: Row | null = null;
     let pendingDelete = false;
     const inFilters: [string, unknown[]][] = [];
+    const gteFilters: [string, string][] = [];
     const match = () =>
       rows.filter(
-        (r) => filters.every(([c, v]) => r[c] === v) && inFilters.every(([c, vs]) => vs.includes(r[c])),
+        (r) =>
+          filters.every(([c, v]) => r[c] === v) &&
+          inFilters.every(([c, vs]) => vs.includes(r[c])) &&
+          gteFilters.every(([c, v]) => String(r[c]) >= v),
       );
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,6 +33,10 @@ export function fakeSupabase(opts: { user: { id: string } | null; tables?: Recor
         inFilters.push([col, vals]);
         return builder;
       },
+      gte: (col: string, val: string) => {
+        gteFilters.push([col, val]);
+        return builder;
+      },
       delete: () => {
         pendingDelete = true;
         return builder;
@@ -37,7 +45,12 @@ export function fakeSupabase(opts: { user: { id: string } | null; tables?: Recor
         filters.push([col, val]);
         return builder;
       },
-      insert: (row: Row) => {
+      insert: (row: Row | Row[]) => {
+        if (Array.isArray(row)) {
+          calls.insert.push({ table, row: row as unknown as Row });
+          row.forEach((r) => rows.push({ id: `row-${rows.length + 1}`, ...r }));
+          return Promise.resolve({ data: null, error: null });
+        }
         calls.insert.push({ table, row });
         const duplicate =
           (table === "practice_logs" || table === "submissions") && rows.some((r) => r.request_id === row.request_id);
@@ -64,7 +77,7 @@ export function fakeSupabase(opts: { user: { id: string } | null; tables?: Recor
           return Promise.resolve({ data: null, error: null }).then(resolve, reject);
         }
         if (pendingUpdate) {
-          calls.update.push({ table, values: pendingUpdate, filters: [...filters] });
+          calls.update.push({ table, values: pendingUpdate, filters: [...filters, ...inFilters, ...gteFilters.map(([c, v]) => [`${c}>=`, v] as [string, unknown])] });
           match().forEach((r) => Object.assign(r, pendingUpdate));
           return Promise.resolve({ data: null, error: null }).then(resolve, reject);
         }

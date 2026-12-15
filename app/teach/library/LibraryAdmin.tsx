@@ -8,6 +8,7 @@ import { card, field, mainButton, secondaryButton } from "@/components/ui";
 type LibraryRow = {
   id: string;
   title: string;
+  url: string;
   description: string | null;
   style: string | null;
   duration_minutes: number | null;
@@ -92,11 +93,15 @@ function EditClass({ c }: { c: LibraryRow }) {
   }
   return (
     <details className="w-full">
-      <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Edit summary, length and style</summary>
+      <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Edit</summary>
       <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-brand">Title</span>
           <input name="title" required defaultValue={c.title} className={field} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">YouTube link</span>
+          <input name="url" type="url" required inputMode="url" defaultValue={c.url} className={field} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-brand">Summary</span>
@@ -112,6 +117,13 @@ function EditClass({ c }: { c: LibraryRow }) {
             <input name="style" defaultValue={c.style ?? ""} className={field} />
           </label>
         </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Who can watch</span>
+          <select name="access" defaultValue={c.access} className={field}>
+            <option value="members">Members, trainees and alumni</option>
+            <option value="free">Everyone with an account (free)</option>
+          </select>
+        </label>
         {message && (
           <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-teal" : "text-red-800"}>
             {message.text}

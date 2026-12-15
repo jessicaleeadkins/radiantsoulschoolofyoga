@@ -7,7 +7,7 @@ export default async function TeachLibraryPage() {
   const supabase = await createServerClient();
   const { data: classes } = await supabase
     .from("library_classes")
-    .select("id, title, description, style, duration_minutes, access, published")
+    .select("id, title, url, description, style, duration_minutes, access, published")
     .order("created_at", { ascending: false });
 
   return (

@@ -42,3 +42,18 @@ export function classTimeLabel(iso: string): string {
 export function isPast(startsAt: string, durationMinutes: number, now: Date): boolean {
   return new Date(startsAt).getTime() + durationMinutes * 60000 <= now.getTime();
 }
+
+/** An ISO instant → "YYYY-MM-DDTHH:mm" at the school, for a date-and-time field. */
+export function utcToSchoolLocal(iso: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: SCHOOL_TIME_ZONE,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(new Date(iso));
+  const g = (t: string) => parts.find((p) => p.type === t)!.value;
+  return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
+}

@@ -25,3 +25,11 @@ describe("isPast", () => {
     expect(isPast("2026-12-20T22:00:00Z", 60, now)).toBe(true);
   });
 });
+
+describe("utcToSchoolLocal", () => {
+  it("is the inverse of schoolLocalToUtc in winter and summer", async () => {
+    const { utcToSchoolLocal } = await import("@/lib/live");
+    expect(utcToSchoolLocal("2026-12-20T23:00:00.000Z")).toBe("2026-12-20T18:00");
+    expect(utcToSchoolLocal("2027-07-04T13:30:00.000Z")).toBe("2027-07-04T09:30");
+  });
+});
