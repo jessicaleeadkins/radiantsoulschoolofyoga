@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, moveModuleItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, deleteContent, moveModuleItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -327,5 +327,46 @@ describe("one path per module", () => {
   it('asks for a title: "Please give the module a title."', async () => {
     pathSetup();
     expect(await updateModule(MOD, { title: " ", description: "", opensOn: "" })).toEqual({ ok: false, error: "Please give the module a title." });
+  });
+});
+
+describe("deleteContent", () => {
+  function delSetup(role: "teacher" | "student" = "teacher") {
+    return useFake({
+      user: { id: "me" },
+      tables: {
+        profiles: [{ id: "me", role }],
+        lessons: [{ id: "l1", module_id: MOD }],
+        assignments: [{ id: "a1", module_id: MOD }, { id: "a2", module_id: MOD }],
+        submissions: [{ id: "s1", assignment_id: "a2" }],
+      },
+    });
+  }
+
+  it("deletes a lesson", async () => {
+    const f = delSetup();
+    expect(await deleteContent("lessons", "l1")).toEqual({ ok: true });
+    expect(f.calls.delete).toEqual([{ table: "lessons", filters: [["id", "l1"]] }]);
+  });
+
+  it("deletes an assignment nobody has answered", async () => {
+    const f = delSetup();
+    expect(await deleteContent("assignments", "a1")).toEqual({ ok: true });
+    expect(f.tables.assignments.map((a) => a.id)).toEqual(["a2"]);
+  });
+
+  it("keeps an assignment that has student work, and says to hide it instead", async () => {
+    const f = delSetup();
+    expect(await deleteContent("assignments", "a2")).toEqual({
+      ok: false,
+      error: "Students have already sent work for this, so it can't be deleted. Hide it instead to keep their work and hours.",
+    });
+    expect(f.calls.delete.length).toBe(0);
+  });
+
+  it("lets only teachers delete", async () => {
+    const f = delSetup("student");
+    expect(await deleteContent("lessons", "l1")).toEqual({ ok: false, error: "Only teachers can do that." });
+    expect(f.calls.delete.length).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { SubNav, REVIEW_PAGES } from "@/components/SubNav";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -41,6 +42,7 @@ export default async function ReviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <SubNav label="Review" items={REVIEW_PAGES} current="/teach/review" />
       <h1 className="text-2xl font-medium text-brand">Work to review</h1>
       {items.length === 0 ? (
         <>

@@ -4,7 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { card, mainButton, secondaryButton } from "@/components/ui";
 
 export default async function TeachToday() {
-  const me = await requireStaff();
+  await requireStaff();
   const supabase = await createServerClient();
   const [hours, work] = await Promise.all([
     supabase.from("practice_logs").select("id", { count: "exact", head: true }).eq("status", "pending"),
@@ -24,15 +24,22 @@ export default async function TeachToday() {
           Hours to confirm ({toConfirm})
         </Link>
       </section>
-      <section className="flex flex-wrap gap-3">
-        <Link href="/teach/content" className={secondaryButton}>
-          Add content
-        </Link>
-        {me.role === "admin" && (
-          <Link href="/teach/users" className={secondaryButton}>
-            Users
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">Post something</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Link href="/teach/announcements" className={secondaryButton}>
+            Announcement
           </Link>
-        )}
+          <Link href="/teach/classes" className={secondaryButton}>
+            Live class
+          </Link>
+          <Link href="/teach/library" className={secondaryButton}>
+            Library video
+          </Link>
+          <Link href="/teach/content" className={secondaryButton}>
+            Training content
+          </Link>
+        </div>
       </section>
     </div>
   );

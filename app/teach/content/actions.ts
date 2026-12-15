@@ -212,6 +212,32 @@ export async function setContentPublished(table: "lessons" | "assignments", item
   return { ok: true };
 }
 
+const HAS_STUDENT_WORK =
+  "Students have already sent work for this, so it can't be deleted. Hide it instead to keep their work and hours.";
+
+/** Delete a lesson (its progress and quiz go with it) or an assignment no student has answered. */
+export async function deleteContent(table: "lessons" | "assignments", itemId: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  if (table !== "lessons" && table !== "assignments") return { ok: false, error: "We couldn't delete that. Please try again." };
+
+  if (table === "assignments") {
+    const { data: work } = await supabase.from("submissions").select("id").eq("assignment_id", itemId).limit(1);
+    if ((work ?? []).length > 0) return { ok: false, error: HAS_STUDENT_WORK };
+  }
+  const { error } =
+    table === "lessons"
+      ? await supabase.from("lessons").delete().eq("id", itemId)
+      : await supabase.from("assignments").delete().eq("id", itemId);
+  // The database keeps answered assignments too, in case work arrived after the check above.
+  if (error?.code === "23503") return { ok: false, error: HAS_STUDENT_WORK };
+  if (error) return failed(error);
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
 type QuizQuestionInput = { prompt: string; options: string[]; correctIndex: number; explanation?: string | null };
 
 /** Replace a lecture's quiz. An empty list removes it (the lecture goes back to "Mark as done"). */
