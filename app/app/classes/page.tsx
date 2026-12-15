@@ -8,6 +8,8 @@ import { dollars, listPrice } from "@/lib/stripe-form";
 import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { BuyPanel } from "@/components/BuyPanel";
 import { buyLiveClass } from "./actions";
+import { SpotButton } from "./SpotButton";
+import { classesIncluded } from "@/lib/levels";
 import { card, mainButton } from "@/components/ui";
 
 export default async function LiveClassesPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
@@ -27,7 +29,8 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
   }
 
   const since = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-  const [{ data: classes }, { data: links }, { data: settings }, { data: mine }] = await Promise.all([
+  const included = classesIncluded(profile);
+  const [{ data: classes }, { data: links }, { data: settings }, { data: mine }, { data: reserved }] = await Promise.all([
     supabase
       .from("live_classes")
       .select("id, title, description, starts_at, duration_minutes, access, kind, price_cents, in_person, location")
@@ -39,8 +42,10 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
     supabase.from("live_class_links").select("class_id, join_url"),
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("purchases").select("item_id, attendance").eq("user_id", profile.id),
+    supabase.from("class_reservations").select("class_id").eq("user_id", profile.id),
   ]);
   const spots = new Map((mine ?? []).map((p) => [p.item_id, p.attendance]));
+  const freeSpots = new Set((reserved ?? []).map((r) => r.class_id));
   const canSell = stripeReady() && Boolean(settings);
   const linkFor = new Map((links ?? []).map((l) => [l.class_id, l.join_url]));
   const now = new Date();
@@ -51,7 +56,10 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-medium text-brand">Live Classes</h1>
-        <p className="text-ink/70">All times are Eastern.</p>
+        <p className="text-ink/70">
+          All times are Eastern.
+          {included ? " Live classes and workshops are included for you, live stream or in person." : ""}
+        </p>
       </div>
       {bought && (
         <p role="status" className="rounded-xl bg-sand-light p-4 text-teal">
@@ -85,7 +93,9 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                     Join live stream
                   </a>
                 ) : null}
-                {canSell && !spot && (!url || c.in_person) ? (
+                {included ? (
+                  c.in_person && spot !== "in_person" ? <SpotButton classId={c.id} reserved={freeSpots.has(c.id)} /> : null
+                ) : canSell && !spot && (!url || c.in_person) ? (
                   <BuyPanel
                     list={list}
                     was={sale.was}
@@ -96,7 +106,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                   />
                 ) : !url && !spot ? (
                   <p className="text-ink/80">
-                    {c.kind === "workshop" ? `This workshop is ${dollars(list)}.` : "This class is for members."}{" "}
+                    {c.kind === "workshop" ? `This workshop is ${dollars(list)}, or included with membership.` : "This class is included with membership."}{" "}
                     <Link href="/app/settings#membership" className="font-medium text-brand underline underline-offset-4">
                       See membership
                     </Link>

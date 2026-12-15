@@ -29,3 +29,8 @@ export function applyLevelEvent(state: LevelState, event: LevelEvent): LevelStat
       return { ...state, modulesPaused: false };
   }
 }
+
+/** Live classes and workshops come with the account: active members, trainees, alumni and staff. Free accounts pay. */
+export function classesIncluded(p: { level: string; role: string }): boolean {
+  return ["member", "trainee", "alumni"].includes(p.level) || p.role === "teacher" || p.role === "admin";
+}

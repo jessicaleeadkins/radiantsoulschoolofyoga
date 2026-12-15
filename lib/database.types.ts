@@ -648,6 +648,13 @@ export type Database = {
         Update: { key?: string; name?: string; built_in?: boolean; sort?: number; created_at?: string }
         Relationships: []
       }
+      class_reservations: {
+        Row: { class_id: string; user_id: string; created_at: string }
+        ComputedFields: never
+        Insert: { class_id: string; user_id: string; created_at?: string }
+        Update: { class_id?: string; user_id?: string; created_at?: string }
+        Relationships: []
+      }
       section_access: {
         Row: { role_key: string; section: string }
         ComputedFields: never
