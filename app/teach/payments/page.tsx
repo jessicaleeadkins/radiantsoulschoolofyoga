@@ -13,6 +13,7 @@ import { card, muted, pageTitle, sectionTitle } from "@/components/ui";
 const PEOPLE_PAGES = [
   { href: "/teach/users", label: "People" },
   { href: "/teach/payments", label: "Payments" },
+  { href: "/teach/roles", label: "Roles" },
 ];
 
 function Step({ done, children }: { done: boolean; children: React.ReactNode }) {

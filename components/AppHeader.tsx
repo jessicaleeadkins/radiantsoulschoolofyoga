@@ -14,19 +14,20 @@ import { loadBadges } from "@/app/app/_actions/badges";
  */
 export function AppHeader({
   showTeach,
-  level,
   role,
+  sections,
   badges: initialBadges = {},
 }: {
   showTeach: boolean;
-  level: string;
   role: string;
+  /** What this person's role sees (Teach → People → Roles). */
+  sections: string[];
   badges?: Record<string, number>;
 }) {
   const pathname = usePathname() ?? "/app";
   const inTeach = pathname.startsWith("/teach");
   // Teach mode gets its own tabs, in the same places as the student app's.
-  const tabs = inTeach && showTeach ? teachTabs(role) : tabsFor(level, role);
+  const tabs = inTeach && showTeach ? teachTabs(role, sections) : tabsFor(sections);
   // Light up the tapped tab straight away, before the next page has loaded.
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useEffect(() => setPendingHref(null), [pathname]);
