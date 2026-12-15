@@ -10,8 +10,11 @@ const CLASSES: Tab = { label: "Classes", href: "/app/classes", icon: "video" };
 const LIBRARY: Tab = { label: "Library", href: "/app/library", icon: "play" };
 const COMMUNITY: Tab = { label: "Community", href: "/app/community", icon: "users" };
 
-export function tabsFor(level: string): Tab[] {
-  return level === "trainee" || level === "alumni" ? [HOME, TRAINING, HOURS, CLASSES, COMMUNITY] : [HOME, CLASSES, LIBRARY, COMMUNITY];
+export function tabsFor(level: string, role = "student"): Tab[] {
+  if (level === "trainee" || level === "alumni") return [HOME, TRAINING, HOURS, CLASSES, COMMUNITY];
+  // Teachers browse both trainings' coursework from the Training tab.
+  if (role === "teacher" || role === "admin") return [HOME, TRAINING, CLASSES, LIBRARY, COMMUNITY];
+  return [HOME, CLASSES, LIBRARY, COMMUNITY];
 }
 
 export function isActive(pathname: string, href: string): boolean {

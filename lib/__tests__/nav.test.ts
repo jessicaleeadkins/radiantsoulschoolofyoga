@@ -19,3 +19,9 @@ describe("isActive", () => {
     expect(isActive("/app/trainingx", "/app/training")).toBe(false);
   });
 });
+
+describe("teachers", () => {
+  it("get the training tab whatever their account level", () => {
+    expect(tabsFor("free", "admin").map((t) => t.label)).toEqual(["Home", "Training", "Classes", "Library", "Community"]);
+  });
+});

@@ -49,3 +49,13 @@ export function summarizeAssignments(assignments: { id: string }[], latest: Map<
   }
   return summary;
 }
+
+/** A released module opens for students in its program and for teachers browsing the coursework. */
+export function canOpenModule(
+  mod: { program: string; opens_on: string | null },
+  viewer: { program: string | null; role: string },
+  today: string,
+): boolean {
+  const staff = viewer.role === "teacher" || viewer.role === "admin";
+  return (staff || mod.program === viewer.program) && isModuleOpen(mod.opens_on, today);
+}

@@ -10,9 +10,9 @@ import { isActive, tabsFor } from "@/lib/nav";
  * Slim top bar everywhere. On phones the main places sit in a bottom tab bar, one tap away;
  * on wider screens they sit in the top bar.
  */
-export function AppHeader({ showTeach, level }: { showTeach: boolean; level: string }) {
+export function AppHeader({ showTeach, level, role }: { showTeach: boolean; level: string; role: string }) {
   const pathname = usePathname() ?? "/app";
-  const tabs = tabsFor(level);
+  const tabs = tabsFor(level, role);
   const inTeach = pathname.startsWith("/teach");
 
   return (

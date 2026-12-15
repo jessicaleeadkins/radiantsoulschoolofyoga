@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { isModuleOpen, latestByAssignment, SUBMISSION_LABEL } from "@/lib/training";
+import { canOpenModule, latestByAssignment, SUBMISSION_LABEL } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { SubmitForm } from "./SubmitForm";
 import { ContentNoteGate } from "@/components/ContentNoteGate";
@@ -28,7 +28,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
     .maybeSingle();
   if (!assignment) notFound();
   const { data: mod } = await supabase.from("modules").select("id, number, title, opens_on, program").eq("id", assignment.module_id).maybeSingle();
-  if (!mod || mod.program !== profile.program || !isModuleOpen(mod.opens_on, todayInSchoolTz(new Date()))) notFound();
+  if (!mod || !canOpenModule(mod, profile, todayInSchoolTz(new Date()))) notFound();
 
   const { data: mine } = await supabase
     .from("submissions")
