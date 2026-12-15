@@ -31,7 +31,7 @@ function Group({ legend, children }: { legend: string; children: ReactNode }) {
 }
 
 /** Log a practice in two taps: what you did and how long. Today unless you say otherwise. */
-export function QuickLog({ today }: { today: string }) {
+export function QuickLog({ today, preview = false }: { today: string; preview?: boolean }) {
   const router = useRouter();
   const [kind, setKind] = useState<string>(LOG_KINDS[0].value);
   const [length, setLength] = useState<string>("");
@@ -57,6 +57,11 @@ export function QuickLog({ today }: { today: string }) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || !requestId || !minutes) return;
+    if (preview) {
+      // Teachers try the log exactly as students see it; nothing is saved.
+      setMessage({ ok: true, text: `Preview: a student's ${minutes} min of ${kindLabel.toLowerCase()} would be saved here and sent to a teacher to confirm.` });
+      return;
+    }
     setSubmitting(true);
     setMessage(null);
     try {

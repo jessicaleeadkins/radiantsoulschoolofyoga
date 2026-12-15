@@ -21,7 +21,7 @@ describe("isActive", () => {
 });
 
 describe("teachers", () => {
-  it("get the training tab whatever their account level", () => {
-    expect(tabsFor("free", "admin").map((t) => t.label)).toEqual(["Home", "Training", "Classes", "Library", "Community"]);
+  it("get the training and hours tabs whatever their account level", () => {
+    expect(tabsFor("free", "admin").map((t) => t.label)).toEqual(["Home", "Training", "Hours", "Classes", "Community"]);
   });
 });

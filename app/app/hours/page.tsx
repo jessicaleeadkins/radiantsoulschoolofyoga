@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireProfile } from "@/lib/auth";
+import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
 import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
@@ -16,6 +16,30 @@ function shortDay(isoDate: string) {
 
 export default async function HoursPage() {
   const profile = await requireProfile();
+  if (!profile.program && isStaffRole(profile.role)) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div>
+          <h1 className="text-2xl font-medium text-brand">My hours</h1>
+          <p className="text-sm text-ink/70">
+            Preview: this is the screen students use to log practice. Nothing you enter here is saved. Their logs come to you in
+            Teach → Hours to confirm.
+          </p>
+        </div>
+        <section className="flex flex-col gap-2">
+          <p className="text-3xl font-medium leading-tight">
+            0.0<span className="text-base font-normal text-ink/60"> / 200 h</span>
+          </p>
+          <ProgressBar done={0} total={12000} label="Total hours (preview)" />
+        </section>
+        <QuickLog today={todayInSchoolTz(new Date())} preview />
+        <Link href="/teach/hours" className={`${mainButton} self-start`}>
+          Go to Teach → Hours
+        </Link>
+      </div>
+    );
+  }
+
   if (!profile.program) {
     return (
       <div className="flex flex-col gap-6">
