@@ -7,7 +7,7 @@ export default async function TeachAnnouncementsPage() {
   const supabase = await createServerClient();
   const { data } = await supabase
     .from("announcements")
-    .select("id, title, audience, published, created_at")
+    .select("id, title, body, link_url, audience, published, created_at")
     .order("created_at", { ascending: false });
 
   return (

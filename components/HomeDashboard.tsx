@@ -114,7 +114,7 @@ export function HomeDashboard({ level, firstName, announcement, nextClass, conti
               See all
             </Link>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-3">
             {recentClasses.map((c) => (
               <li key={c.id}>
                 <ClassCard c={c} />

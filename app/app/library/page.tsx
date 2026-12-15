@@ -25,7 +25,8 @@ export default async function LibraryPage() {
       {list.length === 0 ? (
         <p>New classes are on their way.</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        // Small cards: 2 across on phones, 3 on tablets, 4 on laptops (the grid widens past the reading column there).
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:-mx-32 lg:grid-cols-4">
           {list.map((c) => (
             <li key={c.id}>
               <ClassCard c={c} />

@@ -67,3 +67,17 @@ describe("summarizeAssignments", () => {
     expect(summarizeAssignments([], new Map())).toEqual({ total: 0, passed: 0, waiting: 0, needsRevision: 0, notStarted: 0 });
   });
 });
+
+describe("canOpenModule", () => {
+  const mod = { program: "200HR", opens_on: "2026-12-14" };
+  it("opens a released module for its own students and for teachers", async () => {
+    const { canOpenModule } = await import("@/lib/training");
+    expect(canOpenModule(mod, { program: "200HR", role: "student" }, "2026-12-14")).toBe(true);
+    expect(canOpenModule(mod, { program: "300HR", role: "student" }, "2026-12-14")).toBe(false);
+    expect(canOpenModule(mod, { program: null, role: "admin" }, "2026-12-14")).toBe(true);
+  });
+  it("keeps an unreleased module closed, even for teachers", async () => {
+    const { canOpenModule } = await import("@/lib/training");
+    expect(canOpenModule({ program: "200HR", opens_on: null }, { program: null, role: "admin" }, "2026-12-14")).toBe(false);
+  });
+});

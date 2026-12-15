@@ -68,6 +68,28 @@ async function resolveCanva(url: string): Promise<string> {
   }
 }
 
+type Parsed = z.infer<typeof schema>;
+
+/** The link a lesson stores, checked the same way whether it is added or edited. */
+async function lessonUrl(v: Parsed): Promise<{ ok: true; url: string | null } | { ok: false; error: string }> {
+  if (v.type === "youtube") {
+    if (!toEmbedUrl("youtube", v.url)) return { ok: false, error: "That doesn't look like a YouTube link." };
+    return { ok: true, url: v.url };
+  }
+  if (v.type === "canva") {
+    const url = await resolveCanva(v.url);
+    if (!toEmbedUrl("canva", url)) {
+      return {
+        ok: false,
+        error: "That Canva link can't be shown here. In Canva choose Share, set it to anyone with the link can view, and copy that link.",
+      };
+    }
+    return { ok: true, url };
+  }
+  if (v.type === "link") return { ok: true, url: v.url };
+  return { ok: true, url: null };
+}
+
 export async function addContent(input: unknown): Promise<Result> {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
@@ -100,21 +122,9 @@ export async function addContent(input: unknown): Promise<Result> {
     return { ok: true };
   }
 
-  let url: string | null = null;
-  if (v.type === "youtube") {
-    if (!toEmbedUrl("youtube", v.url)) return { ok: false, error: "That doesn't look like a YouTube link." };
-    url = v.url;
-  } else if (v.type === "canva") {
-    url = await resolveCanva(v.url);
-    if (!toEmbedUrl("canva", url)) {
-      return {
-        ok: false,
-        error: "That Canva link can't be shown here. In Canva choose Share, set it to anyone with the link can view, and copy that link.",
-      };
-    }
-  } else if (v.type === "link") {
-    url = v.url;
-  }
+  const checked = await lessonUrl(v);
+  if (!checked.ok) return checked;
+  const url = checked.url;
 
   const { data: existing } = await supabase.from("lessons").select("id").eq("module_id", v.moduleId);
   const { error } = await supabase.from("lessons").insert({
@@ -130,6 +140,68 @@ export async function addContent(input: unknown): Promise<Result> {
   if (error) return failed(error);
 
   revalidatePath("/teach/content");
+  return { ok: true };
+}
+
+/** Edit a lesson or assignment in place: same checks as adding, and it keeps its place in the module. */
+export async function updateContent(itemId: string, input: unknown): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+
+  if (v.type === "assignment") {
+    if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
+      return { ok: false, error: "The minimum words can't be more than the maximum." };
+    }
+    const { error } = await supabase
+      .from("assignments")
+      .update({
+        module_id: v.moduleId,
+        title: v.title,
+        kind: v.assignmentKind,
+        instructions: v.instructions,
+        due_on: v.dueOn,
+        min_words: v.minWords ?? null,
+        max_words: v.maxWords ?? null,
+        credit_minutes: v.creditMinutes ?? 0,
+        category_id: v.categoryId ?? null,
+        content_note: v.contentNote,
+      })
+      .eq("id", itemId);
+    if (error) return failed(error);
+  } else {
+    const checked = await lessonUrl(v);
+    if (!checked.ok) return checked;
+    const { error } = await supabase
+      .from("lessons")
+      .update({
+        module_id: v.moduleId,
+        title: v.title,
+        kind: v.type,
+        url: checked.url,
+        body: v.type === "reading" ? v.body : null,
+        content_note: v.contentNote,
+      })
+      .eq("id", itemId);
+    if (error) return failed(error);
+  }
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+export async function setContentPublished(table: "lessons" | "assignments", itemId: string, published: boolean): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  if (table !== "lessons" && table !== "assignments") return { ok: false, error: "We couldn't save that. Please try again." };
+  const { error } = await supabase.from(table).update({ published: Boolean(published) }).eq("id", itemId);
+  if (error) return failed(error);
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
   return { ok: true };
 }
 
@@ -178,7 +250,12 @@ export async function addLibraryClass(input: unknown): Promise<Result> {
   return { ok: true };
 }
 
-const libraryEditSchema = librarySchema.pick({ title: true, description: true, durationMinutes: true, style: true });
+const libraryEditSchema = librarySchema
+  .pick({ title: true, description: true, durationMinutes: true, style: true })
+  .extend({
+    url: z.string().trim().optional(),
+    access: z.enum(["free", "members"]).optional(),
+  });
 
 export async function updateLibraryClass(classId: string, input: unknown): Promise<Result> {
   const supabase = await createServerClient();
@@ -187,9 +264,17 @@ export async function updateLibraryClass(classId: string, input: unknown): Promi
   const parsed = libraryEditSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
+  if (v.url && !toEmbedUrl("youtube", v.url)) return { ok: false, error: "That doesn't look like a YouTube link." };
   const { error } = await supabase
     .from("library_classes")
-    .update({ title: v.title, description: v.description, duration_minutes: v.durationMinutes ?? null, style: v.style })
+    .update({
+      title: v.title,
+      description: v.description,
+      duration_minutes: v.durationMinutes ?? null,
+      style: v.style,
+      ...(v.url ? { url: v.url } : {}),
+      ...(v.access ? { access: v.access } : {}),
+    })
     .eq("id", classId);
   if (error) return failed(error);
   revalidatePath("/teach/library");
