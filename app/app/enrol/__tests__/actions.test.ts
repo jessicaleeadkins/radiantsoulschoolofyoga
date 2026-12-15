@@ -21,7 +21,7 @@ function setup(enrolment: Record<string, unknown> | null = null, level = "member
     user: { id: "me", email: "ana@example.com" },
     tables: {
       profiles: [{ id: "me", role: "student", level, program: null, full_name: "Ana" }],
-      payment_settings: [PRICES],
+      payment_settings: [{ ...PRICES }],
       cohorts: [{ id: FALL, program: "200HR", name: "Radiance Fall" }],
       memberships: [{ user_id: "me", stripe_customer_id: "cus_1" }],
       enrolments: enrolment ? [{ id: ENROL, user_id: "me", program: "200HR", cohort_id: FALL, paid_cents: 0, ...enrolment }] : [],
