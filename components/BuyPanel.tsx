@@ -12,11 +12,16 @@ type Result = { ok: true; url: string } | { ok: false; error: string };
  */
 export function BuyPanel({
   list,
+  was = null,
+  saleName = null,
   liveStream = true,
   inPerson = false,
   buy,
 }: {
   list: number;
+  /** The usual price, when a special is running. */
+  was?: number | null;
+  saleName?: string | null;
   liveStream?: boolean;
   inPerson?: boolean;
   buy: (attendance: "live_stream" | "in_person", amount: number) => Promise<Result>;
@@ -42,6 +47,11 @@ export function BuyPanel({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-sand-light p-4">
+      {was && was > list && (
+        <p className="font-medium text-teal">
+          {saleName ?? "Special"}: {dollars(list)} <s className="font-normal text-ink/50">{dollars(was)}</s>
+        </p>
+      )}
       {liveStream && inPerson && (
         <fieldset className="flex flex-wrap gap-2">
           <legend className="mb-1 text-sm font-medium text-brand">How you&rsquo;ll join</legend>

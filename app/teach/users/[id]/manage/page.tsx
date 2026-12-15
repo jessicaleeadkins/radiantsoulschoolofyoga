@@ -27,7 +27,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     supabase.from("cohorts").select("id, name, program").order("program"),
     supabase.from("memberships").select("status, current_period_end").eq("user_id", id).maybeSingle(),
     supabase.from("purchases").select("id, kind, amount_cents, created_at").eq("user_id", id).order("created_at", { ascending: false }),
-    supabase.from("enrolments").select("id, program, plan, status, paid_cents").eq("user_id", id).order("created_at"),
+    supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note").eq("user_id", id).order("created_at"),
   ]);
   const isMe = person.id === me.id;
   const total = (purchases ?? []).reduce((sum, p) => sum + p.amount_cents, 0);
@@ -69,6 +69,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         {(enrolments ?? []).map((e) => (
           <p key={e.id} className="text-sm">
             {e.program} training · {e.status === "requested" ? "asked to join" : e.status} · paid {dollars(e.paid_cents)}
+            {e.total_cents !== null && ` of ${dollars(e.total_cents)}`}
+            {e.discount_note && ` (${e.discount_note})`}
           </p>
         ))}
         {(purchases ?? []).length > 0 ? (

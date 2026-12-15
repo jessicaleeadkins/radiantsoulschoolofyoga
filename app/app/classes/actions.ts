@@ -5,6 +5,7 @@ import { stripe, stripeReady } from "@/lib/stripe";
 import { customerFor } from "@/lib/payments";
 import { chosenAmount, dollars, listPrice } from "@/lib/stripe-form";
 import { siteUrl } from "@/lib/site";
+import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
 const SCHOLARSHIP = "Every class you buy supports the Radiant Soul scholarship fund. Thank you.";
@@ -50,12 +51,12 @@ export async function buyLiveClass(classId: string, attendance: "live_stream" | 
   const supabase = await createServerClient();
   const [{ data: cls }, { data: settings }] = await Promise.all([
     supabase.from("live_classes").select("id, title, kind, price_cents, in_person, starts_at").eq("id", classId).eq("published", true).maybeSingle(),
-    supabase.from("payment_settings").select("class_cents, workshop_cents").maybeSingle(),
+    supabase.from("payment_settings").select("*").maybeSingle(),
   ]);
   if (!cls || !settings) return { ok: false, error: "We couldn't find that class." };
   if (attendance !== "live_stream" && attendance !== "in_person") return { ok: false, error: "Please choose in person or live stream." };
   if (attendance === "in_person" && !cls.in_person) return { ok: false, error: "This one is live stream only." };
-  const list = listPrice(cls, settings);
+  const list = classSale(listPrice(cls, settings), settings as PricingSettings, easternToday()).price;
   const amount = chosenAmount(Number(amountCents), list);
   if (amount === null) return { ok: false, error: `Please choose ${dollars(list)} or more.` };
   return checkout({
@@ -76,11 +77,11 @@ export async function buyLibraryClass(libraryId: string, amountCents: number): P
   const supabase = await createServerClient();
   const [{ data: catalog }, { data: settings }] = await Promise.all([
     supabase.rpc("library_catalog"),
-    supabase.from("payment_settings").select("class_cents, workshop_cents").maybeSingle(),
+    supabase.from("payment_settings").select("*").maybeSingle(),
   ]);
   const video = (catalog ?? []).find((v) => v.id === libraryId);
   if (!video || !settings) return { ok: false, error: "We couldn't find that class." };
-  const list = settings.class_cents;
+  const list = classSale(settings.class_cents, settings as PricingSettings, easternToday()).price;
   const amount = chosenAmount(Number(amountCents), list);
   if (amount === null) return { ok: false, error: `Please choose ${dollars(list)} or more.` };
   return checkout({ name: video.title, description: "On-demand class", amount, list, kind: "library", itemId: video.id, returnPath: "/app/library" });

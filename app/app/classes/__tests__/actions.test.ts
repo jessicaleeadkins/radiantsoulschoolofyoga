@@ -59,6 +59,13 @@ describe("buyLiveClass", () => {
     setup();
     expect(await buyLiveClass(FLOW, "live_stream", 1000)).toEqual({ ok: false, error: "Please choose $12 or more." });
   });
+  it("takes a running special's percent off, and that becomes the least they can pay", async () => {
+    const f = setup();
+    Object.assign(f.tables.payment_settings[0], { special_on: true, special_name: "Spring special", special_percent: 25, special_classes: true, special_until: null });
+    expect(await buyLiveClass(FLOW, "live_stream", 800)).toEqual({ ok: false, error: "Please choose $9 or more." });
+    await buyLiveClass(FLOW, "live_stream", 900);
+    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ list_cents: "900" });
+  });
   it("only sells in-person spots when the class is in person", async () => {
     setup();
     expect(await buyLiveClass(WORKSHOP, "in_person", 3500)).toEqual({ ok: false, error: "This one is live stream only." });
@@ -70,5 +77,11 @@ describe("buyLibraryClass", () => {
     setup();
     expect((await buyLibraryClass(YIN, 1200)).ok).toBe(true);
     expect(stripe.mock.calls[0][1].metadata).toMatchObject({ kind: "library", item_id: YIN, list_cents: "1200" });
+  });
+  it("puts library videos on special too", async () => {
+    const f = setup();
+    Object.assign(f.tables.payment_settings[0], { special_on: true, special_percent: 50, special_classes: true });
+    await buyLibraryClass(YIN, 600);
+    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ list_cents: "600" });
   });
 });

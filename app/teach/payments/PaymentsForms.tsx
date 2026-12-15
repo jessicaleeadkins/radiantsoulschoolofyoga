@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { finishStripeSetup, savePrices } from "./actions";
 import { card, field, mainButton, secondaryButton } from "@/components/ui";
-import { dollars } from "@/lib/stripe-form";
 
 type Message = { ok: boolean; text: string } | null;
 
@@ -32,7 +31,29 @@ function Money({ name, label, value, hint }: { name: string; label: string; valu
   );
 }
 
-export function PricesForm({ initial }: { initial: Record<string, string> }) {
+function Switch({ name, label, checked, hint }: { name: string; label: string; checked: boolean; hint?: string }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-start gap-3">
+      <input type="checkbox" name={name} defaultChecked={checked} className="mt-1 h-5 w-5 accent-brand" />
+      <span>
+        <span className="font-medium text-brand">{label}</span>
+        {hint && <span className="block text-xs text-ink/60">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+function Day({ name, label, value, hint }: { name: string; label: string; value: string; hint?: string }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium text-brand">{label}</span>
+      <input type="date" name={name} defaultValue={value} className={field} />
+      {hint && <span className="text-xs text-ink/60">{hint}</span>}
+    </label>
+  );
+}
+
+export function PricesForm({ initial, previews }: { initial: Record<string, string>; previews: Record<string, string> }) {
   const router = useRouter();
   const [message, setMessage] = useState<Message>(null);
   const [pending, start] = useTransition();
@@ -70,9 +91,56 @@ export function PricesForm({ initial }: { initial: Record<string, string> }) {
             <input name={`ytt${p}Months`} inputMode="numeric" defaultValue={initial[`ytt${p}Months`]} placeholder="e.g. 6" className={field} />
             <span className="text-xs text-ink/60">2 to 24. Empty: no payment plan.</span>
           </label>
-          <PlanPreview full={initial[`ytt${p}Full`]} deposit={initial[`ytt${p}Deposit`]} months={initial[`ytt${p}Months`]} />
+          <Money
+            name={`ytt${p}PifOff`}
+            label="Pay-in-full discount"
+            value={initial[`ytt${p}PifOff`]}
+            hint="Taken off when they pay all at once. Empty: none."
+          />
+          <div className="flex flex-col gap-3 rounded-xl bg-cream p-3 sm:col-span-3 sm:grid sm:grid-cols-3">
+            <div className="sm:col-span-3">
+              <Switch name={`ytt${p}EarlyOn`} label="Early bird on" checked={initial[`ytt${p}EarlyOn`] === "on"} hint="Turns itself off after the last day." />
+            </div>
+            <Money name={`ytt${p}EarlyOff`} label="Early bird: amount off" value={initial[`ytt${p}EarlyOff`]} />
+            <Day name={`ytt${p}EarlyUntil`} label="Last day" value={initial[`ytt${p}EarlyUntil`]} />
+          </div>
+          <p className="rounded-xl bg-sand-light p-3 text-sm sm:col-span-3">{previews[p]}</p>
         </fieldset>
       ))}
+      <fieldset className={`${card} grid gap-3 sm:grid-cols-3`}>
+        <legend className="sr-only">Special pricing</legend>
+        <p className="font-medium sm:col-span-3">Special pricing</p>
+        <div className="sm:col-span-3">
+          <Switch
+            name="specialOn"
+            label="Special pricing on"
+            checked={initial.specialOn === "on"}
+            hint="A percent off for a sale or promotion. If an early bird is also on, students get whichever saves them more."
+          />
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Name students see</span>
+          <input name="specialName" defaultValue={initial.specialName} maxLength={60} placeholder="e.g. Winter special" className={field} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Percent off</span>
+          <span className="flex items-center gap-2">
+            <input name="specialPercent" inputMode="numeric" defaultValue={initial.specialPercent} className={`${field} w-full`} />
+            <span aria-hidden="true" className="text-ink/60">
+              %
+            </span>
+          </span>
+        </label>
+        <Day name="specialUntil" label="Last day (optional)" value={initial.specialUntil} hint="Empty: runs until you turn it off." />
+        <fieldset className="flex flex-col gap-1 sm:col-span-3">
+          <legend className="mb-1 text-sm font-medium text-brand">Applies to</legend>
+          <Switch name="specialTuition" label="Teacher training tuition" checked={initial.specialTuition === "on"} />
+          <Switch name="specialClasses" label="Classes, workshops and library videos" checked={initial.specialClasses === "on"} />
+        </fieldset>
+      </fieldset>
+      <p className="text-sm text-ink/70">
+        Students keep the tuition price they saw when they asked to join, even if an offer ends before you approve them.
+      </p>
       <Note message={message} />
       <button type="submit" disabled={pending} className={`${mainButton} self-start`}>
         {pending ? "Saving…" : "Save prices"}
@@ -105,16 +173,4 @@ export function SetupButton() {
       <Note message={message} />
     </div>
   );
-}
-
-/** What students will see for the saved tuition. */
-function PlanPreview({ full, deposit, months }: { full: string; deposit: string; months: string }) {
-  const f = Math.round(Number(full) * 100);
-  if (!f) return <p className="text-sm text-ink/60 sm:col-span-3">Enrolment is closed until you set a full price.</p>;
-  const d = Math.round(Number(deposit) * 100);
-  const m = Number(months);
-  const options = [`Pay in full: ${dollars(f)}`];
-  if (d && d < f) options.push(`Deposit ${dollars(d)}, then ${dollars(f - d)}`);
-  if (m >= 2) options.push(`${m} payments of ${dollars(Math.ceil(f / m))}`);
-  return <p className="rounded-xl bg-cream p-3 text-sm sm:col-span-3">Students can choose: {options.join(" · ")}</p>;
 }

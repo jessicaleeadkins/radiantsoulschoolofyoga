@@ -4,16 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { payEnrolment, requestEnrolment } from "./actions";
 import { dollars } from "@/lib/stripe-form";
+import { TUITION_GIFTS } from "@/lib/pricing";
 import { field, mainButton } from "@/components/ui";
 
+type Plan = { value: string; label: string; was: number | null; note: string | null };
 type Option = {
   program: string;
   name: string;
-  full: number;
-  deposit: number | null;
-  balance: number | null;
-  months: number | null;
-  monthly: number | null;
+  plans: Plan[];
   cohorts: { id: string; name: string }[];
 };
 
@@ -39,11 +37,7 @@ export function EnrolForm({ options }: { options: Option[] }) {
   }
 
   if (!o) return null;
-  const plans = [
-    { value: "full", label: `Pay in full · ${dollars(o.full)}` },
-    ...(o.deposit && o.balance ? [{ value: "deposit", label: `Deposit ${dollars(o.deposit)} now, then ${dollars(o.balance)} later` }] : []),
-    ...(o.months && o.monthly ? [{ value: "plan", label: `${o.months} monthly payments of ${dollars(o.monthly)}` }] : []),
-  ];
+  const plans = o.plans;
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -75,7 +69,16 @@ export function EnrolForm({ options }: { options: Option[] }) {
         {plans.map((p) => (
           <label key={p.value} className={choice}>
             <input type="radio" name="plan" checked={plan === p.value} onChange={() => setPlan(p.value)} className="mt-1 h-5 w-5 accent-brand" />
-            <span>{p.label}</span>
+            <span>
+              {p.label}
+              {p.was && (
+                <>
+                  {" "}
+                  <s className="text-ink/50">{dollars(p.was)}</s>
+                </>
+              )}
+              {p.note && <span className="block text-sm text-teal">{p.note}</span>}
+            </span>
           </label>
         ))}
       </fieldset>
@@ -96,25 +99,42 @@ export function EnrolForm({ options }: { options: Option[] }) {
   );
 }
 
-export function PayButton({ enrolmentId, label }: { enrolmentId: string; label: string }) {
+/** Pay toward tuition. A one-time payment can add a scholarship gift (pay it forward). */
+export function PayButton({ enrolmentId, label, amount, gifts = false }: { enrolmentId: string; label: string; amount?: number; gifts?: boolean }) {
   const [error, setError] = useState<string | null>(null);
+  const [gift, setGift] = useState(0);
   const [pending, start] = useTransition();
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      {gifts && (
+        <fieldset className="flex flex-wrap items-center gap-2">
+          <legend className="mb-1 text-sm font-medium text-brand">Pay it forward (optional)</legend>
+          {TUITION_GIFTS.map((g) => (
+            <label
+              key={g}
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-sand bg-white px-4 has-[:checked]:border-brand has-[:checked]:text-brand"
+            >
+              <input type="radio" name={`gift-${enrolmentId}`} checked={gift === g} onChange={() => setGift(g)} className="accent-brand" />
+              {g === 0 ? "No gift" : `+${dollars(g)}`}
+            </label>
+          ))}
+          <span className="w-full text-sm text-ink/70">A gift on top of your tuition goes to the Radiant Soul scholarship fund.</span>
+        </fieldset>
+      )}
       <button
         type="button"
         disabled={pending}
         onClick={() =>
           start(async () => {
             setError(null);
-            const r = await payEnrolment(enrolmentId);
+            const r = await payEnrolment(enrolmentId, gifts ? gift : 0);
             if (r.ok) window.location.assign(r.url);
             else setError(r.error);
           })
         }
         className={`${mainButton} self-start`}
       >
-        {pending ? "Opening checkout…" : label}
+        {pending ? "Opening checkout…" : gift && amount ? `${label} + ${dollars(gift)} gift (${dollars(amount + gift)})` : label}
       </button>
       {error && (
         <p role="alert" className="text-red-800">

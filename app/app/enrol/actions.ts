@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe, stripeReady } from "@/lib/stripe";
 import { customerFor } from "@/lib/payments";
-import { tuition } from "@/lib/stripe-form";
+import { easternToday, tuitionQuote, TUITION_GIFTS, type PricingSettings } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -34,7 +34,8 @@ export async function requestEnrolment(input: { program: string; cohortId?: stri
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("profiles").select("level, program").eq("id", user.id).maybeSingle(),
   ]);
-  const t = settings ? tuition(settings, program) : null;
+  // The database works out their price from today's offers when the request is saved.
+  const t = settings ? tuitionQuote(settings as PricingSettings, program, plan, easternToday()) : null;
   if (!t) return { ok: false, error: "Enrolment for this training isn't open yet." };
   if ((plan === "deposit" && !t.deposit) || (plan === "plan" && !t.monthly)) {
     return { ok: false, error: "That payment option isn't offered for this training." };
@@ -60,34 +61,43 @@ export async function requestEnrolment(input: { program: string; cohortId?: stri
   return { ok: true };
 }
 
-/** Pay toward an approved enrolment: in full, the deposit (then the balance), or start the monthly plan. */
-export async function payEnrolment(enrolmentId: string): Promise<CheckoutResult> {
+/**
+ * Pay toward an approved enrolment: in full, the deposit (then the balance), or start the monthly plan,
+ * at the price locked in when they asked. A one-time payment can carry a scholarship gift on top.
+ */
+export async function payEnrolment(enrolmentId: string, giftCents = 0): Promise<CheckoutResult> {
   if (!stripeReady()) return { ok: false, error: "Payments aren't set up yet. Please check back soon." };
   const { supabase, user } = await me();
   if (!user) return { ok: false, error: "Please sign in again." };
   const [{ data: e }, { data: settings }] = await Promise.all([
-    supabase.from("enrolments").select("id, user_id, program, plan, status, paid_cents").eq("id", enrolmentId).maybeSingle(),
+    supabase.from("enrolments").select("id, user_id, program, plan, status, paid_cents, total_cents").eq("id", enrolmentId).maybeSingle(),
     supabase.from("payment_settings").select("*").maybeSingle(),
   ]);
   if (!e || e.user_id !== user.id) return { ok: false, error: "We couldn't find that enrolment." };
   if (e.status === "requested") return { ok: false, error: "Your request is waiting for approval." };
   if (e.status === "declined") return { ok: false, error: "This request wasn't approved." };
-  const t = settings ? tuition(settings, e.program) : null;
+  if (!TUITION_GIFTS.includes(Number(giftCents))) return { ok: false, error: "Please choose one of the gift amounts." };
+  const t = settings ? tuitionQuote(settings as PricingSettings, e.program, "none", easternToday()) : null;
   if (!t) return { ok: false, error: "Enrolment for this training isn't open yet." };
+  // Requests from before pricing options have no locked price: they pay the full price.
+  const total = e.total_cents ?? t.full;
+  const deposit = t.deposit && t.deposit < total ? t.deposit : null;
+  const monthly = t.months ? Math.ceil(total / t.months) : null;
 
   const name = PROGRAM_NAME[e.program] ?? "Teacher training";
   let step: { kind: string; amount: number; label: string; monthly?: boolean };
   if (e.status === "approved") {
-    if (e.plan === "full") step = { kind: "ytt_full", amount: t.full, label: "Tuition, paid in full" };
-    else if (e.plan === "deposit" && t.deposit) step = { kind: "ytt_deposit", amount: t.deposit, label: "Deposit" };
-    else if (e.plan === "plan" && t.monthly && t.months) step = { kind: "ytt_plan", amount: t.monthly, label: `Tuition, ${t.months} monthly payments`, monthly: true };
+    if (e.plan === "full") step = { kind: "ytt_full", amount: total, label: "Tuition, paid in full" };
+    else if (e.plan === "deposit" && deposit) step = { kind: "ytt_deposit", amount: deposit, label: "Deposit" };
+    else if (e.plan === "plan" && monthly && t.months) step = { kind: "ytt_plan", amount: monthly, label: `Tuition, ${t.months} monthly payments`, monthly: true };
     else return { ok: false, error: "That payment option isn't offered right now." };
   } else {
-    const owed = t.full - e.paid_cents;
+    const owed = total - e.paid_cents;
     if (e.plan !== "deposit" || owed <= 0) return { ok: false, error: "Your tuition is paid. Thank you!" };
     step = { kind: "ytt_balance", amount: owed, label: "Tuition balance" };
   }
 
+  const gift = step.monthly ? 0 : Number(giftCents);
   try {
     const customer = await customerFor(supabase, user);
     const metadata = { user_id: user.id, kind: step.kind, item_id: e.id, list_cents: String(step.amount) };
@@ -104,6 +114,9 @@ export async function payEnrolment(enrolmentId: string): Promise<CheckoutResult>
             product_data: { name, description: step.label },
           },
         },
+        ...(gift > 0
+          ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: gift, product_data: { name: "Scholarship gift", description: "Pay it forward" } } }]
+          : []),
       ],
       metadata,
       subscription_data: step.monthly
