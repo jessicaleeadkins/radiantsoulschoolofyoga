@@ -17,5 +17,11 @@ export async function GET(request: NextRequest) {
     signedIn = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error;
   }
 
+  // A link from sendMagicLink carries the session after the "#", which only the browser can read:
+  // send it on to /auth/confirm (browsers keep the "#" part across a redirect).
+  if (!code && !tokenHash && !params.get("error")) {
+    return NextResponse.redirect(new URL("/auth/confirm", request.url));
+  }
+
   return NextResponse.redirect(new URL(signedIn ? "/app" : "/login?error=link", request.url));
 }

@@ -1,0 +1,27 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import { siteUrl } from "@/lib/site";
+
+/**
+ * Emails a sign-in link that works on any device, whoever asks for it (the person, or an admin
+ * approving them). The link carries the session in its #fragment, which /auth/confirm picks up,
+ * so nothing has to be stored in the asking browser first.
+ */
+export async function sendMagicLink(email: string, name?: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${siteUrl()}/auth/callback`,
+      ...(name ? { data: { full_name: name } } : {}),
+    },
+  });
+  if (error) {
+    console.error("sendMagicLink failed", error.status, error.message);
+    return { ok: false, error: "We couldn't send the link. Please try again in a minute." };
+  }
+  return { ok: true };
+}

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { parseUserUpdate } from "@/lib/admin";
 import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
+import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
+import { sendMagicLink } from "@/lib/magicLink";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -34,4 +36,77 @@ export async function updateUser(userId: string, input: unknown): Promise<Result
 
   revalidatePath("/teach/users");
   return { ok: true };
+}
+
+const SENT_FAILED =
+  "Approved, but the email didn't go out. They can sign in from the sign-in page, or try Approve again in a minute.";
+
+function refreshUsers() {
+  revalidatePath("/teach/users");
+}
+
+/** Approve a waiting request and email the person their sign-in link. */
+export async function approveRequest(email: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const e = String(email ?? "").trim().toLowerCase();
+  const { data: request } = await supabase.from("access_requests").select("email, full_name").eq("email", e).maybeSingle();
+  if (!request) return { ok: false, error: "We couldn't find that request." };
+
+  const { error } = await supabase
+    .from("access_requests")
+    .update({ status: "approved", decided_at: new Date().toISOString(), decided_by: me.id })
+    .eq("email", e);
+  if (error) {
+    console.error("approveRequest failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save that. Please try again." };
+  }
+  refreshUsers();
+  const sent = await sendMagicLink(e, request.full_name);
+  return sent.ok ? { ok: true } : { ok: false, error: SENT_FAILED };
+}
+
+/** Decline quietly: no email goes out, and they keep seeing "your request is in". */
+export async function declineRequest(email: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const { error } = await supabase
+    .from("access_requests")
+    .update({ status: "declined", decided_at: new Date().toISOString(), decided_by: me.id })
+    .eq("email", String(email ?? "").trim().toLowerCase());
+  if (error) {
+    console.error("declineRequest failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save that. Please try again." };
+  }
+  refreshUsers();
+  return { ok: true };
+}
+
+/** Add someone yourself: they're approved straight away and get their sign-in link. */
+export async function inviteUser(input: unknown): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const raw = (input ?? {}) as { email?: unknown; fullName?: unknown };
+  const email = String(raw.email ?? "").trim().toLowerCase();
+  const fullName = String(raw.fullName ?? "").trim().slice(0, 120) || null;
+  if (!isValidEmail(email)) return { ok: false, error: INVALID_EMAIL };
+
+  const decided = { status: "approved" as const, decided_at: new Date().toISOString(), decided_by: me.id };
+  const { data: existing } = await supabase.from("access_requests").select("email, full_name").eq("email", email).maybeSingle();
+  const { error } = existing
+    ? await supabase
+        .from("access_requests")
+        .update({ ...decided, ...(fullName ? { full_name: fullName } : {}) })
+        .eq("email", email)
+    : await supabase.from("access_requests").insert({ email, full_name: fullName, source: "invite", ...decided });
+  if (error) {
+    console.error("inviteUser failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save that. Please try again." };
+  }
+  refreshUsers();
+  const sent = await sendMagicLink(email, fullName ?? existing?.full_name ?? null);
+  return sent.ok ? { ok: true } : { ok: false, error: SENT_FAILED };
 }
