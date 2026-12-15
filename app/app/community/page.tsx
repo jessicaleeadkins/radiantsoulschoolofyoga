@@ -14,6 +14,8 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const group = groupFor(profile.level, profile.role);
 
   const supabase = await createServerClient();
+  // Opening the tab clears its number.
+  await supabase.rpc("mark_seen", { p_area: "community" });
   // Row-level security returns only what this person may see: their space, and private questions only to the asker and teachers.
   const [{ data: posts }, { data: announcement }] = await Promise.all([
     supabase

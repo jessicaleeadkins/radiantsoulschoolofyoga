@@ -5,13 +5,24 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { Icon } from "@/components/Icon";
-import { tabActive, tabsFor, teachTabs } from "@/lib/nav";
+import { badgeFor, tabActive, tabsFor, teachTabs } from "@/lib/nav";
+import { loadBadges } from "@/app/app/_actions/badges";
 
 /**
  * Slim top bar everywhere. On phones the main places sit in a bottom tab bar, one tap away;
  * on wider screens they sit in the top bar.
  */
-export function AppHeader({ showTeach, level, role }: { showTeach: boolean; level: string; role: string }) {
+export function AppHeader({
+  showTeach,
+  level,
+  role,
+  badges: initialBadges = {},
+}: {
+  showTeach: boolean;
+  level: string;
+  role: string;
+  badges?: Record<string, number>;
+}) {
   const pathname = usePathname() ?? "/app";
   const inTeach = pathname.startsWith("/teach");
   // Teach mode gets its own tabs, in the same places as the student app's.
@@ -19,6 +30,19 @@ export function AppHeader({ showTeach, level, role }: { showTeach: boolean; leve
   // Light up the tapped tab straight away, before the next page has loaded.
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useEffect(() => setPendingHref(null), [pathname]);
+  // Visiting a tab clears its number on the server; ask again after each page change.
+  const [badges, setBadges] = useState(initialBadges);
+  const counted = !pathname.startsWith("/teach") && Object.keys(initialBadges).length > 0;
+  useEffect(() => {
+    if (!counted) return;
+    let live = true;
+    loadBadges()
+      .then((b) => live && setBadges(b))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pathname, counted]);
 
   return (
     <>
@@ -35,9 +59,10 @@ export function AppHeader({ showTeach, level, role }: { showTeach: boolean; leve
                   key={t.href}
                   href={t.href}
                   aria-current={on ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 text-sm ${on ? "bg-brand text-white" : "text-brand hover:bg-sand-light"}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${on ? "bg-brand text-white" : "text-brand hover:bg-sand-light"}`}
                 >
                   {t.label}
+                  <Badge value={badgeFor(t.href, badges, pathname)} />
                 </Link>
               );
             })}
@@ -51,11 +76,9 @@ export function AppHeader({ showTeach, level, role }: { showTeach: boolean; leve
                 {inTeach ? "Student view" : "Teach"}
               </Link>
             )}
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="underline-offset-4 hover:underline">
-                Sign out
-              </button>
-            </form>
+            <Link href="/app/settings" className="underline-offset-4 hover:underline" aria-current={pathname === "/app/settings" ? "page" : undefined}>
+              Settings
+            </Link>
           </div>
         </div>
       </header>
@@ -79,7 +102,10 @@ export function AppHeader({ showTeach, level, role }: { showTeach: boolean; leve
                   }}
                   className={`flex min-h-16 touch-manipulation flex-col items-center justify-center gap-0.5 pt-2 text-xs active:bg-sand-light ${on ? "text-brand" : "text-ink/50"}`}
                 >
-                  <Icon name={t.icon} className={`h-6 w-6 ${on ? "stroke-[2.25]" : ""} ${loading ? "animate-pulse" : ""}`} />
+                  <span className="relative">
+                    <Icon name={t.icon} className={`h-6 w-6 ${on ? "stroke-[2.25]" : ""} ${loading ? "animate-pulse" : ""}`} />
+                    <Badge value={badgeFor(t.href, badges, pathname)} floating />
+                  </span>
                   {t.label}
                 </Link>
               </li>
@@ -88,5 +114,18 @@ export function AppHeader({ showTeach, level, role }: { showTeach: boolean; leve
         </ul>
       </nav>
     </>
+  );
+}
+
+/** A small count on a tab; screen readers hear it as "N new". */
+function Badge({ value, floating = false }: { value: string | null; floating?: boolean }) {
+  if (!value) return null;
+  return (
+    <span
+      className={`inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[0.7rem] font-semibold leading-5 text-white ${floating ? "absolute -right-3 -top-1.5" : ""}`}
+    >
+      {value}
+      <span className="sr-only"> new</span>
+    </span>
   );
 }

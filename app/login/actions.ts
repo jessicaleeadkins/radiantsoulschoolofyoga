@@ -2,7 +2,7 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
-import { sendMagicLink } from "@/lib/magicLink";
+import { sendMagicLink, sendPasswordResetEmail } from "@/lib/magicLink";
 
 export type SignInResult = { ok: true; pending: boolean } | { ok: false; error: string };
 
@@ -36,4 +36,26 @@ export async function requestAccessName(email: string, name: string): Promise<{ 
   const { error } = await supabase.rpc("sign_in_gate", { p_email: e, p_name: n });
   if (error) return { ok: false, error: "We couldn't save that. Please try again." };
   return { ok: true };
+}
+
+/** Signs in with a password, for people who set one in Settings. */
+export async function signInWithPassword(formData: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (!isValidEmail(email)) return { ok: false, error: INVALID_EMAIL };
+  if (!password) return { ok: false, error: "Please enter your password." };
+  const supabase = await createServerClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (error.code !== "invalid_credentials") console.error("signInWithPassword failed", error.code, error.message);
+    return { ok: false, error: "That email and password don't match. Try again, or email yourself a sign-in link." };
+  }
+  return { ok: true };
+}
+
+/** Emails a link to choose a new password. Says the same whether or not the address has an account. */
+export async function resetPassword(raw: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const email = String(raw ?? "").trim().toLowerCase();
+  if (!isValidEmail(email)) return { ok: false, error: INVALID_EMAIL };
+  return sendPasswordResetEmail(email);
 }

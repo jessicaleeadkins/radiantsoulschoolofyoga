@@ -7,11 +7,24 @@ import { siteUrl } from "@/lib/site";
  * approving them). The link carries the session in its #fragment, which /auth/confirm picks up,
  * so nothing has to be stored in the asking browser first.
  */
-export async function sendMagicLink(email: string, name?: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+function linkClient() {
+  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { error } = await supabase.auth.signInWithOtp({
+}
+
+/** Emails a link to choose a new password; /auth/confirm sends it on to Settings. */
+export async function sendPasswordResetEmail(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await linkClient().auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback` });
+  if (error) {
+    console.error("sendPasswordResetEmail failed", error.status, error.message);
+    return { ok: false, error: "We couldn't send the link. Please try again in a minute." };
+  }
+  return { ok: true };
+}
+
+export async function sendMagicLink(email: string, name?: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await linkClient().auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,

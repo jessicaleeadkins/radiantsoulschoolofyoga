@@ -22,8 +22,8 @@ export default function ConfirmSignIn() {
       .auth.setSession({ access_token, refresh_token })
       .then(({ error }) => {
         if (error) setFailed(true);
-        // Leave the tokens out of the address bar and history.
-        else window.location.replace("/app");
+        // Leave the tokens out of the address bar and history. A password-reset link lands on Settings.
+        else window.location.replace(hash.get("type") === "recovery" ? "/app/settings?reset=1#password" : "/app");
       });
   }, []);
 

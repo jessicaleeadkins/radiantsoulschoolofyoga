@@ -5,6 +5,8 @@ export function fakeSupabase(opts: {
   user: { id: string } | null;
   tables?: Record<string, Row[]>;
   rpc?: Record<string, (args: Row) => unknown>;
+  /** Stand-ins for supabase.auth methods (updateUser, signInWithPassword…): return an error or nothing. */
+  auth?: Record<string, (args: Row) => { message: string; code?: string } | null | undefined>;
 }) {
   const tables: Record<string, Row[]> = opts.tables ?? {};
   const calls = {
@@ -12,6 +14,8 @@ export function fakeSupabase(opts: {
     update: [] as { table: string; values: Row; filters: [string, unknown][] }[],
     delete: [] as { table: string; filters: [string, unknown][] }[],
     rpc: [] as { fn: string; args: Row }[],
+    upsert: [] as { table: string; row: Row }[],
+    auth: [] as { fn: string; args: Row }[],
   };
 
   function from(table: string) {
@@ -65,6 +69,14 @@ export function fakeSupabase(opts: {
           error: duplicate ? { code: "23505", message: "duplicate key" } : null,
         });
       },
+      upsert: (row: Row, options?: { onConflict?: string }) => {
+        calls.upsert.push({ table, row });
+        const key = options?.onConflict ?? "id";
+        const existing = rows.find((r) => r[key] === row[key]);
+        if (existing) Object.assign(existing, row);
+        else rows.push({ ...row });
+        return Promise.resolve({ data: null, error: null });
+      },
       update: (values: Row) => {
         pendingUpdate = values;
         return builder;
@@ -93,7 +105,15 @@ export function fakeSupabase(opts: {
   }
 
   const client = {
-    auth: { getUser: async () => ({ data: { user: opts.user }, error: null }) },
+    auth: new Proxy({ getUser: async () => ({ data: { user: opts.user }, error: null }) } as Record<string, unknown>, {
+      get(target, fn: string) {
+        if (fn in target) return target[fn];
+        return async (args: Row = {}) => {
+          calls.auth.push({ fn, args });
+          return { data: {}, error: opts.auth?.[fn]?.(args) ?? null };
+        };
+      },
+    }),
     from,
     rpc: (fn: string, args: Row = {}) => {
       calls.rpc.push({ fn, args });
