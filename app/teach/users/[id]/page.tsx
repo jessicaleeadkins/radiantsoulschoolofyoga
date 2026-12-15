@@ -7,8 +7,8 @@ import { loadTraining } from "@/lib/training-data";
 import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
 import { todayInSchoolTz, LOG_KINDS } from "@/lib/practice";
 import { PROGRAMS } from "@/lib/programs";
-import { SUBMISSION_LABEL } from "@/lib/training";
-import { HomeTiles } from "@/components/HomeTiles";
+import { SUBMISSION_LABEL, nextLesson, summarizeAssignments } from "@/lib/training";
+import { HomeDashboard } from "@/components/HomeDashboard";
 import { CategoryBars } from "@/components/CategoryBars";
 import { TrainingOverview } from "@/components/TrainingOverview";
 import { card } from "@/components/ui";
@@ -35,6 +35,14 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
   const assignmentTitle = new Map((assignments.data ?? []).map((a) => [a.id, a.title]));
   const kindLabel = new Map<string, string>(LOG_KINDS.map((k) => [k.value, k.label]));
   const name = person.full_name || person.email || "this student";
+  let continueLesson = null;
+  for (const m of training?.modules.filter((x) => x.open) ?? []) {
+    const next = nextLesson(m.lessons, training!.doneIds);
+    if (next) {
+      continueLesson = { lessonId: next.id, lessonTitle: next.title, moduleNumber: m.number, done: m.progress.done, total: m.progress.total };
+      break;
+    }
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -53,21 +61,24 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
       </section>
 
       <section aria-label="Their home screen" className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Their home screen</h2>
+        <h2 className="text-lg font-medium">Their home screen</h2>
         <div inert className={`${card} pointer-events-none`}>
-          <HomeTiles
+          <HomeDashboard
             level={person.level}
             firstName={person.full_name?.split(" ")[0] ?? null}
-            nextUp={null}
-            totalMinutes={hours?.totalMinutes ?? 0}
-            requiredMinutes={program ? PROGRAMS[program].requiredMinutes : 0}
+            announcement={null}
+            nextClass={null}
+            continueLesson={continueLesson}
+            hours={hours && program ? { total: hours.totalMinutes, required: PROGRAMS[program].requiredMinutes } : null}
+            assignments={training ? summarizeAssignments(training.modules.filter((m) => m.open).flatMap((m) => m.assignments), training.latest) : null}
+            recentClasses={[]}
           />
         </div>
       </section>
 
       {hours && program && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-lg font-medium">
             Hours: {formatHours(hours.totalMinutes)} of {PROGRAMS[program].requiredMinutes / 60}
           </h2>
           <CategoryBars categories={hours.categories} />
@@ -76,13 +87,13 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
 
       {training && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">Their training</h2>
+          <h2 className="text-lg font-medium">Their training</h2>
           <TrainingOverview modules={training.modules} moduleHref={(m) => `/teach/users/${person.id}/modules/${m}`} />
         </section>
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Recent practice logs</h2>
+        <h2 className="text-lg font-medium">Recent practice logs</h2>
         {(logs.data ?? []).length === 0 ? (
           <p>None yet.</p>
         ) : (
@@ -97,7 +108,7 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Recent assignments</h2>
+        <h2 className="text-lg font-medium">Recent assignments</h2>
         {(subs.data ?? []).length === 0 ? (
           <p>None yet.</p>
         ) : (

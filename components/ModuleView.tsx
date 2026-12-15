@@ -48,7 +48,7 @@ export function ModuleView({
     <>
       <div>
         <p className="text-sm font-medium uppercase tracking-wide text-accent">Module {mod.number}</p>
-        <h1 className="text-3xl font-semibold">{mod.title}</h1>
+        <h1 className="text-2xl font-medium text-brand">{mod.title}</h1>
       </div>
       <ProgressBar done={mod.progress.done} total={mod.progress.total} label="Module progress" />
 
@@ -59,7 +59,7 @@ export function ModuleView({
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Lessons</h2>
+        <h2 className="text-lg font-medium">Lessons</h2>
         {mod.lessons.length === 0 && <p>Lessons for this module are on their way.</p>}
         <ul className="flex flex-col gap-2">
           {mod.lessons.map((l) => {
@@ -93,7 +93,7 @@ export function ModuleView({
 
       {mod.assignments.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">Readings & reflections</h2>
+          <h2 className="text-lg font-medium">Readings & reflections</h2>
           <ul className="flex flex-col gap-2">
             {mod.assignments.map((a) => {
               const status = latest.get(a.id)?.status;

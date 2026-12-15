@@ -7,7 +7,7 @@ export default async function TeachLayout({ children }: { children: React.ReactN
   const me = await requireStaff();
   return (
     <>
-      <AppHeader showTeach />
+      <AppHeader showTeach level={me.level} />
       <TeachNav isAdmin={me.role === "admin"} />
       <main className={page}>{children}</main>
     </>

@@ -45,12 +45,12 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
       <Link href={moduleHref} className="text-brand underline-offset-4 hover:underline">
         ← Module {mod.number}: {mod.title}
       </Link>
-      <h1 className="text-3xl font-semibold">{lesson.title}</h1>
+      <h1 className="text-2xl font-medium text-brand">{lesson.title}</h1>
 
       <ContentNoteGate note={lesson.content_note} backHref={moduleHref}>
         <div className="flex flex-col gap-6">
           {embed && (
-            <div className="relative w-full overflow-hidden rounded-2xl bg-ink/5 shadow-sm" style={{ paddingTop: "56.25%" }}>
+            <div className="relative w-full overflow-hidden rounded-2xl bg-ink/5" style={{ paddingTop: "56.25%" }}>
               <iframe
                 src={embed}
                 title={lesson.title}

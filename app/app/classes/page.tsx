@@ -26,7 +26,7 @@ export default async function LiveClassesPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-3xl font-semibold text-brand">Live Classes</h1>
+        <h1 className="text-2xl font-medium text-brand">Live Classes</h1>
         <p className="text-ink/70">All times are Eastern.</p>
       </div>
       {upcoming.length === 0 ? (
@@ -41,7 +41,7 @@ export default async function LiveClassesPage() {
                   <p className="text-sm font-medium text-accent">
                     {classTimeLabel(c.starts_at)} · {c.duration_minutes} min
                   </p>
-                  <h2 className="text-xl font-semibold text-brand">{c.title}</h2>
+                  <h2 className="text-lg font-medium text-brand">{c.title}</h2>
                   {c.description && <p className="mt-1 whitespace-pre-line">{c.description}</p>}
                 </div>
                 {url ? (

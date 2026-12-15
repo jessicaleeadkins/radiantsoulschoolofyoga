@@ -2,10 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { addLibraryClass, setLibraryPublished } from "@/app/teach/content/actions";
+import { addLibraryClass, setLibraryPublished, updateLibraryClass } from "@/app/teach/content/actions";
 import { card, field, mainButton, secondaryButton } from "@/components/ui";
 
-type LibraryRow = { id: string; title: string; style: string | null; duration_minutes: number | null; access: string; published: boolean };
+type LibraryRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  style: string | null;
+  duration_minutes: number | null;
+  access: string;
+  published: boolean;
+};
 
 export function AddLibraryClassForm() {
   const router = useRouter();
@@ -69,6 +77,54 @@ export function AddLibraryClassForm() {
   );
 }
 
+function EditClass({ c }: { c: LibraryRow }) {
+  const router = useRouter();
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    startTransition(async () => {
+      const r = await updateLibraryClass(c.id, data);
+      setMessage(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
+      if (r.ok) router.refresh();
+    });
+  }
+  return (
+    <details className="w-full">
+      <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Edit summary, length and style</summary>
+      <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Title</span>
+          <input name="title" required defaultValue={c.title} className={field} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Summary</span>
+          <textarea name="description" rows={2} defaultValue={c.description ?? ""} className={`${field} py-3`} />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-brand">Length in minutes</span>
+            <input name="durationMinutes" type="number" min={1} max={300} defaultValue={c.duration_minutes ?? ""} className={field} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-brand">Style</span>
+            <input name="style" defaultValue={c.style ?? ""} className={field} />
+          </label>
+        </div>
+        {message && (
+          <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-teal" : "text-red-800"}>
+            {message.text}
+          </p>
+        )}
+        <button type="submit" disabled={pending} className={`${secondaryButton} self-start`}>
+          {pending ? "Saving…" : "Save changes"}
+        </button>
+      </form>
+    </details>
+  );
+}
+
 export function LibraryList({ classes }: { classes: LibraryRow[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -80,7 +136,7 @@ export function LibraryList({ classes }: { classes: LibraryRow[] }) {
           <span>
             <span className="font-medium text-brand">{c.title}</span>
             <span className="block text-sm text-ink/70">
-              {[c.style, c.duration_minutes ? `${c.duration_minutes} min` : null, c.access === "free" ? "Free" : "Members", c.published ? "Showing" : "Hidden"]
+              {[c.style, c.duration_minutes ? `${c.duration_minutes} min` : "No length yet", c.access === "free" ? "Free" : "Members", c.published ? "Showing" : "Hidden"]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
@@ -98,6 +154,7 @@ export function LibraryList({ classes }: { classes: LibraryRow[] }) {
           >
             {c.published ? "Hide" : "Show"}
           </button>
+          <EditClass c={c} />
         </li>
       ))}
     </ul>

@@ -19,7 +19,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold">Users</h1>
+      <h1 className="text-2xl font-medium text-brand">Users</h1>
       <form className="flex flex-col gap-2" role="search">
         <label htmlFor="q" className="font-medium text-brand">
           Find someone by name or email

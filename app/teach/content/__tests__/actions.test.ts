@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, setLibraryPublished, setModuleOpensOn } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, setLibraryPublished, setModuleOpensOn, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -155,5 +155,24 @@ describe("library classes", () => {
     expect(f.calls.update[0].values).toEqual({ published: false });
     setup("student");
     expect(await setLibraryPublished("k1", true)).toEqual({ ok: false, error: "Only teachers can do that." });
+  });
+});
+
+describe("updateLibraryClass", () => {
+  it("saves a summary, length and style", async () => {
+    const f = setup("teacher");
+    expect(await updateLibraryClass("k1", { title: "Deep Stretch", description: "Long holds", durationMinutes: "45", style: "Yin" })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({
+      table: "library_classes",
+      values: { title: "Deep Stretch", description: "Long holds", duration_minutes: 45, style: "Yin" },
+    });
+  });
+
+  it("clears the length when left blank; students cannot edit", async () => {
+    const f = setup("teacher");
+    await updateLibraryClass("k1", { title: "Deep Stretch", description: "", durationMinutes: "", style: "" });
+    expect(f.calls.update[0].values).toMatchObject({ description: null, duration_minutes: null, style: null });
+    setup("student");
+    expect(await updateLibraryClass("k1", { title: "x" })).toEqual({ ok: false, error: "Only teachers can do that." });
   });
 });

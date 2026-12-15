@@ -50,3 +50,10 @@ export function toEmbedUrl(kind: LessonKind, url: string): string | null {
   }
   return null;
 }
+
+/** The still image YouTube shows for a video, for library cards. */
+export function youtubeThumbnail(url: string): string | null {
+  const u = parse(url);
+  const id = u ? youtubeId(u) : null;
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}

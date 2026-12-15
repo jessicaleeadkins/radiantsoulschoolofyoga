@@ -49,7 +49,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
         <p className="text-sm font-medium uppercase tracking-wide text-accent">
           {assignment.kind === "reading" ? "Reading" : "Reflective essay"}
         </p>
-        <h1 className="text-3xl font-semibold">{assignment.title}</h1>
+        <h1 className="text-2xl font-medium text-brand">{assignment.title}</h1>
       </div>
       <p className="text-ink/70">
         {[
@@ -90,7 +90,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
 
       {history.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">What you sent</h2>
+          <h2 className="text-lg font-medium">What you sent</h2>
           {history.map((s) => (
             <article key={s.id} className={`${card} flex flex-col gap-2`}>
               <p className="text-sm text-ink/70">

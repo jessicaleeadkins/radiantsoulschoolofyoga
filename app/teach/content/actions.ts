@@ -178,6 +178,25 @@ export async function addLibraryClass(input: unknown): Promise<Result> {
   return { ok: true };
 }
 
+const libraryEditSchema = librarySchema.pick({ title: true, description: true, durationMinutes: true, style: true });
+
+export async function updateLibraryClass(classId: string, input: unknown): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  const parsed = libraryEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  const { error } = await supabase
+    .from("library_classes")
+    .update({ title: v.title, description: v.description, duration_minutes: v.durationMinutes ?? null, style: v.style })
+    .eq("id", classId);
+  if (error) return failed(error);
+  revalidatePath("/teach/library");
+  revalidatePath("/app/library");
+  return { ok: true };
+}
+
 export async function setLibraryPublished(classId: string, published: boolean): Promise<Result> {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);

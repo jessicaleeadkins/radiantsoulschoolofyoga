@@ -25,16 +25,16 @@ export default async function TeachLiveClassesPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-3xl font-semibold">Live classes</h1>
+        <h1 className="text-2xl font-medium text-brand">Live classes</h1>
         <p className="text-ink/70">Everyone sees the schedule. Only the people you choose get the class link.</p>
       </div>
       <AddLiveClassForm />
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Coming up</h2>
+        <h2 className="text-lg font-medium">Coming up</h2>
         <LiveClassList classes={rows.filter((r) => !r.past)} />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Past classes</h2>
+        <h2 className="text-lg font-medium">Past classes</h2>
         <p className="text-ink/70">Paste a recording and it goes into the Class Library with the same title and access.</p>
         <LiveClassList classes={rows.filter((r) => r.past).reverse()} />
       </section>

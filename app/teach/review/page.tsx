@@ -41,7 +41,7 @@ export default async function ReviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold">Work to review</h1>
+      <h1 className="text-2xl font-medium text-brand">Work to review</h1>
       {items.length === 0 ? (
         <>
           <p>All caught up. Nothing is waiting.</p>

@@ -12,11 +12,11 @@ export function TeachNav({ isAdmin }: { isAdmin: boolean }) {
     ...(isAdmin ? [{ href: "/teach/users", label: "Users" }] : []),
   ];
   return (
-    <nav aria-label="Teaching" className="border-b border-sand bg-sand-light">
-      <ul className="mx-auto flex w-full max-w-3xl flex-wrap gap-x-5 gap-y-1 px-5 py-2">
+    <nav aria-label="Teaching" className="border-b border-sand-light bg-white">
+      <ul className="mx-auto flex w-full max-w-3xl gap-1 overflow-x-auto px-5 py-2 text-sm">
         {items.map((i) => (
-          <li key={i.href}>
-            <Link href={i.href} className="text-brand underline-offset-4 hover:underline">
+          <li key={i.href} className="shrink-0">
+            <Link href={i.href} className="block rounded-full px-3 py-1.5 text-brand hover:bg-sand-light">
               {i.label}
             </Link>
           </li>

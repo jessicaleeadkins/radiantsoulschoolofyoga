@@ -34,7 +34,7 @@ export function ReviewRow({ log }: { log: PendingLog }) {
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
+    <li className="flex flex-col gap-3 rounded-2xl bg-white p-4">
       <p className="font-semibold">
         {log.student} · {log.kind} · {log.minutes} min · {log.loggedOn}
       </p>
