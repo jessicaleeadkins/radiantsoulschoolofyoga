@@ -1,4 +1,4 @@
-import { isActive, tabsFor } from "@/lib/nav";
+import { isActive, tabActive, tabsFor, teachTabs } from "@/lib/nav";
 
 describe("tabsFor", () => {
   it("trainees and alumni get training and hours", () => {
@@ -23,5 +23,25 @@ describe("isActive", () => {
 describe("teachers", () => {
   it("get the training and hours tabs whatever their account level", () => {
     expect(tabsFor("free", "admin").map((t) => t.label)).toEqual(["Home", "Training", "Hours", "Classes", "Community"]);
+  });
+});
+
+describe("teachTabs", () => {
+  it("teachers get Today, Review, Curriculum and Classes; admins also get People", () => {
+    expect(teachTabs("teacher").map((t) => t.label)).toEqual(["Today", "Review", "Curriculum", "Classes"]);
+    expect(teachTabs("admin").map((t) => t.label)).toEqual(["Today", "Review", "Curriculum", "Classes", "People"]);
+  });
+  it("lights a tab for every page it holds", () => {
+    const [today, review, curriculum, classes] = teachTabs("teacher");
+    expect(tabActive("/teach", today)).toBe(true);
+    expect(tabActive("/teach/announcements", today)).toBe(true);
+    expect(tabActive("/teach/review", today)).toBe(false);
+    expect(tabActive("/teach/hours", review)).toBe(true);
+    expect(tabActive("/teach/modules/abc", curriculum)).toBe(true);
+    expect(tabActive("/teach/content", curriculum)).toBe(true);
+    expect(tabActive("/teach/library", classes)).toBe(true);
+  });
+  it("student tabs still match by their own path", () => {
+    expect(tabActive("/app/training/x", tabsFor("trainee")[1])).toBe(true);
   });
 });

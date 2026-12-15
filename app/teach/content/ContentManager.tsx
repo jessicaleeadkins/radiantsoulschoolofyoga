@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
-import { moveModuleItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
+import { deleteContent, moveModuleItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
 import { card, field, secondaryButton } from "@/components/ui";
 
 export type Module = { id: string; program: string; number: number; title: string };
@@ -183,6 +183,18 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [moveError, setMoveError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  function remove() {
+    setMoveError(null);
+    startTransition(async () => {
+      const r = await deleteContent(table, id);
+      if (!r.ok) {
+        setConfirming(false);
+        setMoveError(r.error);
+      }
+      router.refresh();
+    });
+  }
   function shift(direction: "up" | "down") {
     if (!move) return;
     setMoveError(null);
@@ -225,20 +237,40 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
           </span>
           <span className={`font-medium ${published ? "text-brand" : "text-ink/50"}`}>{title}</span>
         </span>
-        <button
-          type="button"
-          disabled={pending}
-          className={secondaryButton}
-          onClick={() =>
-            startTransition(async () => {
-              await setContentPublished(table, id, !published);
-              router.refresh();
-            })
-          }
-        >
-          {published ? "Hide" : "Show"}
-        </button>
+        <span className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            className={secondaryButton}
+            onClick={() =>
+              startTransition(async () => {
+                await setContentPublished(table, id, !published);
+                router.refresh();
+              })
+            }
+          >
+            {published ? "Hide" : "Show"}
+          </button>
+          {!confirming && (
+            <button type="button" disabled={pending} className={secondaryButton} onClick={() => setConfirming(true)}>
+              Delete
+            </button>
+          )}
+        </span>
       </div>
+      {confirming && (
+        <div role="group" aria-label={`Delete "${title}"?`} className="flex flex-wrap items-center gap-2 rounded-xl bg-sand-light p-3">
+          <span className="flex-1 text-sm">
+            Delete &ldquo;{title}&rdquo; for good?{table === "lessons" ? " Students' progress and any quiz on it go too." : ""}
+          </span>
+          <button type="button" disabled={pending} onClick={remove} className={`${secondaryButton} border-red-800 text-red-800`}>
+            {pending ? "Deleting…" : "Yes, delete"}
+          </button>
+          <button type="button" disabled={pending} onClick={() => setConfirming(false)} className={secondaryButton}>
+            Keep it
+          </button>
+        </div>
+      )}
       <details>
         <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Edit</summary>
         {children}

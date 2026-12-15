@@ -1,3 +1,4 @@
+import { SubNav, REVIEW_PAGES } from "@/components/SubNav";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -37,6 +38,7 @@ export default async function HoursToConfirm() {
 
   return (
     <div className="flex flex-col gap-6">
+      <SubNav label="Review" items={REVIEW_PAGES} current="/teach/hours" />
       <h1 className="text-2xl font-medium text-brand">Hours to confirm</h1>
       {rows.length === 0 ? (
         <>

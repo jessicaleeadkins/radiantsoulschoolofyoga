@@ -1,3 +1,4 @@
+import { SubNav, CLASS_PAGES } from "@/components/SubNav";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { classTimeLabel, isPast, utcToSchoolLocal } from "@/lib/live";
@@ -54,6 +55,7 @@ export default async function TeachLiveClassesPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
+        <SubNav label="Classes" items={CLASS_PAGES} current="/teach/classes" />
         <h1 className={pageTitle}>Live classes</h1>
         <p className={muted}>Everyone sees the schedule. Only the people you choose get the class link.</p>
       </div>

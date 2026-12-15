@@ -1,7 +1,8 @@
 // The student app's main places. Trainees and alumni get their training; everyone else gets classes.
 import type { IconName } from "@/components/Icon";
 
-export type Tab = { label: string; href: string; icon: IconName };
+/** `also`: other paths this tab holds, so it stays lit on them. */
+export type Tab = { label: string; href: string; icon: IconName; also?: string[] };
 
 const HOME: Tab = { label: "Home", href: "/app", icon: "home" };
 const TRAINING: Tab = { label: "Training", href: "/app/training", icon: "book" };
@@ -20,4 +21,22 @@ export function tabsFor(level: string, role = "student"): Tab[] {
 export function isActive(pathname: string, href: string): boolean {
   if (href === "/app") return pathname === "/app";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+// Teach mode's main places, shaped like the student tabs.
+const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teach/announcements"] };
+const REVIEW: Tab = { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours"] };
+const CURRICULUM: Tab = { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts"] };
+const TEACH_CLASSES: Tab = { label: "Classes", href: "/teach/classes", icon: "video", also: ["/teach/library"] };
+const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users" };
+
+export function teachTabs(role: string): Tab[] {
+  const tabs = [TODAY, REVIEW, CURRICULUM, TEACH_CLASSES];
+  return role === "admin" ? [...tabs, PEOPLE] : tabs;
+}
+
+/** Whether a tab is lit on this page: its own path (Today and Home only exactly), or one of the paths it also holds. */
+export function tabActive(pathname: string, tab: Tab): boolean {
+  const own = tab.href === "/teach" ? pathname === "/teach" : isActive(pathname, tab.href);
+  return own || (tab.also ?? []).some((p) => isActive(pathname, p));
 }
