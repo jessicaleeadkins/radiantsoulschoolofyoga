@@ -2,12 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { setContentPublished, updateContent } from "@/app/teach/content/actions";
+import Link from "next/link";
+import { moveModuleItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
 import { card, field, secondaryButton } from "@/components/ui";
 
-type Module = { id: string; program: string; number: number; title: string };
-type Lesson = { id: string; module_id: string; title: string; kind: string; url: string | null; body: string | null; content_note: string | null; sort: number; published: boolean };
-type Assignment = {
+export type Module = { id: string; program: string; number: number; title: string };
+export type Lesson = {
+  id: string;
+  module_id: string;
+  title: string;
+  kind: string;
+  url: string | null;
+  body: string | null;
+  content_note: string | null;
+  summary: string | null;
+  sort: number;
+  published: boolean;
+};
+export type Assignment = {
   id: string;
   module_id: string;
   title: string;
@@ -22,9 +34,9 @@ type Assignment = {
   sort: number;
   published: boolean;
 };
-type Category = { id: string; program: string; name: string };
+export type Category = { id: string; program: string; name: string };
 
-const KIND_LABEL: Record<string, string> = {
+export const KIND_LABEL: Record<string, string> = {
   youtube: "Virtual class",
   canva: "On-demand lecture",
   reading: "Text lesson",
@@ -68,7 +80,7 @@ function SaveRow({ message, pending }: { message: { ok: boolean; text: string } 
   );
 }
 
-function EditLesson({ l }: { l: Lesson }) {
+export function EditLesson({ l }: { l: Lesson }) {
   const { message, pending, onSubmit } = useSave(l.id);
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
@@ -90,6 +102,10 @@ function EditLesson({ l }: { l: Lesson }) {
         </label>
       )}
       <label className="flex flex-col gap-1">
+        <Label>Brief description (shown on the lesson card)</Label>
+        <textarea name="summary" rows={3} maxLength={600} defaultValue={l.summary ?? ""} className={`${field} py-3`} />
+      </label>
+      <label className="flex flex-col gap-1">
         <Label>Content note (optional)</Label>
         <input name="contentNote" defaultValue={l.content_note ?? ""} className={field} />
       </label>
@@ -98,7 +114,7 @@ function EditLesson({ l }: { l: Lesson }) {
   );
 }
 
-function EditAssignment({ a, categories }: { a: Assignment; categories: Category[] }) {
+export function EditAssignment({ a, categories }: { a: Assignment; categories: Category[] }) {
   const { message, pending, onSubmit } = useSave(a.id);
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
@@ -154,21 +170,56 @@ function EditAssignment({ a, categories }: { a: Assignment; categories: Category
   );
 }
 
-function ItemRow({ table, id, kindLabel, title, published, children }: {
+export function ItemRow({ table, id, kindLabel, title, published, children, move }: {
   table: "lessons" | "assignments";
   id: string;
   kindLabel: string;
   title: string;
   published: boolean;
   children: React.ReactNode;
+  /** Up and down arrows for the module's path. */
+  move?: { moduleId: string; position: number; first: boolean; last: boolean };
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [moveError, setMoveError] = useState<string | null>(null);
+  function shift(direction: "up" | "down") {
+    if (!move) return;
+    setMoveError(null);
+    startTransition(async () => {
+      const r = await moveModuleItem(move.moduleId, id, direction);
+      if (!r.ok) setMoveError(r.error);
+      router.refresh();
+    });
+  }
   return (
     <li className="flex flex-col gap-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>
+        {move && (
+          <span className="flex flex-col gap-1">
+            <button
+              type="button"
+              disabled={pending || move.first}
+              onClick={() => shift("up")}
+              aria-label={`Move "${title}" up`}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-sand text-brand hover:bg-sand-light disabled:opacity-30"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              disabled={pending || move.last}
+              onClick={() => shift("down")}
+              aria-label={`Move "${title}" down`}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-sand text-brand hover:bg-sand-light disabled:opacity-30"
+            >
+              ↓
+            </button>
+          </span>
+        )}
+        <span className="flex-1">
           <span className="block text-xs text-ink/60">
+            {move && `Step ${move.position} · `}
             {kindLabel}
             {!published && " · Hidden from students"}
           </span>
@@ -192,64 +243,32 @@ function ItemRow({ table, id, kindLabel, title, published, children }: {
         <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Edit</summary>
         {children}
       </details>
+      {moveError && (
+        <p role="alert" className="text-sm text-red-800">
+          {moveError}
+        </p>
+      )}
     </li>
   );
 }
 
-/** Every module's lectures, classes, readings and reflections, each with Edit and Hide/Show. */
-export function ContentManager({
-  modules,
-  lessons,
-  assignments,
-  categories,
-}: {
-  modules: Module[];
-  lessons: Lesson[];
-  assignments: Assignment[];
-  categories: Category[];
-}) {
+/** Every module, each opening its editor: details, the path in order, quizzes. */
+export function ModuleList({ modules, counts }: { modules: Module[]; counts: Map<string, number> }) {
   return (
-    <div className="flex flex-col gap-2">
-      {modules.map((m) => {
-        const ls = lessons.filter((l) => l.module_id === m.id).sort((a, b) => a.sort - b.sort);
-        const as = assignments.filter((a) => a.module_id === m.id).sort((a, b) => a.sort - b.sort);
-        const cats = categories.filter((c) => c.program === m.program);
-        return (
-          <details key={m.id} className={card}>
-            <summary className="cursor-pointer">
+    <ul className="flex flex-col gap-2">
+      {modules.map((m) => (
+        <li key={m.id}>
+          <Link href={`/teach/modules/${m.id}`} className={`${card} flex items-center justify-between gap-3 py-4 hover:ring-2 hover:ring-accent`}>
+            <span>
               <span className="text-xs font-medium uppercase tracking-wider text-accent">
                 {m.program} · Module {m.number}
               </span>
-              <span className="block font-medium text-brand">
-                {m.title} <span className="text-sm font-normal text-ink/60">({ls.length + as.length} items)</span>
-              </span>
-            </summary>
-            {ls.length + as.length === 0 ? (
-              <p className="mt-3 text-sm text-ink/60">Nothing added yet.</p>
-            ) : (
-              <ul className="mt-2 divide-y divide-sand-light">
-                {ls.map((l) => (
-                  <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={KIND_LABEL[l.kind] ?? "Lesson"} title={l.title} published={l.published}>
-                    <EditLesson l={l} />
-                  </ItemRow>
-                ))}
-                {as.map((a) => (
-                  <ItemRow
-                    key={a.id}
-                    table="assignments"
-                    id={a.id}
-                    kindLabel={a.kind === "reading" ? KIND_LABEL.assignment_reading : KIND_LABEL.essay}
-                    title={a.title}
-                    published={a.published}
-                  >
-                    <EditAssignment a={a} categories={cats} />
-                  </ItemRow>
-                ))}
-              </ul>
-            )}
-          </details>
-        );
-      })}
-    </div>
+              <span className="block font-medium text-brand">{m.title}</span>
+            </span>
+            <span className="text-sm text-ink/60">{counts.get(m.id) ?? 0} items · Edit</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

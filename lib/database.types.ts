@@ -349,6 +349,33 @@ export type Database = {
           { foreignKeyName: "lesson_progress_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      lesson_quiz_keys: {
+        Row: { correct_index: number; explanation: string | null; question_id: string }
+        ComputedFields: never
+        Insert: { correct_index: number; explanation?: string | null; question_id: string }
+        Update: { correct_index?: number; explanation?: string | null; question_id?: string }
+        Relationships: [
+          { foreignKeyName: "lesson_quiz_keys_question_id_fkey"; columns: ["question_id"]; isOneToOne: true; referencedRelation: "lesson_quiz_questions"; referencedColumns: ["id"] },
+        ]
+      }
+      lesson_quiz_questions: {
+        Row: { id: string; lesson_id: string; options: string[]; prompt: string; sort: number }
+        ComputedFields: never
+        Insert: { id?: string; lesson_id: string; options: string[]; prompt: string; sort?: number }
+        Update: { id?: string; lesson_id?: string; options?: string[]; prompt?: string; sort?: number }
+        Relationships: [
+          { foreignKeyName: "lesson_quiz_questions_lesson_id_fkey"; columns: ["lesson_id"]; isOneToOne: false; referencedRelation: "lessons"; referencedColumns: ["id"] },
+        ]
+      }
+      quiz_attempts: {
+        Row: { created_at: string; id: string; lesson_id: string; passed: boolean; score: number; total: number; user_id: string }
+        ComputedFields: never
+        Insert: { created_at?: string; id?: string; lesson_id: string; passed: boolean; score: number; total: number; user_id: string }
+        Update: { created_at?: string; id?: string; lesson_id?: string; passed?: boolean; score?: number; total?: number; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "quiz_attempts_lesson_id_fkey"; columns: ["lesson_id"]; isOneToOne: false; referencedRelation: "lessons"; referencedColumns: ["id"] },
+        ]
+      }
       lessons: {
         Row: {
           body: string | null
@@ -360,6 +387,7 @@ export type Database = {
           module_id: string
           published: boolean
           sort: number
+          summary: string | null
           title: string
           url: string | null
         }
@@ -374,6 +402,7 @@ export type Database = {
           module_id: string
           published?: boolean
           sort?: number
+          summary?: string | null
           title: string
           url?: string | null
         }
@@ -387,6 +416,7 @@ export type Database = {
           module_id?: string
           published?: boolean
           sort?: number
+          summary?: string | null
           title?: string
           url?: string | null
         }
@@ -399,6 +429,7 @@ export type Database = {
         Row: {
           id: string
           number: number
+          description: string | null
           opens_on: string | null
           program: Database["public"]["Enums"]["program_code"]
           title: string
@@ -407,6 +438,7 @@ export type Database = {
         Insert: {
           id?: string
           number: number
+          description?: string | null
           opens_on?: string | null
           program: Database["public"]["Enums"]["program_code"]
           title: string
@@ -414,6 +446,7 @@ export type Database = {
         Update: {
           id?: string
           number?: number
+          description?: string | null
           opens_on?: string | null
           program?: Database["public"]["Enums"]["program_code"]
           title?: string
@@ -739,6 +772,7 @@ export type Database = {
       has_membership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
+      submit_quiz: { Args: { p_lesson: string; p_answers: number[] }; Returns: Json }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }

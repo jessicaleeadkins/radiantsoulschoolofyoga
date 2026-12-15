@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireStaff } from "@/lib/auth";
+import { createServerClient } from "@/lib/supabase/server";
+import { modulePath } from "@/lib/training";
+import { EditAssignment, EditLesson, ItemRow, KIND_LABEL } from "@/app/teach/content/ContentManager";
+import { ModuleDetailsForm } from "./ModuleDetailsForm";
+import { QuizBuilder, type QuizDraft } from "./QuizBuilder";
+import { card, secondaryButton } from "@/components/ui";
+
+/** One module's editor: its details, its steps in order with up/down arrows, and each lecture's quiz. */
+export default async function ModuleEditorPage({ params }: { params: Promise<{ moduleId: string }> }) {
+  const { moduleId } = await params;
+  await requireStaff();
+  const supabase = await createServerClient();
+
+  const { data: mod } = await supabase.from("modules").select("id, program, number, title, description, opens_on").eq("id", moduleId).maybeSingle();
+  if (!mod) notFound();
+
+  const [{ data: lessons }, { data: assignments }, { data: categories }, { data: questions }, { data: keys }] = await Promise.all([
+    supabase.from("lessons").select("id, module_id, title, kind, url, body, content_note, summary, sort, published").eq("module_id", mod.id).order("sort"),
+    supabase
+      .from("assignments")
+      .select("id, module_id, title, kind, instructions, min_words, max_words, credit_minutes, category_id, content_note, due_on, sort, published")
+      .eq("module_id", mod.id)
+      .order("sort"),
+    supabase.from("ya_categories").select("id, program, name").eq("program", mod.program).order("sort"),
+    supabase.from("lesson_quiz_questions").select("id, lesson_id, prompt, options, sort").order("sort"),
+    supabase.from("lesson_quiz_keys").select("question_id, correct_index, explanation"),
+  ]);
+
+  const keyFor = new Map((keys ?? []).map((k) => [k.question_id, k]));
+  const quizFor = (lessonId: string): QuizDraft[] =>
+    (questions ?? [])
+      .filter((q) => q.lesson_id === lessonId)
+      .map((q) => ({
+        prompt: q.prompt,
+        options: q.options,
+        correctIndex: keyFor.get(q.id)?.correct_index ?? -1,
+        explanation: keyFor.get(q.id)?.explanation ?? "",
+      }));
+
+  const path = modulePath(lessons ?? [], assignments ?? []);
+  const programName = mod.program === "200HR" ? "Radiance (200HR)" : "Embodiment (300HR)";
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-2">
+        <Link href="/teach/content" className="text-brand underline-offset-4 hover:underline">
+          ← Training content
+        </Link>
+        <p className="text-sm font-medium uppercase tracking-wide text-accent">
+          {programName} · Module {mod.number}
+        </p>
+        <h1 className="text-2xl font-medium text-brand">{mod.title}</h1>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/teach/content?module=${mod.id}`} className={secondaryButton}>
+            Add to this module
+          </Link>
+          <Link href={`/app/training/${mod.id}`} className={secondaryButton}>
+            See it as a student
+          </Link>
+        </div>
+      </div>
+
+      <section className={`${card} flex flex-col gap-3`}>
+        <h2 className="text-lg font-medium">Module details</h2>
+        <ModuleDetailsForm moduleId={mod.id} title={mod.title} description={mod.description} opensOn={mod.opens_on} />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">Steps, in the order students follow them</h2>
+        <p className="text-ink/70">Use the arrows to move a step. A lecture with a quiz keeps the steps after it locked until the quiz is passed.</p>
+        {path.length === 0 ? (
+          <p className={card}>Nothing here yet. Use &ldquo;Add to this module&rdquo; to add the first lesson.</p>
+        ) : (
+          <ul className={`${card} divide-y divide-sand-light py-1`}>
+            {path.map((step, i) => {
+              const move = { moduleId: mod.id, position: i + 1, first: i === 0, last: i === path.length - 1 };
+              if (step.type === "lesson") {
+                const l = step.item;
+                const quiz = quizFor(l.id);
+                const label = `${KIND_LABEL[l.kind] ?? "Lesson"}${quiz.length > 0 ? ` · Quiz (${quiz.length})` : ""}`;
+                return (
+                  <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={label} title={l.title} published={l.published} move={move}>
+                    <EditLesson l={l} />
+                    {l.kind === "canva" && <QuizBuilder lessonId={l.id} initial={quiz} />}
+                  </ItemRow>
+                );
+              }
+              const a = step.item;
+              return (
+                <ItemRow
+                  key={a.id}
+                  table="assignments"
+                  id={a.id}
+                  kindLabel={a.kind === "reading" ? KIND_LABEL.assignment_reading : KIND_LABEL.essay}
+                  title={a.title}
+                  published={a.published}
+                  move={move}
+                >
+                  <EditAssignment a={a} categories={categories ?? []} />
+                </ItemRow>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

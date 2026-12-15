@@ -17,13 +17,22 @@ const TYPES = [
 ] as const;
 type ContentType = (typeof TYPES)[number]["value"];
 
-export function AddContentForm({ modules, categories }: { modules: ModuleOption[]; categories: CategoryOption[] }) {
+export function AddContentForm({
+  modules,
+  categories,
+  initialModuleId = "",
+}: {
+  modules: ModuleOption[];
+  categories: CategoryOption[];
+  /** Preselected when arriving from a module's "Add to this module". */
+  initialModuleId?: string;
+}) {
   const router = useRouter();
   const [type, setType] = useState<ContentType>("youtube");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [formKey, setFormKey] = useState(0);
-  const [moduleId, setModuleId] = useState("");
+  const [moduleId, setModuleId] = useState(modules.some((m) => m.id === initialModuleId) ? initialModuleId : "");
   const [assignmentKind, setAssignmentKind] = useState<"essay" | "reading">("essay");
   const program = modules.find((m) => m.id === moduleId)?.program;
 
@@ -36,7 +45,6 @@ export function AddContentForm({ modules, categories }: { modules: ModuleOption[
       if (result.ok) {
         setMessage({ ok: true, text: "Published. Students see it once its module is open." });
         setFormKey((k) => k + 1);
-        setModuleId("");
         router.refresh();
       } else setMessage({ ok: false, text: result.error });
     });
@@ -91,6 +99,14 @@ export function AddContentForm({ modules, categories }: { modules: ModuleOption[
           <span className="font-medium text-brand">Link</span>
           <input name="url" type="url" required inputMode="url" placeholder={type === "canva" ? "https://canva.link/…" : "https://"} className={field} />
           {type === "canva" && <span className="text-sm text-ink/70">In Canva: Share → anyone with the link can view → copy link.</span>}
+        </label>
+      )}
+
+      {type !== "assignment" && (
+        <label className="flex flex-col gap-1">
+          <span className="font-medium text-brand">Brief description (optional)</span>
+          <textarea name="summary" rows={3} maxLength={600} className={`${field} py-3`} />
+          <span className="text-sm text-ink/70">Shown on the lesson card, so students know what it covers.</span>
         </label>
       )}
 

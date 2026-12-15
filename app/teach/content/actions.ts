@@ -5,10 +5,17 @@ import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { isCanvaShortlink, toEmbedUrl } from "@/lib/embeds";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
+import { movedOrder } from "@/lib/training";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
 const base = {
+  summary: z
+    .string()
+    .trim()
+    .max(600, "Please keep the summary under 600 characters.")
+    .optional()
+    .transform((v) => v || null),
   moduleId: z.string().uuid("Pick a module."),
   title: z.string().trim().min(1, "Add a title.").max(200, "Please keep the title under 200 characters."),
   contentNote: z
@@ -100,7 +107,6 @@ export async function addContent(input: unknown): Promise<Result> {
   const v = parsed.data;
 
   if (v.type === "assignment") {
-    const { data: existing } = await supabase.from("assignments").select("id").eq("module_id", v.moduleId);
     if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
       return { ok: false, error: "The minimum words can't be more than the maximum." };
     }
@@ -115,7 +121,7 @@ export async function addContent(input: unknown): Promise<Result> {
       credit_minutes: v.creditMinutes ?? 0,
       category_id: v.categoryId ?? null,
       content_note: v.contentNote,
-      sort: (existing?.length ?? 0) + 1,
+      sort: await nextSort(supabase, v.moduleId),
     });
     if (error) return failed(error);
     revalidatePath("/teach/content");
@@ -126,7 +132,6 @@ export async function addContent(input: unknown): Promise<Result> {
   if (!checked.ok) return checked;
   const url = checked.url;
 
-  const { data: existing } = await supabase.from("lessons").select("id").eq("module_id", v.moduleId);
   const { error } = await supabase.from("lessons").insert({
     module_id: v.moduleId,
     title: v.title,
@@ -134,7 +139,8 @@ export async function addContent(input: unknown): Promise<Result> {
     url,
     body: v.type === "reading" ? v.body : null,
     content_note: v.contentNote,
-    sort: (existing?.length ?? 0) + 1,
+    summary: v.summary,
+    sort: await nextSort(supabase, v.moduleId),
     created_by: me!.id,
   });
   if (error) return failed(error);
@@ -184,6 +190,7 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
         url: checked.url,
         body: v.type === "reading" ? v.body : null,
         content_note: v.contentNote,
+        summary: v.summary,
       })
       .eq("id", itemId);
     if (error) return failed(error);
@@ -200,6 +207,48 @@ export async function setContentPublished(table: "lessons" | "assignments", item
   if (table !== "lessons" && table !== "assignments") return { ok: false, error: "We couldn't save that. Please try again." };
   const { error } = await supabase.from(table).update({ published: Boolean(published) }).eq("id", itemId);
   if (error) return failed(error);
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+type QuizQuestionInput = { prompt: string; options: string[]; correctIndex: number; explanation?: string | null };
+
+/** Replace a lecture's quiz. An empty list removes it (the lecture goes back to "Mark as done"). */
+export async function saveQuiz(lessonId: string, input: QuizQuestionInput[]): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  const list = Array.isArray(input) ? input : [];
+  if (list.length > 20) return { ok: false, error: "Please keep a quiz to 20 questions or fewer." };
+
+  const clean = [];
+  for (const [i, raw] of list.entries()) {
+    const n = i + 1;
+    const prompt = String(raw?.prompt ?? "").trim();
+    const options = (Array.isArray(raw?.options) ? raw.options : []).map((o) => String(o).trim()).filter(Boolean);
+    if (!prompt) return { ok: false, error: `Question ${n} needs a question.` };
+    if (options.length < 2) return { ok: false, error: `Question ${n} needs at least 2 answers.` };
+    if (options.length > 6) return { ok: false, error: `Question ${n} can have at most 6 answers.` };
+    const correct = Number(raw?.correctIndex);
+    if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) {
+      return { ok: false, error: `Question ${n}: pick which answer is right.` };
+    }
+    clean.push({ id: crypto.randomUUID(), prompt, options, correct, explanation: String(raw?.explanation ?? "").trim() || null, sort: n });
+  }
+
+  const del = await supabase.from("lesson_quiz_questions").delete().eq("lesson_id", lessonId);
+  if (del.error) return failed(del.error);
+  if (clean.length > 0) {
+    const q = await supabase
+      .from("lesson_quiz_questions")
+      .insert(clean.map((c) => ({ id: c.id, lesson_id: lessonId, prompt: c.prompt, options: c.options, sort: c.sort })));
+    if (q.error) return failed(q.error);
+    const k = await supabase
+      .from("lesson_quiz_keys")
+      .insert(clean.map((c) => ({ question_id: c.id, correct_index: c.correct, explanation: c.explanation })));
+    if (k.error) return failed(k.error);
+  }
   revalidatePath("/teach/content");
   revalidatePath("/app/training", "layout");
   return { ok: true };
@@ -302,6 +351,90 @@ export async function setModuleOpensOn(moduleId: string, opensOn: string): Promi
   const { error } = await supabase.from("modules").update({ opens_on: opensOn || null }).eq("id", moduleId);
   if (error) return failed(error);
   revalidatePath("/teach/content");
+  return { ok: true };
+}
+
+type Client = Awaited<ReturnType<typeof createServerClient>>;
+
+/** Lessons and assignments share one order per module, so a new item goes after the last of either. */
+async function nextSort(supabase: Client, moduleId: string): Promise<number> {
+  const [lessons, assignments] = await Promise.all([
+    supabase.from("lessons").select("sort").eq("module_id", moduleId),
+    supabase.from("assignments").select("sort").eq("module_id", moduleId),
+  ]);
+  const sorts = [...(lessons.data ?? []), ...(assignments.data ?? [])].map((r) => Number(r.sort) || 0);
+  return Math.max(0, ...sorts) + 1;
+}
+
+/** Move a lesson or assignment one place up or down the module's path. */
+export async function moveModuleItem(moduleId: string, itemId: string, direction: "up" | "down"): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  if (direction !== "up" && direction !== "down") return { ok: false, error: "Please pick up or down." };
+
+  const [lessons, assignments] = await Promise.all([
+    supabase.from("lessons").select("id, sort").eq("module_id", moduleId),
+    supabase.from("assignments").select("id, sort").eq("module_id", moduleId),
+  ]);
+  const loadError = lessons.error ?? assignments.error;
+  if (loadError) return failed(loadError);
+  const items = [
+    ...(lessons.data ?? []).map((r) => ({ id: r.id, sort: r.sort, table: "lessons" as const })),
+    ...(assignments.data ?? []).map((r) => ({ id: r.id, sort: r.sort, table: "assignments" as const })),
+  ];
+  const before = new Map(items.map((i) => [i.id, i.sort]));
+  const moved = movedOrder(items, itemId, direction);
+  if (!moved) {
+    if (!before.has(itemId)) return { ok: false, error: "We couldn't find that item in this module." };
+    return { ok: false, error: direction === "up" ? "That's already at the top." : "That's already at the bottom." };
+  }
+
+  for (const item of moved) {
+    if (before.get(item.id) === item.sort) continue;
+    const { error } =
+      item.table === "lessons"
+        ? await supabase.from("lessons").update({ sort: item.sort }).eq("id", item.id)
+        : await supabase.from("assignments").update({ sort: item.sort }).eq("id", item.id);
+    if (error) return failed(error);
+  }
+  revalidatePath(`/teach/modules/${moduleId}`);
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+const moduleSchema = z.object({
+  title: z.string().trim().min(1, "Please give the module a title.").max(120, "Please keep the title under 120 characters."),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Please keep the description under 1,000 characters.")
+    .optional()
+    .transform((s) => s || null),
+  opensOn: z
+    .string()
+    .optional()
+    .refine((s) => !s || DATE.test(s), "Please pick a date.")
+    .transform((s) => s || null),
+});
+
+/** Save a module's title, description and open date. */
+export async function updateModule(moduleId: string, input: unknown): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  const parsed = moduleSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+
+  const { error } = await supabase
+    .from("modules")
+    .update({ title: v.title, description: v.description, opens_on: v.opensOn })
+    .eq("id", moduleId);
+  if (error) return failed(error);
+  revalidatePath("/teach/content");
+  revalidatePath(`/teach/modules/${moduleId}`);
+  revalidatePath("/app/training", "layout");
   return { ok: true };
 }
 

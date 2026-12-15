@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireProfile } from "@/lib/auth";
+import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl, type LessonKind } from "@/lib/embeds";
-import { canOpenModule, nextLesson } from "@/lib/training";
+import { canOpenModule, lockedLessons, stepAfter, stepHref } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { ContentNoteGate } from "@/components/ContentNoteGate";
 import { LessonDoneButton } from "./LessonDoneButton";
+import { LectureQuiz } from "./LectureQuiz";
 import { card, secondaryButton } from "@/components/ui";
 
 export default async function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
@@ -16,7 +17,7 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
 
   const { data: lesson } = await supabase
     .from("lessons")
-    .select("id, module_id, title, kind, url, body, content_note, sort, published")
+    .select("id, module_id, title, kind, url, body, content_note, sort, published, summary")
     .eq("id", lessonId)
     .maybeSingle();
   if (!lesson) notFound();
@@ -28,17 +29,39 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
     .maybeSingle();
   if (!mod || !canOpenModule(mod, profile, todayInSchoolTz(new Date()))) notFound();
 
-  const [{ data: siblings }, { data: progress }] = await Promise.all([
+  const [{ data: siblings }, { data: siblingTasks }, { data: progress }, { data: quizRows }] = await Promise.all([
     supabase.from("lessons").select("id, sort").eq("module_id", mod.id).eq("published", true),
+    supabase.from("assignments").select("id, sort").eq("module_id", mod.id).eq("published", true),
     supabase.from("lesson_progress").select("lesson_id").eq("user_id", profile.id),
+    supabase.from("lesson_quiz_questions").select("id, lesson_id, prompt, options, sort").order("sort"),
   ]);
   const doneIds = new Set((progress ?? []).map((p) => p.lesson_id));
+  const quizIds = new Set((quizRows ?? []).map((q) => q.lesson_id));
+  const questions = (quizRows ?? []).filter((q) => q.lesson_id === lesson.id);
+  // Lessons and assignments share one path, so a quiz locks whatever comes after it.
+  const path = [...(siblings ?? []), ...(siblingTasks ?? [])];
+  const isLocked = !isStaffRole(profile.role) && lockedLessons(path, quizIds, doneIds).has(lesson.id);
   const done = doneIds.has(lesson.id);
-  const following = nextLesson((siblings ?? []).filter((s) => s.id !== lesson.id), new Set([...doneIds, lesson.id]));
+  const following = stepAfter(siblings ?? [], siblingTasks ?? [], lesson.id);
   const moduleHref = `/app/training/${mod.id}`;
-  const nextHref = following ? `/app/training/lesson/${following.id}` : moduleHref;
+  const nextHref = following ? stepHref(following) : moduleHref;
 
   const embed = lesson.url ? toEmbedUrl(lesson.kind as LessonKind, lesson.url) : null;
+
+  if (isLocked) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Link href={moduleHref} className="text-brand underline-offset-4 hover:underline">
+          ← Module {mod.number}: {mod.title}
+        </Link>
+        <h1 className="text-2xl font-medium text-brand">{lesson.title}</h1>
+        <p className={card}>This lesson opens when you pass the quiz on the lecture before it.</p>
+        <Link href={moduleHref} className={`${secondaryButton} self-start`}>
+          Back to the module
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,6 +69,7 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
         ← Module {mod.number}: {mod.title}
       </Link>
       <h1 className="text-2xl font-medium text-brand">{lesson.title}</h1>
+      {lesson.summary && <p className="text-ink/80">{lesson.summary}</p>}
 
       <ContentNoteGate note={lesson.content_note} backHref={moduleHref}>
         <div className="flex flex-col gap-6">
@@ -72,7 +96,16 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
               Open in a new tab
             </a>
           )}
-          <LessonDoneButton lessonId={lesson.id} done={done} nextHref={nextHref} />
+          {questions.length > 0 ? (
+            <LectureQuiz
+              lessonId={lesson.id}
+              questions={questions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options }))}
+              passed={done}
+              nextHref={nextHref}
+            />
+          ) : (
+            <LessonDoneButton lessonId={lesson.id} done={done} nextHref={nextHref} />
+          )}
         </div>
       </ContentNoteGate>
     </div>

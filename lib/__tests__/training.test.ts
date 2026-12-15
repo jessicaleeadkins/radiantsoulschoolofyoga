@@ -1,4 +1,4 @@
-import { isModuleOpen, latestByAssignment, moduleProgress, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
+import { isModuleOpen, latestByAssignment, moduleProgress, movedOrder, modulePath, stepAfter, stepHref, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
 
 describe("isModuleOpen", () => {
   it("opens on its date in the school's time zone, not before", () => {
@@ -79,5 +79,71 @@ describe("canOpenModule", () => {
   it("keeps an unreleased module closed, even for teachers", async () => {
     const { canOpenModule } = await import("@/lib/training");
     expect(canOpenModule({ program: "200HR", opens_on: null }, { program: null, role: "admin" }, "2026-12-14")).toBe(false);
+  });
+});
+
+describe("lockedLessons", () => {
+  const lessons = [
+    { id: "l1", sort: 1 },
+    { id: "l2", sort: 2 },
+    { id: "l3", sort: 3 },
+    { id: "l4", sort: 4 },
+  ];
+  it("locks everything after a lecture whose quiz isn't passed", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons(lessons, new Set(["l2"]), new Set(["l1"]))]).toEqual(["l3", "l4"]);
+  });
+  it("opens the rest once the quiz is passed", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons(lessons, new Set(["l2"]), new Set(["l2"]))]).toEqual([]);
+  });
+  it("leaves everything open when no lesson has a quiz", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons(lessons, new Set(), new Set())]).toEqual([]);
+  });
+  it("follows lesson order, not list order", async () => {
+    const { lockedLessons } = await import("@/lib/training");
+    expect([...lockedLessons([lessons[3], lessons[0], lessons[1]], new Set(["l1"]), new Set())]).toEqual(["l2", "l4"]);
+  });
+});
+
+describe("modulePath", () => {
+  it("puts lessons and assignments in one order by sort", () => {
+    const path = modulePath(
+      [{ id: "l1", sort: 1 }, { id: "l2", sort: 4 }],
+      [{ id: "a1", sort: 2 }, { id: "a2", sort: 3 }],
+    );
+    expect(path.map((p) => `${p.type}:${p.item.id}`)).toEqual(["lesson:l1", "assignment:a1", "assignment:a2", "lesson:l2"]);
+  });
+});
+
+describe("movedOrder", () => {
+  const items = [{ id: "a", sort: 1 }, { id: "b", sort: 2 }, { id: "c", sort: 5 }];
+  it("moves an item up and renumbers from 1", () => {
+    expect(movedOrder(items, "c", "up")).toEqual([{ id: "a", sort: 1 }, { id: "c", sort: 2 }, { id: "b", sort: 3 }]);
+  });
+  it("moves an item down", () => {
+    expect(movedOrder(items, "a", "down").map((i) => i.id)).toEqual(["b", "a", "c"]);
+  });
+  it("returns null at either end or for an unknown item", () => {
+    expect(movedOrder(items, "a", "up")).toBeNull();
+    expect(movedOrder(items, "c", "down")).toBeNull();
+    expect(movedOrder(items, "zz", "up")).toBeNull();
+  });
+});
+
+describe("stepAfter", () => {
+  const lessons = [{ id: "l1", sort: 1 }, { id: "l2", sort: 3 }];
+  const assignments = [{ id: "a1", sort: 2 }];
+  it("finds the next step on the path, lesson or assignment", () => {
+    expect(stepAfter(lessons, assignments, "l1")).toEqual({ type: "assignment", id: "a1" });
+    expect(stepAfter(lessons, assignments, "a1")).toEqual({ type: "lesson", id: "l2" });
+  });
+  it("returns null after the last step", () => {
+    expect(stepAfter(lessons, assignments, "l2")).toBeNull();
+  });
+  it("links each kind of step to its page", () => {
+    expect(stepHref({ type: "lesson", id: "l2" })).toBe("/app/training/lesson/l2");
+    expect(stepHref({ type: "assignment", id: "a1" })).toBe("/app/training/assignment/a1");
   });
 });

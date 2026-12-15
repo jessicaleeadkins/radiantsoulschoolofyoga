@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireProfile } from "@/lib/auth";
+import { isStaffRole, requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { canOpenModule, latestByAssignment, SUBMISSION_LABEL } from "@/lib/training";
+import { canOpenModule, latestByAssignment, lockedLessons, SUBMISSION_LABEL } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { SubmitForm } from "./SubmitForm";
 import { ContentNoteGate } from "@/components/ContentNoteGate";
 import { wordTarget } from "@/lib/words";
 import { formatHours } from "@/lib/hours";
-import { card } from "@/components/ui";
+import { card, secondaryButton } from "@/components/ui";
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }).format(
@@ -29,6 +29,35 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
   if (!assignment) notFound();
   const { data: mod } = await supabase.from("modules").select("id, number, title, opens_on, program").eq("id", assignment.module_id).maybeSingle();
   if (!mod || !canOpenModule(mod, profile, todayInSchoolTz(new Date()))) notFound();
+
+  // One path per module: a lecture quiz not yet passed locks the steps after it, assignments included.
+  if (!isStaffRole(profile.role)) {
+    const [{ data: lessons }, { data: tasks }, { data: progress }, { data: quizRows }] = await Promise.all([
+      supabase.from("lessons").select("id, sort").eq("module_id", mod.id).eq("published", true),
+      supabase.from("assignments").select("id, sort").eq("module_id", mod.id).eq("published", true),
+      supabase.from("lesson_progress").select("lesson_id").eq("user_id", profile.id),
+      supabase.from("lesson_quiz_questions").select("lesson_id"),
+    ]);
+    const locked = lockedLessons(
+      [...(lessons ?? []), ...(tasks ?? [])],
+      new Set((quizRows ?? []).map((q) => q.lesson_id)),
+      new Set((progress ?? []).map((p) => p.lesson_id)),
+    );
+    if (locked.has(assignment.id)) {
+      return (
+        <div className="flex flex-col gap-6">
+          <Link href={`/app/training/${mod.id}`} className="text-brand underline-offset-4 hover:underline">
+            ← Module {mod.number}: {mod.title}
+          </Link>
+          <h1 className="text-2xl font-medium text-brand">{assignment.title}</h1>
+          <p className={card}>This opens when you pass the quiz on the lecture before it.</p>
+          <Link href={`/app/training/${mod.id}`} className={`${secondaryButton} self-start`}>
+            Back to the module
+          </Link>
+        </div>
+      );
+    }
+  }
 
   const { data: mine } = await supabase
     .from("submissions")
