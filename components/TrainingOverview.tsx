@@ -13,8 +13,17 @@ type ModuleRow = {
   assignments: { id: string }[];
 };
 
-/** The module list a student sees. `linkable` is false in an admin's read-only view. */
-export function TrainingOverview({ modules, linkable = true }: { modules: ModuleRow[]; linkable?: boolean }) {
+/**
+ * The module list a student sees. `moduleHref` sets where an open module goes;
+ * an admin's View as passes its own read-only address.
+ */
+export function TrainingOverview({
+  modules,
+  moduleHref = (id) => `/app/training/${id}`,
+}: {
+  modules: ModuleRow[];
+  moduleHref?: (moduleId: string) => string;
+}) {
   return (
     <ul className="flex flex-col gap-4">
       {modules.map((m) => {
@@ -37,8 +46,8 @@ export function TrainingOverview({ modules, linkable = true }: { modules: Module
         );
         return (
           <li key={m.id}>
-            {m.open && linkable ? (
-              <Link href={`/app/training/${m.id}`} className={`${card} block hover:ring-2 hover:ring-accent`}>
+            {m.open ? (
+              <Link href={moduleHref(m.id)} className={`${card} block hover:ring-2 hover:ring-accent`}>
                 {inner}
               </Link>
             ) : (

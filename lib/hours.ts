@@ -60,3 +60,15 @@ export function computeHours(input: HoursInput): { categories: CategoryProgress[
 export function formatHours(minutes: number): string {
   return (Math.round((minutes / 60) * 10) / 10).toFixed(1);
 }
+
+/** Credits from passed readings and essays count like approved logs. */
+export function creditLogs(credits: { program: string; minutes: number; category_id: string }[]) {
+  return credits.map((c) => ({ program: c.program, minutes: c.minutes, category_id: c.category_id, status: "approved" }));
+}
+
+/** What a student reads for each practice-log status. */
+export const LOG_STATUS_LABEL: Record<string, string> = {
+  pending: "Waiting for a teacher",
+  approved: "Confirmed",
+  rejected: "Not counted",
+};

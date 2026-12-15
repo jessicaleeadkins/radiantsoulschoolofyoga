@@ -18,6 +18,12 @@ export type Database = {
     Tables: {
       assignments: {
         Row: {
+          category_id: string | null
+          content_note: string | null
+          credit_minutes: number
+          kind: Database["public"]["Enums"]["assignment_kind"]
+          max_words: number | null
+          min_words: number | null
           created_at: string
           due_on: string | null
           id: string
@@ -29,6 +35,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          category_id?: string | null
+          content_note?: string | null
+          credit_minutes?: number
+          kind?: Database["public"]["Enums"]["assignment_kind"]
+          max_words?: number | null
+          min_words?: number | null
           created_at?: string
           due_on?: string | null
           id?: string
@@ -39,6 +51,12 @@ export type Database = {
           title: string
         }
         Update: {
+          category_id?: string | null
+          content_note?: string | null
+          credit_minutes?: number
+          kind?: Database["public"]["Enums"]["assignment_kind"]
+          max_words?: number | null
+          min_words?: number | null
           created_at?: string
           due_on?: string | null
           id?: string
@@ -50,6 +68,136 @@ export type Database = {
         }
         Relationships: [
           { foreignKeyName: "assignments_module_id_fkey"; columns: ["module_id"]; isOneToOne: false; referencedRelation: "modules"; referencedColumns: ["id"] },
+        ]
+      }
+      announcements: {
+        Row: {
+          audience: Database["public"]["Enums"]["announcement_audience"]
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          link_url: string | null
+          published: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link_url?: string | null
+          published?: boolean
+          title: string
+        }
+        Update: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link_url?: string | null
+          published?: boolean
+          title?: string
+        }
+        Relationships: [
+          { foreignKeyName: "announcements_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      live_classes: {
+        Row: {
+          access: Database["public"]["Enums"]["library_access"]
+          created_at: string
+          created_by: string | null
+          description: string | null
+          duration_minutes: number
+          id: string
+          published: boolean
+          recording_class_id: string | null
+          starts_at: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          access?: Database["public"]["Enums"]["library_access"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          published?: boolean
+          recording_class_id?: string | null
+          starts_at: string
+          title: string
+        }
+        Update: {
+          access?: Database["public"]["Enums"]["library_access"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          published?: boolean
+          recording_class_id?: string | null
+          starts_at?: string
+          title?: string
+        }
+        Relationships: [
+          { foreignKeyName: "live_classes_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "live_classes_recording_class_id_fkey"; columns: ["recording_class_id"]; isOneToOne: false; referencedRelation: "library_classes"; referencedColumns: ["id"] },
+        ]
+      }
+      live_class_links: {
+        Row: { class_id: string; join_url: string }
+        ComputedFields: never
+        Insert: { class_id: string; join_url: string }
+        Update: { class_id?: string; join_url?: string }
+        Relationships: [
+          { foreignKeyName: "live_class_links_class_id_fkey"; columns: ["class_id"]; isOneToOne: true; referencedRelation: "live_classes"; referencedColumns: ["id"] },
+        ]
+      }
+      library_classes: {
+        Row: {
+          access: Database["public"]["Enums"]["library_access"]
+          created_at: string
+          created_by: string | null
+          description: string | null
+          duration_minutes: number | null
+          id: string
+          published: boolean
+          style: string | null
+          title: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          access?: Database["public"]["Enums"]["library_access"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          published?: boolean
+          style?: string | null
+          title: string
+          url: string
+        }
+        Update: {
+          access?: Database["public"]["Enums"]["library_access"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          published?: boolean
+          style?: string | null
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          { foreignKeyName: "library_classes_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
       lesson_progress: {
@@ -456,15 +604,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assignment_credits: {
+        Args: { p_user: string }
+        Returns: { category_id: string; minutes: number; program: Database["public"]["Enums"]["program_code"] }[]
+      }
       can_access_program: { Args: { p: Database["public"]["Enums"]["program_code"] }; Returns: boolean }
+      has_membership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       school_today: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       account_level: "free" | "member" | "trainee" | "alumni"
+      announcement_audience: "everyone" | "members" | "trainees"
+      assignment_kind: "essay" | "reading"
       block_type: "together" | "breakout" | "asana_lab"
       lesson_kind: "youtube" | "canva" | "reading" | "link"
+      library_access: "free" | "members"
       log_kind: "class" | "meditation" | "self_practice" | "teaching"
       log_status: "pending" | "approved" | "rejected"
       program_code: "200HR" | "300HR"
@@ -488,8 +645,11 @@ export const Constants = {
   public: {
     Enums: {
       account_level: ["free", "member", "trainee", "alumni"],
+      announcement_audience: ["everyone", "members", "trainees"],
+      assignment_kind: ["essay", "reading"],
       block_type: ["together", "breakout", "asana_lab"],
       lesson_kind: ["youtube", "canva", "reading", "link"],
+      library_access: ["free", "members"],
       log_kind: ["class", "meditation", "self_practice", "teaching"],
       log_status: ["pending", "approved", "rejected"],
       program_code: ["200HR", "300HR"],

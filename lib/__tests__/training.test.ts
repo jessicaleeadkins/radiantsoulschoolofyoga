@@ -1,4 +1,4 @@
-import { isModuleOpen, latestByAssignment, moduleProgress, nextLesson, opensLabel } from "@/lib/training";
+import { isModuleOpen, latestByAssignment, moduleProgress, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
 
 describe("isModuleOpen", () => {
   it("opens on its date in the school's time zone, not before", () => {
@@ -44,5 +44,26 @@ describe("latestByAssignment", () => {
     const latest = latestByAssignment(subs);
     expect(latest.get("x")?.status).toBe("submitted");
     expect(latest.get("y")?.status).toBe("passed");
+  });
+});
+
+describe("summarizeAssignments", () => {
+  it("counts passed, waiting, needing revision and not started", () => {
+    const latest = new Map([
+      ["a1", { status: "passed" }],
+      ["a2", { status: "submitted" }],
+      ["a3", { status: "needs_revision" }],
+    ]);
+    expect(summarizeAssignments([{ id: "a1" }, { id: "a2" }, { id: "a3" }, { id: "a4" }], latest)).toEqual({
+      total: 4,
+      passed: 1,
+      waiting: 1,
+      needsRevision: 1,
+      notStarted: 1,
+    });
+  });
+
+  it("is all zeros with nothing released", () => {
+    expect(summarizeAssignments([], new Map())).toEqual({ total: 0, passed: 0, waiting: 0, needsRevision: 0, notStarted: 0 });
   });
 });

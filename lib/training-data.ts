@@ -9,7 +9,7 @@ export async function loadTraining(supabase: Client, userId: string, program: Pr
   const [modules, lessons, assignments, progress, submissions] = await Promise.all([
     supabase.from("modules").select("id, number, title, opens_on").eq("program", program).order("number"),
     supabase.from("lessons").select("id, module_id, title, kind, sort").eq("published", true).order("sort"),
-    supabase.from("assignments").select("id, module_id, title, due_on, sort").eq("published", true).order("sort"),
+    supabase.from("assignments").select("id, module_id, title, kind, due_on, sort").eq("published", true).order("sort"),
     supabase.from("lesson_progress").select("lesson_id").eq("user_id", userId),
     supabase.from("submissions").select("assignment_id, status, created_at").eq("user_id", userId),
   ]);

@@ -6,32 +6,37 @@ import { addContent } from "@/app/teach/content/actions";
 import { card, field, mainButton } from "@/components/ui";
 
 type ModuleOption = { id: string; program: string; number: number; title: string };
+type CategoryOption = { id: string; program: string; name: string };
 
 const TYPES = [
-  { value: "youtube", label: "YouTube video" },
-  { value: "canva", label: "Canva lecture" },
-  { value: "reading", label: "Reading" },
+  { value: "youtube", label: "Virtual class (YouTube)" },
+  { value: "canva", label: "On-demand lecture (Canva)" },
+  { value: "assignment", label: "Essay or reading assignment" },
+  { value: "reading", label: "Text lesson" },
   { value: "link", label: "Other link" },
-  { value: "assignment", label: "Assignment" },
 ] as const;
 type ContentType = (typeof TYPES)[number]["value"];
 
-export function AddContentForm({ modules }: { modules: ModuleOption[] }) {
+export function AddContentForm({ modules, categories }: { modules: ModuleOption[]; categories: CategoryOption[] }) {
   const router = useRouter();
   const [type, setType] = useState<ContentType>("youtube");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [formKey, setFormKey] = useState(0);
+  const [moduleId, setModuleId] = useState("");
+  const [assignmentKind, setAssignmentKind] = useState<"essay" | "reading">("essay");
+  const program = modules.find((m) => m.id === moduleId)?.program;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     setMessage(null);
     startTransition(async () => {
-      const result = await addContent({ ...data, type });
+      const result = await addContent({ ...data, type, assignmentKind });
       if (result.ok) {
         setMessage({ ok: true, text: "Published. Students see it once its module is open." });
         setFormKey((k) => k + 1);
+        setModuleId("");
         router.refresh();
       } else setMessage({ ok: false, text: result.error });
     });
@@ -43,7 +48,7 @@ export function AddContentForm({ modules }: { modules: ModuleOption[] }) {
     <form key={formKey} onSubmit={onSubmit} className={`${card} flex flex-col gap-4`}>
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Module</span>
-        <select name="moduleId" required className={field} defaultValue="">
+        <select name="moduleId" required className={field} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
           <option value="" disabled>
             Pick a module
           </option>
@@ -96,24 +101,66 @@ export function AddContentForm({ modules }: { modules: ModuleOption[] }) {
         </label>
       )}
 
-      {type === "assignment" ? (
+      {type === "assignment" && (
         <>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 font-medium text-brand">Kind</legend>
+            <div className="flex flex-wrap gap-2">
+              {(["essay", "reading"] as const).map((k) => (
+                <label
+                  key={k}
+                  className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-2 border-sand bg-white px-3 has-[:checked]:border-brand has-[:checked]:bg-sand-light"
+                >
+                  <input type="radio" name="kindPick" checked={assignmentKind === k} onChange={() => setAssignmentKind(k)} className="h-5 w-5 accent-brand" />
+                  {k === "essay" ? "Reflective essay" : "Reading assignment"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-brand">Instructions</span>
-            <textarea name="instructions" rows={6} className={`${field} py-3`} />
+            <span className="font-medium text-brand">{assignmentKind === "essay" ? "Essay prompt" : "What to read, and what to send back"}</span>
+            <textarea name="instructions" rows={8} className={`${field} py-3`} />
+          </label>
+          <div key={assignmentKind} className="grid gap-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-brand">Min words</span>
+              <input name="minWords" type="number" min={1} defaultValue={assignmentKind === "essay" ? 300 : ""} className={field} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-brand">Max words</span>
+              <input name="maxWords" type="number" min={1} defaultValue={assignmentKind === "essay" ? 500 : ""} className={field} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-brand">Credit (minutes)</span>
+              <input name="creditMinutes" type="number" min={0} max={600} defaultValue={assignmentKind === "essay" ? 60 : 90} className={field} />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-brand">Counts toward</span>
+            <select name="categoryId" className={field} defaultValue="">
+              <option value="">No hours</option>
+              {categories
+                .filter((c) => c.program === program)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+            {!program && <span className="text-sm text-ink/70">Pick a module first to see its categories.</span>}
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-medium text-brand">Due date (optional)</span>
             <input name="dueOn" type="date" className={field} />
           </label>
         </>
-      ) : (
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-brand">Content note (optional)</span>
-          <input name="contentNote" placeholder="For example: breath retention, discussion of trauma" className={field} />
-          <span className="text-sm text-ink/70">Students see this first and can choose to come back later.</span>
-        </label>
       )}
+
+      <label className="flex flex-col gap-1">
+        <span className="font-medium text-brand">Content note (optional)</span>
+        <input name="contentNote" placeholder="For example: breath retention, discussion of trauma" className={field} />
+        <span className="text-sm text-ink/70">Students see this first and can choose to come back later.</span>
+      </label>
 
       {message && (
         <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-teal" : "text-red-800"}>

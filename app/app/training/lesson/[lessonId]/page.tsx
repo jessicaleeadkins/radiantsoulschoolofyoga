@@ -5,7 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl, type LessonKind } from "@/lib/embeds";
 import { isModuleOpen, nextLesson } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
-import { ContentNoteGate } from "./ContentNoteGate";
+import { ContentNoteGate } from "@/components/ContentNoteGate";
 import { LessonDoneButton } from "./LessonDoneButton";
 import { card, secondaryButton } from "@/components/ui";
 

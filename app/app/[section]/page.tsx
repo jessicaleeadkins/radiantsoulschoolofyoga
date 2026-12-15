@@ -4,10 +4,8 @@ import { mainButton } from "@/components/ui";
 
 // Sections that arrive in later plans. Each shows a short note until then.
 const SECTIONS: Record<string, string> = {
-  community: "Community",
   "check-in": "Book a Check-in",
-  classes: "Live Classes",
-  library: "Library",
+  workshops: "Workshops",
 };
 
 export default async function ComingSoon({ params }: { params: Promise<{ section: string }> }) {

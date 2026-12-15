@@ -20,6 +20,14 @@ const base = {
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A whole number from a form field; blank means "not set". */
+function optionalInt(min: number, max: number) {
+  return z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number({ invalid_type_error: "Please enter a whole number." }).int("Please enter a whole number.").min(min).max(max).optional(),
+  );
+}
+
 const schema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("youtube"), url: z.string().trim(), ...base }),
   z.object({ type: z.literal("canva"), url: z.string().trim(), ...base }),
@@ -27,11 +35,16 @@ const schema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("reading"), body: z.string().trim().min(1, "Add the reading text.").max(50000), ...base }),
   z.object({
     type: z.literal("assignment"),
+    assignmentKind: z.enum(["essay", "reading"]).default("essay"),
     instructions: z.string().trim().max(10000).default(""),
     dueOn: z
       .string()
       .optional()
       .transform((v) => (v && DATE.test(v) ? v : null)),
+    minWords: optionalInt(1, 5000),
+    maxWords: optionalInt(1, 5000),
+    creditMinutes: optionalInt(0, 600),
+    categoryId: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()),
     ...base,
   }),
 ]);
@@ -66,11 +79,20 @@ export async function addContent(input: unknown): Promise<Result> {
 
   if (v.type === "assignment") {
     const { data: existing } = await supabase.from("assignments").select("id").eq("module_id", v.moduleId);
+    if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
+      return { ok: false, error: "The minimum words can't be more than the maximum." };
+    }
     const { error } = await supabase.from("assignments").insert({
       module_id: v.moduleId,
       title: v.title,
+      kind: v.assignmentKind,
       instructions: v.instructions,
       due_on: v.dueOn,
+      min_words: v.minWords ?? null,
+      max_words: v.maxWords ?? null,
+      credit_minutes: v.creditMinutes ?? 0,
+      category_id: v.categoryId ?? null,
+      content_note: v.contentNote,
       sort: (existing?.length ?? 0) + 1,
     });
     if (error) return failed(error);
@@ -108,6 +130,62 @@ export async function addContent(input: unknown): Promise<Result> {
   if (error) return failed(error);
 
   revalidatePath("/teach/content");
+  return { ok: true };
+}
+
+const librarySchema = z.object({
+  title: z.string().trim().min(1, "Add a title.").max(200, "Please keep the title under 200 characters."),
+  url: z.string().trim(),
+  description: z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .transform((v) => v || null),
+  durationMinutes: optionalInt(1, 300),
+  style: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .transform((v) => v || null),
+  access: z.enum(["free", "members"]).default("members"),
+});
+
+/** A class for the video library (classes only, not school lectures). */
+export async function addLibraryClass(input: unknown): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+
+  const parsed = librarySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  if (!toEmbedUrl("youtube", v.url)) return { ok: false, error: "That doesn't look like a YouTube link." };
+
+  const { error } = await supabase.from("library_classes").insert({
+    title: v.title,
+    url: v.url,
+    description: v.description,
+    duration_minutes: v.durationMinutes ?? null,
+    style: v.style,
+    access: v.access,
+    created_by: me!.id,
+  });
+  if (error) return failed(error);
+  revalidatePath("/teach/library");
+  revalidatePath("/app/library");
+  return { ok: true };
+}
+
+export async function setLibraryPublished(classId: string, published: boolean): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  const { error } = await supabase.from("library_classes").update({ published: Boolean(published) }).eq("id", classId);
+  if (error) return failed(error);
+  revalidatePath("/teach/library");
+  revalidatePath("/app/library");
   return { ok: true };
 }
 
