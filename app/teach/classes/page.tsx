@@ -14,7 +14,7 @@ export default async function TeachLiveClassesPage() {
   const [{ data: classes }, { data: links }, { data: series }] = await Promise.all([
     supabase
       .from("live_classes")
-      .select("id, title, description, starts_at, duration_minutes, access, recording_class_id, series_id")
+      .select("id, title, description, starts_at, duration_minutes, access, recording_class_id, series_id, kind, price_cents, in_person, location")
       .order("starts_at"),
     supabase.from("live_class_links").select("class_id, join_url"),
     supabase.from("live_class_series").select("id, freq, every, weekdays, monthly_by, until"),
@@ -49,6 +49,10 @@ export default async function TeachLiveClassesPage() {
     past: isPast(c.starts_at, c.duration_minutes, now),
     hasRecording: Boolean(c.recording_class_id),
     seriesLabel: c.series_id ? (seriesLabel.get(c.series_id) ?? "Repeats") : null,
+    kind: c.kind,
+    priceDollars: c.price_cents === null ? "" : String(c.price_cents / 100),
+    inPerson: c.in_person,
+    location: c.location,
   }));
   const upcoming = rows.filter((r) => !r.past);
 

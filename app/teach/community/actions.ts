@@ -44,6 +44,21 @@ const liveSchema = z.object({
   access: z.enum(["free", "members"], { errorMap: () => ({ message: "Pick who can join." }) }),
   joinUrl: z.string().trim().url("Paste the class link.").refine((v) => v.startsWith("https://"), HTTPS),
   description: optionalText(2000),
+  kind: z.enum(["class", "workshop"]).default("class"),
+  priceDollars: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      const t = (v ?? "").replace(/[$,\s]/g, "");
+      if (!t) return null;
+      if (!/^\d+(\.\d{1,2})?$/.test(t)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Please enter the price in dollars, like 15." });
+        return z.NEVER;
+      }
+      return Math.round(Number(t) * 100);
+    }),
+  inPerson: z.preprocess((v) => v === "on" || v === true || v === "true", z.boolean()).default(false),
+  location: optionalText(300),
 });
 
 const repeatSchema = z.object({
@@ -139,6 +154,10 @@ export async function addLiveClass(input: unknown): Promise<Result> {
     starts_at: startsAt,
     duration_minutes: v.durationMinutes,
     access: v.access,
+    kind: v.kind,
+    price_cents: v.priceDollars,
+    in_person: v.inPerson,
+    location: v.location,
     created_by: me.id,
     series_id: seriesId,
   });
@@ -191,7 +210,16 @@ export async function updateLiveClass(id: string, input: unknown, scope: Scope =
 
   const { data: current } = await supabase.from("live_classes").select("id, series_id, starts_at").eq("id", id).maybeSingle();
   if (!current) return { ok: false, error: "We couldn't find that class." };
-  const fields = { title: v.title, description: v.description, duration_minutes: v.durationMinutes, access: v.access };
+  const fields = {
+    title: v.title,
+    description: v.description,
+    duration_minutes: v.durationMinutes,
+    access: v.access,
+    kind: v.kind,
+    price_cents: v.priceDollars,
+    in_person: v.inPerson,
+    location: v.location,
+  };
 
   if (scope === "one" || !current.series_id) {
     const { error } = await supabase.from("live_classes").update({ ...fields, starts_at: v.startsAt }).eq("id", id);

@@ -31,3 +31,20 @@ export function cents(typed: string): number | null {
   if (!cleaned || !/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   return Math.round(Number(cleaned) * 100);
 }
+
+/** What a live class costs: its own price, or the default for classes or workshops. */
+export function listPrice(c: { kind: string; price_cents: number | null }, settings: { class_cents: number; workshop_cents: number }): number {
+  if (c.price_cents !== null && c.price_cents !== undefined) return c.price_cents;
+  return c.kind === "workshop" ? settings.workshop_cents : settings.class_cents;
+}
+
+/** Pay it forward: the price, then $5 and $10 more toward the scholarship. */
+export function payOptions(list: number): number[] {
+  return [list, list + 500, list + 1000];
+}
+
+/** An amount someone chose: at least the price, and no more than $1,000. */
+export function chosenAmount(amount: number, list: number): number | null {
+  if (!Number.isInteger(amount) || amount < list || amount > 100_000) return null;
+  return amount;
+}

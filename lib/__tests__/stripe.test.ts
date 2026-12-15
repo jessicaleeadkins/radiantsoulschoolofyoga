@@ -33,3 +33,23 @@ describe("dollars and cents", () => {
     expect(cents("abc")).toBeNull();
   });
 });
+
+import { listPrice, payOptions, chosenAmount } from "@/lib/stripe-form";
+
+describe("class prices", () => {
+  const settings = { class_cents: 1200, workshop_cents: 3500 };
+  it("uses the class's own price, or the default for its kind", () => {
+    expect(listPrice({ kind: "class", price_cents: null }, settings)).toBe(1200);
+    expect(listPrice({ kind: "workshop", price_cents: null }, settings)).toBe(3500);
+    expect(listPrice({ kind: "class", price_cents: 2000 }, settings)).toBe(2000);
+  });
+  it("offers the price and two pay-it-forward amounts", () => {
+    expect(payOptions(1200)).toEqual([1200, 1700, 2200]);
+  });
+  it("takes any amount at or above the price", () => {
+    expect(chosenAmount(1500, 1200)).toBe(1500);
+    expect(chosenAmount(1000, 1200)).toBeNull();
+    expect(chosenAmount(500000, 1200)).toBeNull();
+    expect(chosenAmount(Number.NaN, 1200)).toBeNull();
+  });
+});

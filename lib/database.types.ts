@@ -249,6 +249,10 @@ export type Database = {
           series_id: string | null
           starts_at: string
           title: string
+          kind: string
+          price_cents: number | null
+          in_person: boolean
+          location: string | null
         }
         ComputedFields: never
         Insert: {
@@ -263,6 +267,10 @@ export type Database = {
           series_id?: string | null
           starts_at: string
           title: string
+          kind?: string
+          price_cents?: number | null
+          in_person?: boolean
+          location?: string | null
         }
         Update: {
           access?: Database["public"]["Enums"]["library_access"]
@@ -276,6 +284,10 @@ export type Database = {
           series_id?: string | null
           starts_at?: string
           title?: string
+          kind?: string
+          price_cents?: number | null
+          in_person?: boolean
+          location?: string | null
         }
         Relationships: [
           { foreignKeyName: "live_classes_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
@@ -962,6 +974,20 @@ export type Database = {
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
       submit_quiz: { Args: { p_lesson: string; p_answers: number[] }; Returns: Json }
       mark_seen: { Args: { p_area: string }; Returns: undefined }
+      has_purchased: { Args: { p_item: string }; Returns: boolean }
+      library_catalog: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          title: string
+          description: string | null
+          duration_minutes: number | null
+          style: string | null
+          access: Database["public"]["Enums"]["library_access"]
+          created_at: string
+          unlocked: boolean
+        }[]
+      }
       stripe_sync_membership: {
         Args: { p_secret: string; p_user: string; p_customer: string; p_subscription: string; p_status: string; p_period_end: string | null }
         Returns: undefined
