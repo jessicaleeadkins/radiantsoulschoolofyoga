@@ -26,7 +26,7 @@ export function isActive(pathname: string, href: string): boolean {
 // Teach mode's main places, shaped like the student tabs.
 const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teach/announcements"] };
 const REVIEW: Tab = { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours"] };
-const CURRICULUM: Tab = { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts"] };
+const CURRICULUM: Tab = { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students"] };
 const TEACH_CLASSES: Tab = { label: "Classes", href: "/teach/classes", icon: "video", also: ["/teach/library"] };
 const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users" };
 

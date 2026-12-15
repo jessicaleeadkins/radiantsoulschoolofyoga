@@ -116,3 +116,17 @@ export function stepAfter<L extends { id: string; sort: number }, A extends { id
 export function stepHref(step: StepRef): string {
   return `/app/training/${step.type}/${step.id}`;
 }
+
+/**
+ * Whether a lesson or assignment is meant for this student: shared items, their own extras,
+ * and in a module with elective tracks, only the track they follow (every track until one is chosen).
+ */
+export function forStudent(
+  item: { module_id: string; track?: string | null; only_for?: string | null },
+  userId: string,
+  choices: Map<string, string>,
+): boolean {
+  if (item.only_for && item.only_for !== userId) return false;
+  const chosen = choices.get(item.module_id);
+  return !item.track || !chosen || chosen === item.track;
+}

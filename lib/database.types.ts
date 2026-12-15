@@ -32,6 +32,8 @@ export type Database = {
           published: boolean
           sort: number
           title: string
+          track: string | null
+          only_for: string | null
         }
         ComputedFields: never
         Insert: {
@@ -49,6 +51,8 @@ export type Database = {
           published?: boolean
           sort?: number
           title: string
+          track?: string | null
+          only_for?: string | null
         }
         Update: {
           category_id?: string | null
@@ -65,6 +69,8 @@ export type Database = {
           published?: boolean
           sort?: number
           title?: string
+          track?: string | null
+          only_for?: string | null
         }
         Relationships: [
           { foreignKeyName: "assignments_module_id_fkey"; columns: ["module_id"]; isOneToOne: false; referencedRelation: "modules"; referencedColumns: ["id"] },
@@ -424,6 +430,8 @@ export type Database = {
           sort: number
           summary: string | null
           title: string
+          track: string | null
+          only_for: string | null
           url: string | null
         }
         ComputedFields: never
@@ -439,6 +447,8 @@ export type Database = {
           sort?: number
           summary?: string | null
           title: string
+          track?: string | null
+          only_for?: string | null
           url?: string | null
         }
         Update: {
@@ -453,6 +463,8 @@ export type Database = {
           sort?: number
           summary?: string | null
           title?: string
+          track?: string | null
+          only_for?: string | null
           url?: string | null
         }
         Relationships: [
@@ -602,6 +614,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      student_module_dates: {
+        Row: { user_id: string; module_id: string; opens_on: string | null }
+        ComputedFields: never
+        Insert: { user_id: string; module_id: string; opens_on?: string | null }
+        Update: { user_id?: string; module_id?: string; opens_on?: string | null }
+        Relationships: []
+      }
+      track_choices: {
+        Row: { user_id: string; module_id: string; track: string }
+        ComputedFields: never
+        Insert: { user_id: string; module_id: string; track: string }
+        Update: { user_id?: string; module_id?: string; track?: string }
+        Relationships: []
       }
       cohort_module_dates: {
         Row: { cohort_id: string; module_id: string; opens_on: string }

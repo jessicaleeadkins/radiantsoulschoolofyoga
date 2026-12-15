@@ -144,3 +144,54 @@ export async function deleteModule(moduleId: string): Promise<Result> {
   if (error) return failed("deleteModule", error);
   return done();
 }
+
+/**
+ * One student's own date for a module: follow their cohort, open on a date, or keep it closed for them.
+ */
+export async function setStudentModuleDate(
+  userId: string,
+  moduleId: string,
+  mode: "cohort" | "date" | "closed",
+  opensOn: string,
+): Promise<Result> {
+  const { supabase, staff } = await staffClient();
+  if (!staff) return { ok: false, error: ONLY_TEACHERS };
+  if (mode === "date" && !DATE.test(opensOn ?? "")) return { ok: false, error: "Please pick a date." };
+  const { error } =
+    mode === "cohort"
+      ? await supabase.from("student_module_dates").delete().eq("user_id", userId).eq("module_id", moduleId)
+      : await supabase
+          .from("student_module_dates")
+          .upsert({ user_id: userId, module_id: moduleId, opens_on: mode === "date" ? opensOn : null }, { onConflict: "user_id,module_id" });
+  if (error) return failed("setStudentModuleDate", error);
+  revalidatePath(`/teach/students/${userId}`);
+  return done();
+}
+
+/** The elective track a student follows in a module. Empty: they see every track. */
+export async function setTrackChoice(userId: string, moduleId: string, track: string): Promise<Result> {
+  const { supabase, staff } = await staffClient();
+  if (!staff) return { ok: false, error: ONLY_TEACHERS };
+  const t = String(track ?? "").trim().slice(0, 60);
+  const { error } = t
+    ? await supabase.from("track_choices").upsert({ user_id: userId, module_id: moduleId, track: t }, { onConflict: "user_id,module_id" })
+    : await supabase.from("track_choices").delete().eq("user_id", userId).eq("module_id", moduleId);
+  if (error) return failed("setTrackChoice", error);
+  revalidatePath(`/teach/students/${userId}`);
+  return done();
+}
+
+/** Move a student to another cohort of their program. */
+export async function setStudentCohort(userId: string, cohortId: string): Promise<Result> {
+  const { supabase, staff } = await staffClient();
+  if (!staff) return { ok: false, error: ONLY_TEACHERS };
+  const [{ data: person }, { data: cohort }] = await Promise.all([
+    supabase.from("profiles").select("program").eq("id", userId).maybeSingle(),
+    supabase.from("cohorts").select("program").eq("id", cohortId).maybeSingle(),
+  ]);
+  if (!person || !cohort || cohort.program !== person.program) return { ok: false, error: "That cohort is for a different program." };
+  const { error } = await supabase.from("profiles").update({ cohort_id: cohortId }).eq("id", userId);
+  if (error) return failed("setStudentCohort", error);
+  revalidatePath(`/teach/students/${userId}`);
+  return done();
+}

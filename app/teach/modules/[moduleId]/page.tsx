@@ -18,10 +18,10 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   if (!mod) notFound();
 
   const [{ data: lessons }, { data: assignments }, { data: categories }, { data: questions }, { data: keys }] = await Promise.all([
-    supabase.from("lessons").select("id, module_id, title, kind, url, body, content_note, summary, sort, published").eq("module_id", mod.id).order("sort"),
+    supabase.from("lessons").select("id, module_id, title, kind, url, body, content_note, summary, track, only_for, sort, published").eq("module_id", mod.id).order("sort"),
     supabase
       .from("assignments")
-      .select("id, module_id, title, kind, instructions, min_words, max_words, credit_minutes, category_id, content_note, due_on, sort, published")
+      .select("id, module_id, title, kind, instructions, min_words, max_words, credit_minutes, category_id, content_note, due_on, track, only_for, sort, published")
       .eq("module_id", mod.id)
       .order("sort"),
     supabase.from("ya_categories").select("id, program, name").eq("program", mod.program).order("sort"),
@@ -41,6 +41,19 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
       }));
 
   const path = modulePath(lessons ?? [], assignments ?? []);
+  // Elective tracks are a 300HR thing; offer the tracks already used in this module.
+  const tracks =
+    mod.program === "300HR"
+      ? [...new Set([...(lessons ?? []), ...(assignments ?? [])].map((i) => i.track).filter((t): t is string => Boolean(t)))].sort()
+      : undefined;
+  // Names for items made just for one student.
+  const forIds = [...new Set([...(lessons ?? []), ...(assignments ?? [])].map((i) => i.only_for).filter((x): x is string => Boolean(x)))];
+  const { data: forPeople } = forIds.length
+    ? await supabase.from("profiles").select("id, full_name, email").in("id", forIds)
+    : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
+  const forName = new Map((forPeople ?? []).map((p) => [p.id, p.full_name || p.email || "one student"]));
+  const tags = (i: { track: string | null; only_for: string | null }) =>
+    `${i.track ? ` · Track: ${i.track}` : ""}${i.only_for ? ` · Only for ${forName.get(i.only_for) ?? "one student"}` : ""}`;
   const programName = mod.program === "200HR" ? "Radiance (200HR)" : "Embodiment (300HR)";
 
   return (
@@ -80,10 +93,10 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
               if (step.type === "lesson") {
                 const l = step.item;
                 const quiz = quizFor(l.id);
-                const label = `${KIND_LABEL[l.kind] ?? "Lesson"}${quiz.length > 0 ? ` · Quiz (${quiz.length})` : ""}`;
+                const label = `${KIND_LABEL[l.kind] ?? "Lesson"}${quiz.length > 0 ? ` · Quiz (${quiz.length})` : ""}${tags(l)}`;
                 return (
                   <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={label} title={l.title} published={l.published} move={move}>
-                    <EditLesson l={l} />
+                    <EditLesson l={l} tracks={tracks} />
                     {l.kind === "canva" && <QuizBuilder lessonId={l.id} initial={quiz} />}
                   </ItemRow>
                 );
@@ -94,12 +107,12 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
                   key={a.id}
                   table="assignments"
                   id={a.id}
-                  kindLabel={a.kind === "reading" ? KIND_LABEL.assignment_reading : KIND_LABEL.essay}
+                  kindLabel={`${a.kind === "reading" ? KIND_LABEL.assignment_reading : KIND_LABEL.essay}${tags(a)}`}
                   title={a.title}
                   published={a.published}
                   move={move}
                 >
-                  <EditAssignment a={a} categories={categories ?? []} />
+                  <EditAssignment a={a} categories={categories ?? []} tracks={tracks} />
                 </ItemRow>
               );
             })}

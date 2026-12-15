@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { addContent } from "@/app/teach/content/actions";
+import { TrackField } from "@/app/teach/content/ContentManager";
 import { card, field, mainButton } from "@/components/ui";
 
 type ModuleOption = { id: string; program: string; number: number; title: string };
@@ -21,11 +22,17 @@ export function AddContentForm({
   modules,
   categories,
   initialModuleId = "",
+  onlyFor = null,
+  tracks = [],
 }: {
   modules: ModuleOption[];
   categories: CategoryOption[];
   /** Preselected when arriving from a module's "Add to this module". */
   initialModuleId?: string;
+  /** Adding extra work for one student: only they will see it. */
+  onlyFor?: { id: string; name: string } | null;
+  /** Elective tracks already in use (300HR). */
+  tracks?: string[];
 }) {
   const router = useRouter();
   const [type, setType] = useState<ContentType>("youtube");
@@ -54,6 +61,11 @@ export function AddContentForm({
 
   return (
     <form key={formKey} onSubmit={onSubmit} className={`${card} flex flex-col gap-4`}>
+      {onlyFor && (
+        <p className="rounded-xl bg-sand-light p-3 text-sm">
+          Extra work for <strong>{onlyFor.name}</strong>. Only they will see it, in the module you pick.
+        </p>
+      )}
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Module</span>
         <select name="moduleId" required className={field} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
@@ -171,6 +183,9 @@ export function AddContentForm({
           </label>
         </>
       )}
+
+      {modules.find((m) => m.id === moduleId)?.program === "300HR" && <TrackField value="" tracks={tracks} id="new-item-track" />}
+      {onlyFor && <input type="hidden" name="onlyFor" value={onlyFor.id} />}
 
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Content note (optional)</span>
