@@ -74,14 +74,14 @@ describe("keyProblem", () => {
     expect(keyProblem("rk_live_abc")).toBeNull();
   });
   it("explains a missing key", () => {
-    expect(keyProblem(undefined)).toMatch(/STRIPE_SECRET_KEY/);
-    expect(keyProblem("  ")).toMatch(/STRIPE_SECRET_KEY/);
+    expect(keyProblem(undefined)).toContain("STRIPE_SECRET_KEY");
+    expect(keyProblem("  ")).toContain("STRIPE_SECRET_KEY");
   });
   it("catches the publishable key pasted in by mistake", () => {
-    expect(keyProblem("pk_test_abc")).toMatch(/publishable key/);
-    expect(keyProblem("pk_live_abc")).toMatch(/sk_live_/);
+    expect(keyProblem("pk_test_abc")).toContain("publishable key");
+    expect(keyProblem("pk_live_abc")).toContain("sk_live_");
   });
   it("catches anything else", () => {
-    expect(keyProblem("whsec_abc")).toMatch(/doesn't look like/);
+    expect(keyProblem("whsec_abc")).toContain("doesn't look like");
   });
 });
