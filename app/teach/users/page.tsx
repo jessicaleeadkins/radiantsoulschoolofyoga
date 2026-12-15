@@ -1,13 +1,12 @@
 import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { UserRow } from "@/app/teach/users/UserRow";
+import { PeopleList } from "@/app/teach/users/PeopleList";
 import { InviteForm, RequestList } from "@/app/teach/users/AccessAdmin";
 import { EnrolmentRequests } from "@/app/teach/users/EnrolmentRequests";
-import { field } from "@/components/ui";
 import { SubNav } from "@/components/SubNav";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const me = await requireAdmin();
+  await requireAdmin();
   const { q = "" } = await searchParams;
   const supabase = await createServerClient();
   const [{ data: people }, { data: cohorts }, { data: requests }, { data: enrolments }] = await Promise.all([
@@ -32,10 +31,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const waiting = (requests ?? []).filter((r) => r.status === "pending");
   const declined = (requests ?? []).filter((r) => r.status === "declined");
 
-  const needle = q.trim().toLowerCase();
-  const shown = (people ?? []).filter(
-    (p) => !needle || (p.email ?? "").toLowerCase().includes(needle) || (p.full_name ?? "").toLowerCase().includes(needle),
-  );
+  const rows = [...(people ?? [])]
+    .sort((a, b) => (a.full_name || a.email || "").localeCompare(b.full_name || b.email || ""))
+    .map((p) => ({ ...p, cohortName: p.cohort_id ? (cohortFor.get(p.cohort_id) ?? null) : null }));
+  const attention = enrolmentRequests.length + waiting.length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,55 +46,47 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         ]}
         current="/teach/users"
       />
-      <h1 className="text-2xl font-medium text-brand">People</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-medium text-brand">People</h1>
+        <InviteForm />
+      </div>
 
-      {enrolmentRequests.length > 0 && (
-        <section aria-labelledby="enrol-heading" className="flex flex-col gap-3">
-          <h2 id="enrol-heading" className="text-lg font-medium">
-            Teacher training requests ({enrolmentRequests.length})
+      {attention > 0 && (
+        <section aria-labelledby="attention-heading" className="flex flex-col gap-4 rounded-2xl bg-sand-light p-4">
+          <h2 id="attention-heading" className="text-lg font-medium">
+            Needs your attention ({attention})
           </h2>
-          <p className="text-ink/70">Approve, and they can pay. Paying makes them a trainee in the cohort they picked.</p>
-          <EnrolmentRequests requests={enrolmentRequests} />
+          {enrolmentRequests.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium">Teacher training requests</h3>
+              <p className="text-sm text-ink/70">Approve, and they can pay. Paying makes them a trainee in the cohort they picked.</p>
+              <EnrolmentRequests requests={enrolmentRequests} />
+            </div>
+          )}
+          {waiting.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium">New sign-ups waiting for approval</h3>
+              <p className="text-sm text-ink/70">They get no email until you approve them.</p>
+              <RequestList requests={waiting} />
+            </div>
+          )}
         </section>
       )}
 
-      <section aria-labelledby="waiting-heading" className="flex flex-col gap-3">
-        <h2 id="waiting-heading" className="text-lg font-medium">
-          Waiting for approval{waiting.length > 0 ? ` (${waiting.length})` : ""}
+      <section aria-labelledby="everyone-heading" className="flex flex-col gap-3">
+        <h2 id="everyone-heading" className="text-lg font-medium">
+          Everyone
         </h2>
-        {waiting.length === 0 ? (
-          <p className="text-ink/70">No one is waiting. New people who try to sign in show up here; they get no email until you approve them.</p>
-        ) : (
-          <RequestList requests={waiting} />
-        )}
+        <PeopleList people={rows} initialQuery={q} />
         {declined.length > 0 && (
           <details>
-            <summary className="cursor-pointer text-sm text-brand">Declined ({declined.length})</summary>
+            <summary className="cursor-pointer text-sm text-brand">Declined sign-ups ({declined.length})</summary>
             <div className="mt-2">
               <RequestList requests={declined} />
             </div>
           </details>
         )}
       </section>
-
-      <InviteForm />
-
-      <h2 className="text-lg font-medium">Everyone with an account</h2>
-      <form className="flex flex-col gap-2" role="search">
-        <label htmlFor="q" className="font-medium text-brand">
-          Find someone by name or email
-        </label>
-        <input id="q" name="q" defaultValue={q} className={field} />
-      </form>
-      <p className="text-ink/70">
-        {shown.length} of {(people ?? []).length} people. Enrolling someone: set Account level to Trainee, pick the program and
-        cohort, then Save.
-      </p>
-      <ul className="flex flex-col gap-4">
-        {shown.map((p) => (
-          <UserRow key={p.id} user={p} cohorts={cohorts ?? []} isMe={p.id === me.id} />
-        ))}
-      </ul>
     </div>
   );
 }

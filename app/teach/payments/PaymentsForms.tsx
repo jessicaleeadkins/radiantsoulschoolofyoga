@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { finishStripeSetup, savePrices } from "./actions";
-import { field, mainButton, secondaryButton } from "@/components/ui";
+import { card, field, mainButton, secondaryButton } from "@/components/ui";
+import { dollars } from "@/lib/stripe-form";
 
 type Message = { ok: boolean; text: string } | null;
 
@@ -45,20 +46,23 @@ export function PricesForm({ initial }: { initial: Record<string, string> }) {
     });
   }
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-5">
-      <fieldset className="grid gap-3 sm:grid-cols-2">
-        <legend className="mb-2 font-medium">Membership (live stream, library, Community)</legend>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <fieldset className={`${card} grid gap-3 sm:grid-cols-2`}>
+        <legend className="sr-only">Membership</legend>
+        <p className="font-medium sm:col-span-2">Membership: live stream, library and Community</p>
         <Money name="membershipMonthly" label="Monthly" value={initial.membershipMonthly} />
         <Money name="membershipYearly" label="Yearly (optional)" value={initial.membershipYearly} hint="Leave empty to offer monthly only." />
       </fieldset>
-      <fieldset className="grid gap-3 sm:grid-cols-2">
-        <legend className="mb-2 font-medium">Single classes</legend>
+      <fieldset className={`${card} grid gap-3 sm:grid-cols-2`}>
+        <legend className="sr-only">Single classes</legend>
+        <p className="font-medium sm:col-span-2">Single classes and workshops</p>
         <Money name="classPrice" label="Class" value={initial.classPrice} hint="People can choose to pay more toward the scholarship." />
         <Money name="workshopPrice" label="Workshop or masterclass" value={initial.workshopPrice} />
       </fieldset>
       {(["200", "300"] as const).map((p) => (
-        <fieldset key={p} className="grid gap-3 sm:grid-cols-3">
-          <legend className="mb-2 font-medium">{p === "200" ? "Radiance (200HR) tuition" : "Embodiment (300HR) tuition"}</legend>
+        <fieldset key={p} className={`${card} grid gap-3 sm:grid-cols-3`}>
+          <legend className="sr-only">{p}HR tuition</legend>
+          <p className="font-medium sm:col-span-3">{p === "200" ? "Radiance (200HR) tuition" : "Embodiment (300HR) tuition"}</p>
           <Money name={`ytt${p}Full`} label="Full price" value={initial[`ytt${p}Full`]} hint="Empty: enrolment stays closed." />
           <Money name={`ytt${p}Deposit`} label="Deposit" value={initial[`ytt${p}Deposit`]} hint="Empty: no deposit option." />
           <label className="flex flex-col gap-1">
@@ -66,6 +70,7 @@ export function PricesForm({ initial }: { initial: Record<string, string> }) {
             <input name={`ytt${p}Months`} inputMode="numeric" defaultValue={initial[`ytt${p}Months`]} placeholder="e.g. 6" className={field} />
             <span className="text-xs text-ink/60">2 to 24. Empty: no payment plan.</span>
           </label>
+          <PlanPreview full={initial[`ytt${p}Full`]} deposit={initial[`ytt${p}Deposit`]} months={initial[`ytt${p}Months`]} />
         </fieldset>
       ))}
       <Note message={message} />
@@ -100,4 +105,16 @@ export function SetupButton() {
       <Note message={message} />
     </div>
   );
+}
+
+/** What students will see for the saved tuition. */
+function PlanPreview({ full, deposit, months }: { full: string; deposit: string; months: string }) {
+  const f = Math.round(Number(full) * 100);
+  if (!f) return <p className="text-sm text-ink/60 sm:col-span-3">Enrolment is closed until you set a full price.</p>;
+  const d = Math.round(Number(deposit) * 100);
+  const m = Number(months);
+  const options = [`Pay in full: ${dollars(f)}`];
+  if (d && d < f) options.push(`Deposit ${dollars(d)}, then ${dollars(f - d)}`);
+  if (m >= 2) options.push(`${m} payments of ${dollars(Math.ceil(f / m))}`);
+  return <p className="rounded-xl bg-cream p-3 text-sm sm:col-span-3">Students can choose: {options.join(" · ")}</p>;
 }

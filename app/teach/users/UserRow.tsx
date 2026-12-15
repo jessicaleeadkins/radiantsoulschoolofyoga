@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { sendPasswordResetFor, setAccountActive, setTemporaryPassword, updateUser } from "@/app/teach/users/actions";
 import { useRouter } from "next/navigation";
-import { card, field, mainButton, secondaryButton } from "@/components/ui";
+import { field, mainButton, secondaryButton } from "@/components/ui";
 
 export type UserRowData = {
   id: string;
@@ -20,7 +19,8 @@ type Cohort = { id: string; name: string; program: string };
 
 const select = `${field} w-full`;
 
-export function UserRow({ user, cohorts, isMe }: { user: UserRowData; cohorts: Cohort[]; isMe: boolean }) {
+/** A person's details: name, role, account level, program and cohort. */
+export function UserRow({ user, cohorts }: { user: UserRowData; cohorts: Cohort[] }) {
   const [form, setForm] = useState({
     fullName: user.full_name ?? "",
     role: user.role,
@@ -55,16 +55,7 @@ export function UserRow({ user, cohorts, isMe }: { user: UserRowData; cohorts: C
   const id = (name: string) => `${user.id}-${name}`;
 
   return (
-    <li className={`${card} flex flex-col gap-4`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-semibold text-brand">
-          {user.full_name || user.email}
-          {isMe && <span className="ml-2 text-sm font-normal text-accent">(you)</span>}
-          {user.disabled_at && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900">Turned off</span>}
-        </p>
-        <p className="text-sm text-ink/70">{user.email}</p>
-      </div>
-
+    <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1" htmlFor={id("name")}>
           <span className="text-sm font-medium">Name</span>
@@ -121,19 +112,13 @@ export function UserRow({ user, cohorts, isMe }: { user: UserRowData; cohorts: C
         <button type="button" disabled={pending} onClick={save} className={mainButton}>
           {pending ? "Saving…" : "Save"}
         </button>
-        {!isMe && (
-          <Link href={`/teach/users/${user.id}`} className={secondaryButton}>
-            View as
-          </Link>
-        )}
       </div>
-      <AccountControls user={user} isMe={isMe} />
-    </li>
+    </div>
   );
 }
 
 /** Password resets and turning the account off or on. */
-function AccountControls({ user, isMe }: { user: UserRowData; isMe: boolean }) {
+export function AccountControls({ user, isMe }: { user: UserRowData; isMe: boolean }) {
   const router = useRouter();
   const [temp, setTemp] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -152,9 +137,8 @@ function AccountControls({ user, isMe }: { user: UserRowData; isMe: boolean }) {
   }
 
   return (
-    <details className="border-t border-sand-light pt-3">
-      <summary className="cursor-pointer text-sm font-medium text-brand">Password and access</summary>
-      <div className="mt-3 flex flex-col gap-4">
+    <div>
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <button
             type="button"
@@ -234,6 +218,6 @@ function AccountControls({ user, isMe }: { user: UserRowData; isMe: boolean }) {
           </p>
         )}
       </div>
-    </details>
+    </div>
   );
 }

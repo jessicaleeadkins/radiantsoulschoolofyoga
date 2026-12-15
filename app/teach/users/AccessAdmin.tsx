@@ -13,7 +13,20 @@ function asked(iso: string) {
   );
 }
 
+/** "Invite someone": a button that opens the invite form. */
 export function InviteForm() {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={mainButton}>
+        Invite someone
+      </button>
+    );
+  }
+  return <InviteFormBody onClose={() => setOpen(false)} />;
+}
+
+function InviteFormBody({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -31,7 +44,7 @@ export function InviteForm() {
     });
   }
   return (
-    <form key={formKey} onSubmit={onSubmit} className={`${card} flex flex-col gap-3`}>
+    <form key={formKey} onSubmit={onSubmit} className={`${card} flex w-full flex-col gap-3`}>
       <h2 className="text-lg font-medium">Invite someone</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
@@ -49,9 +62,14 @@ export function InviteForm() {
           {message.text}
         </p>
       )}
-      <button type="submit" disabled={pending} className={`${mainButton} self-start`}>
-        {pending ? "Inviting…" : "Send invite"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={pending} className={mainButton}>
+          {pending ? "Inviting…" : "Send invite"}
+        </button>
+        <button type="button" onClick={onClose} className={secondaryButton}>
+          Close
+        </button>
+      </div>
     </form>
   );
 }

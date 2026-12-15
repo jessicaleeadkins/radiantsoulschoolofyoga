@@ -34,7 +34,7 @@ export async function updateUser(userId: string, input: unknown): Promise<Result
     return { ok: false, error: "We couldn't save that. Please try again." };
   }
 
-  revalidatePath("/teach/users");
+  revalidatePath("/teach/users", "layout");
   return { ok: true };
 }
 
@@ -42,7 +42,7 @@ const SENT_FAILED =
   "Approved, but the email didn't go out. They can sign in from the sign-in page, or try Approve again in a minute.";
 
 function refreshUsers() {
-  revalidatePath("/teach/users");
+  revalidatePath("/teach/users", "layout");
 }
 
 /** Approve a waiting request and email the person their sign-in link. */
