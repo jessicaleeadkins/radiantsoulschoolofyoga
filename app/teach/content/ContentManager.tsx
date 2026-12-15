@@ -16,6 +16,8 @@ export type Lesson = {
   body: string | null;
   content_note: string | null;
   summary: string | null;
+  track?: string | null;
+  only_for?: string | null;
   sort: number;
   published: boolean;
 };
@@ -31,6 +33,8 @@ export type Assignment = {
   category_id: string | null;
   content_note: string | null;
   due_on: string | null;
+  track?: string | null;
+  only_for?: string | null;
   sort: number;
   published: boolean;
 };
@@ -109,6 +113,10 @@ export function EditLesson({ l }: { l: Lesson }) {
         <Label>Content note (optional)</Label>
         <input name="contentNote" defaultValue={l.content_note ?? ""} className={field} />
       </label>
+      <label className="flex flex-col gap-1">
+        <Label>Elective track (optional)</Label>
+        <input name="track" defaultValue={l.track ?? ""} maxLength={60} placeholder="e.g. Kundalini" className={field} />
+      </label>
       <SaveRow message={message} pending={pending} />
     </form>
   );
@@ -164,6 +172,10 @@ export function EditAssignment({ a, categories }: { a: Assignment; categories: C
       <label className="flex flex-col gap-1">
         <Label>Content note (optional)</Label>
         <input name="contentNote" defaultValue={a.content_note ?? ""} className={field} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <Label>Elective track (optional)</Label>
+        <input name="track" defaultValue={a.track ?? ""} maxLength={60} placeholder="e.g. Kundalini" className={field} />
       </label>
       <SaveRow message={message} pending={pending} />
     </form>

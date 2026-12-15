@@ -21,11 +21,14 @@ export function AddContentForm({
   modules,
   categories,
   initialModuleId = "",
+  onlyFor = null,
 }: {
   modules: ModuleOption[];
   categories: CategoryOption[];
   /** Preselected when arriving from a module's "Add to this module". */
   initialModuleId?: string;
+  /** Adding extra work for one student: only they will see it. */
+  onlyFor?: { id: string; name: string } | null;
 }) {
   const router = useRouter();
   const [type, setType] = useState<ContentType>("youtube");
@@ -54,6 +57,11 @@ export function AddContentForm({
 
   return (
     <form key={formKey} onSubmit={onSubmit} className={`${card} flex flex-col gap-4`}>
+      {onlyFor && (
+        <p className="rounded-xl bg-sand-light p-3 text-sm">
+          Extra work for <strong>{onlyFor.name}</strong>. Only they will see it, in the module you pick.
+        </p>
+      )}
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Module</span>
         <select name="moduleId" required className={field} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
@@ -171,6 +179,13 @@ export function AddContentForm({
           </label>
         </>
       )}
+
+      <label className="flex flex-col gap-1">
+        <span className="font-medium text-brand">Elective track (optional)</span>
+        <input name="track" maxLength={60} placeholder="e.g. Kundalini" className={field} />
+        <span className="text-sm text-ink/70">For modules with pathways. Students who follow another track won&rsquo;t see it.</span>
+      </label>
+      {onlyFor && <input type="hidden" name="onlyFor" value={onlyFor.id} />}
 
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Content note (optional)</span>

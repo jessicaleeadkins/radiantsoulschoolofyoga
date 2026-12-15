@@ -1,4 +1,4 @@
-import { isModuleOpen, latestByAssignment, moduleProgress, movedOrder, modulePath, stepAfter, stepHref, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
+import { forStudent, isModuleOpen, latestByAssignment, moduleProgress, movedOrder, modulePath, stepAfter, stepHref, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
 
 describe("isModuleOpen", () => {
   it("opens on its date in the school's time zone, not before", () => {
@@ -145,5 +145,21 @@ describe("stepAfter", () => {
   it("links each kind of step to its page", () => {
     expect(stepHref({ type: "lesson", id: "l2" })).toBe("/app/training/lesson/l2");
     expect(stepHref({ type: "assignment", id: "a1" })).toBe("/app/training/assignment/a1");
+  });
+});
+
+describe("forStudent", () => {
+  const choices = new Map([["m10", "Kundalini"]]);
+  it("keeps shared items and the student's own extras", () => {
+    expect(forStudent({ module_id: "m1", track: null, only_for: null }, "ana", choices)).toBe(true);
+    expect(forStudent({ module_id: "m1", track: null, only_for: "ana" }, "ana", choices)).toBe(true);
+  });
+  it("drops another student's extra", () => {
+    expect(forStudent({ module_id: "m1", track: null, only_for: "ben" }, "ana", choices)).toBe(false);
+  });
+  it("keeps only the chosen track, or every track when none is chosen", () => {
+    expect(forStudent({ module_id: "m10", track: "Kundalini", only_for: null }, "ana", choices)).toBe(true);
+    expect(forStudent({ module_id: "m10", track: "Healing-Centered", only_for: null }, "ana", choices)).toBe(false);
+    expect(forStudent({ module_id: "m11", track: "Healing-Centered", only_for: null }, "ana", choices)).toBe(true);
   });
 });

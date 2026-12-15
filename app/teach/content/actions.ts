@@ -10,6 +10,15 @@ import { movedOrder } from "@/lib/training";
 export type Result = { ok: true } | { ok: false; error: string };
 
 const base = {
+  // An elective pathway inside the module (e.g. "Kundalini"); students who chose another track don't see it.
+  track: z
+    .string()
+    .trim()
+    .max(60, "Please keep the track name under 60 characters.")
+    .optional()
+    .transform((v) => v || null),
+  // Only this student sees the item (an extra or make-up). Set when adding; it doesn't change on edit.
+  onlyFor: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()).transform((v) => v ?? null),
   summary: z
     .string()
     .trim()
@@ -121,6 +130,8 @@ export async function addContent(input: unknown): Promise<Result> {
       credit_minutes: v.creditMinutes ?? 0,
       category_id: v.categoryId ?? null,
       content_note: v.contentNote,
+      track: v.track,
+      only_for: v.onlyFor,
       sort: await nextSort(supabase, v.moduleId),
     });
     if (error) return failed(error);
@@ -140,6 +151,8 @@ export async function addContent(input: unknown): Promise<Result> {
     body: v.type === "reading" ? v.body : null,
     content_note: v.contentNote,
     summary: v.summary,
+    track: v.track,
+    only_for: v.onlyFor,
     sort: await nextSort(supabase, v.moduleId),
     created_by: me!.id,
   });
@@ -175,6 +188,7 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
         credit_minutes: v.creditMinutes ?? 0,
         category_id: v.categoryId ?? null,
         content_note: v.contentNote,
+        track: v.track,
       })
       .eq("id", itemId);
     if (error) return failed(error);
@@ -191,6 +205,7 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
         body: v.type === "reading" ? v.body : null,
         content_note: v.contentNote,
         summary: v.summary,
+        track: v.track,
       })
       .eq("id", itemId);
     if (error) return failed(error);

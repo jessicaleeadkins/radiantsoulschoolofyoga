@@ -74,6 +74,9 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
           <Link href={`/teach/cohorts?program=${program}`} className={secondaryButton}>
             Manage cohorts
           </Link>
+          <Link href="/teach/students" className={secondaryButton}>
+            Students
+          </Link>
         </div>
       </section>
 

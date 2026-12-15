@@ -356,3 +356,19 @@ describe("deleteContent", () => {
     expect(f.calls.delete.length).toBe(0);
   });
 });
+
+describe("tracks and extras", () => {
+  it("adds an assignment to an elective track, just for one student", async () => {
+    const f = setup("teacher");
+    const ANA = "44444444-4444-4444-8444-444444444444";
+    expect(
+      await addContent({ type: "assignment", moduleId: MOD, title: "Make-up essay", instructions: "Write.", track: " Kundalini ", onlyFor: ANA }),
+    ).toEqual({ ok: true });
+    expect(f.calls.insert[0].row).toMatchObject({ track: "Kundalini", only_for: ANA });
+  });
+  it("leaves both empty by default", async () => {
+    const f = setup("teacher");
+    await addContent({ type: "assignment", moduleId: MOD, title: "Essay", instructions: "Write." });
+    expect(f.calls.insert[0].row).toMatchObject({ track: null, only_for: null });
+  });
+});
