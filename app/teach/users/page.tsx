@@ -9,7 +9,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const { q = "" } = await searchParams;
   const supabase = await createServerClient();
   const [{ data: people }, { data: cohorts }, { data: requests }] = await Promise.all([
-    supabase.from("profiles").select("id, email, full_name, role, level, program, cohort_id, created_at").order("created_at"),
+    supabase.from("profiles").select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at").order("created_at"),
     supabase.from("cohorts").select("id, name, program").order("program"),
     supabase.from("access_requests").select("email, full_name, created_at, status").in("status", ["pending", "declined"]).order("created_at"),
   ]);
@@ -23,7 +23,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-medium text-brand">Users</h1>
+      <h1 className="text-2xl font-medium text-brand">People</h1>
 
       <section aria-labelledby="waiting-heading" className="flex flex-col gap-3">
         <h2 id="waiting-heading" className="text-lg font-medium">

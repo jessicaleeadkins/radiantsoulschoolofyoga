@@ -4,6 +4,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
 import { sendMagicLink, sendPasswordResetEmail } from "@/lib/magicLink";
 
+const ACCOUNT_OFF = "This account is turned off. If you think that's a mistake, please contact the school.";
+
 export type SignInResult = { ok: true; pending: boolean } | { ok: false; error: string };
 
 /**
@@ -21,6 +23,7 @@ export async function sendSignInLink(formData: FormData): Promise<SignInResult> 
     return { ok: false, error: "We couldn't send the link. Please try again in a minute." };
   }
   if (gate === "invalid") return { ok: false, error: INVALID_EMAIL };
+  if (gate === "off") return { ok: false, error: ACCOUNT_OFF };
   if (gate !== "ok") return { ok: true, pending: true };
 
   const sent = await sendMagicLink(email);
@@ -47,6 +50,7 @@ export async function signInWithPassword(formData: FormData): Promise<{ ok: true
   const supabase = await createServerClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
+    if (error.code === "user_banned") return { ok: false, error: ACCOUNT_OFF };
     if (error.code !== "invalid_credentials") console.error("signInWithPassword failed", error.code, error.message);
     return { ok: false, error: "That email and password don't match. Try again, or email yourself a sign-in link." };
   }

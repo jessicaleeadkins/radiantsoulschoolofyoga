@@ -5,7 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { parseUserUpdate } from "@/lib/admin";
 import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
-import { sendMagicLink } from "@/lib/magicLink";
+import { sendMagicLink, sendPasswordResetEmail } from "@/lib/magicLink";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -109,4 +109,45 @@ export async function inviteUser(input: unknown): Promise<Result> {
   refreshUsers();
   const sent = await sendMagicLink(email, fullName ?? existing?.full_name ?? null);
   return sent.ok ? { ok: true } : { ok: false, error: SENT_FAILED };
+}
+
+/** Turn an account off (no access at all; their work is kept) or back on. */
+export async function setAccountActive(userId: string, active: boolean): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  if (userId === me.id && !active) return { ok: false, error: "You can't turn off your own account." };
+  const { error } = await supabase.rpc("set_account_active", { p_user: userId, p_active: Boolean(active) });
+  if (error) {
+    console.error("setAccountActive failed", error.code, error.message);
+    return { ok: false, error: "We couldn't change that. Please try again." };
+  }
+  refreshUsers();
+  return { ok: true };
+}
+
+/** Email someone a link to choose a new password. */
+export async function sendPasswordResetFor(userId: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const { data: person } = await supabase.from("profiles").select("email").eq("id", userId).maybeSingle();
+  if (!person?.email) return { ok: false, error: "We couldn't find their email." };
+  return sendPasswordResetEmail(person.email);
+}
+
+/** Set a temporary password to share with them privately; they can change it in Settings. */
+export async function setTemporaryPassword(userId: string, password: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const p = String(password ?? "");
+  if (p.length < 8) return { ok: false, error: "Please use at least 8 characters." };
+  if (p.length > 72) return { ok: false, error: "Please keep it under 72 characters." };
+  const { error } = await supabase.rpc("admin_set_password", { p_user: userId, p_password: p });
+  if (error) {
+    console.error("setTemporaryPassword failed", error.code, error.message);
+    return { ok: false, error: "We couldn't set that password. Please try again." };
+  }
+  return { ok: true };
 }

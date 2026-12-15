@@ -22,10 +22,11 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   return data ?? null;
 });
 
-/** Redirects to /login when signed out. */
+/** Redirects to /login when signed out, and to /account-off when an admin turned the account off. */
 export async function requireProfile(): Promise<Profile> {
   const profile = await getProfile();
   if (!profile) redirect("/login");
+  if (profile.disabled_at) redirect("/account-off");
   return profile;
 }
 
