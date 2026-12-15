@@ -57,4 +57,12 @@ describe("QuickLog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Log 60 min" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That date hasn't happened yet.");
   });
+
+  it("in preview, shows how logging works without saving anything", async () => {
+    render(<QuickLog today="2026-12-14" preview />);
+    await userEvent.click(screen.getByRole("radio", { name: "30 min" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log 30 min" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Preview: a student's 30 min of class would be saved");
+    expect(logPractice).not.toHaveBeenCalled();
+  });
 });

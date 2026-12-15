@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   description: "Training, hours and community for Radiant Soul students.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#4f6c75" };
+// viewportFit "cover" lets the bottom tab bar sit above the iPhone home indicator using the safe-area insets.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#4f6c75", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

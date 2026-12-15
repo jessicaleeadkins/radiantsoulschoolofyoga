@@ -12,8 +12,8 @@ const COMMUNITY: Tab = { label: "Community", href: "/app/community", icon: "user
 
 export function tabsFor(level: string, role = "student"): Tab[] {
   if (level === "trainee" || level === "alumni") return [HOME, TRAINING, HOURS, CLASSES, COMMUNITY];
-  // Teachers browse both trainings' coursework from the Training tab.
-  if (role === "teacher" || role === "admin") return [HOME, TRAINING, CLASSES, LIBRARY, COMMUNITY];
+  // Teachers browse both trainings' coursework, and preview the hours log, from their own tabs.
+  if (role === "teacher" || role === "admin") return [HOME, TRAINING, HOURS, CLASSES, COMMUNITY];
   return [HOME, CLASSES, LIBRARY, COMMUNITY];
 }
 
