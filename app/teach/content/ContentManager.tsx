@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
-import { deleteContent, moveModuleItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
+import { deleteContent, moveModuleItem, moveModuleItemTo, quickEditItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
 import { card, field, secondaryButton } from "@/components/ui";
 
 export type Module = { id: string; program: string; number: number; title: string };
@@ -176,15 +176,31 @@ export function EditAssignment({ a, categories, tracks }: { a: Assignment; categ
   );
 }
 
-export function ItemRow({ table, id, kindLabel, title, published, children, move }: {
+const TYPE_OPTIONS: Record<"lessons" | "assignments", [string, string][]> = {
+  lessons: [
+    ["canva", "On-demand lecture"],
+    ["youtube", "Virtual class"],
+    ["reading", "Text lesson"],
+    ["link", "Link"],
+  ],
+  assignments: [
+    ["essay", "Reflective essay"],
+    ["reading", "Reading"],
+  ],
+};
+
+export function ItemRow({ table, id, kindLabel, title, published, children, move, kind }: {
   table: "lessons" | "assignments";
   id: string;
+  /** With `kind`, only the extra tags (quiz, track, only for); otherwise the type and tags. */
   kindLabel: string;
   title: string;
   published: boolean;
   children: React.ReactNode;
-  /** Up and down arrows for the module's path. */
-  move?: { moduleId: string; position: number; first: boolean; last: boolean };
+  /** Arrows and a typed step number for the module's path. */
+  move?: { moduleId: string; position: number; first: boolean; last: boolean; total?: number };
+  /** The item's type, editable in place. */
+  kind?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -209,6 +225,37 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
       if (!r.ok) setMoveError(r.error);
       router.refresh();
     });
+  }
+  // Inline edits: a typed step number, the title and the type, each saved when you leave the field.
+  const [step, setStep] = useState(String(move?.position ?? ""));
+  const [name, setName] = useState(title);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => setStep(String(move?.position ?? "")), [move?.position]);
+  useEffect(() => setName(title), [title]);
+  function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string, onFail?: () => void) {
+    setMoveError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await action();
+      if (r.ok) setSaved(done);
+      else {
+        setMoveError(r.error);
+        onFail?.();
+      }
+      router.refresh();
+    });
+  }
+  function commitStep() {
+    if (!move) return;
+    const n = Number(step);
+    if (!step || !Number.isFinite(n) || n === move.position) return setStep(String(move.position));
+    run(() => moveModuleItemTo(move.moduleId, id, n), "Moved.", () => setStep(String(move.position)));
+  }
+  function commitName() {
+    const t = name.trim();
+    if (t === title) return;
+    if (!t) return setName(title);
+    run(() => quickEditItem(table, id, { title: t }), "Renamed.", () => setName(title));
   }
   return (
     <li className="flex flex-col gap-1 py-3">
@@ -235,14 +282,78 @@ export function ItemRow({ table, id, kindLabel, title, published, children, move
             </button>
           </span>
         )}
-        <span className="flex-1">
-          <span className="block text-xs text-ink/60">
-            {move && `Step ${move.position} · `}
-            {kindLabel}
-            {!published && " · Hidden from students"}
+        {move && kind ? (
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1 text-xs text-ink/60">
+                Step
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={move.total}
+                  value={step}
+                  disabled={pending}
+                  onChange={(e) => setStep(e.target.value)}
+                  onBlur={commitStep}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      (e.target as HTMLInputElement).blur();
+                    }
+                  }}
+                  aria-label={`Step number for "${title}"`}
+                  className="h-9 w-14 rounded-lg border border-sand bg-white px-2 text-center text-sm text-ink"
+                />
+              </label>
+              <select
+                value={kind}
+                disabled={pending}
+                onChange={(e) => run(() => quickEditItem(table, id, { kind: e.target.value }), "Type changed.")}
+                aria-label={`Type of "${title}"`}
+                className="h-9 rounded-lg border border-sand bg-white px-2 text-sm"
+              >
+                {TYPE_OPTIONS[table].map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {kindLabel && <span className="text-xs text-ink/60">{kindLabel}</span>}
+              {!published && <span className="text-xs text-ink/60">Hidden from students</span>}
+              {saved && !pending && (
+                <span role="status" className="text-xs text-teal">
+                  {saved}
+                </span>
+              )}
+            </span>
+            <input
+              value={name}
+              disabled={pending}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={commitName}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                }
+                if (e.key === "Escape") setName(title);
+              }}
+              aria-label={`Title of step ${move.position}`}
+              maxLength={200}
+              className={`w-full rounded-lg border border-transparent bg-transparent px-2 py-1 font-medium hover:border-sand focus:border-brand focus:bg-white ${published ? "text-brand" : "text-ink/50"}`}
+            />
           </span>
-          <span className={`font-medium ${published ? "text-brand" : "text-ink/50"}`}>{title}</span>
-        </span>
+        ) : (
+          <span className="flex-1">
+            <span className="block text-xs text-ink/60">
+              {move && `Step ${move.position} · `}
+              {kindLabel}
+              {!published && " · Hidden from students"}
+            </span>
+            <span className={`font-medium ${published ? "text-brand" : "text-ink/50"}`}>{title}</span>
+          </span>
+        )}
         <span className="flex flex-wrap gap-2">
           <button
             type="button"

@@ -130,3 +130,18 @@ export function forStudent(
   const chosen = choices.get(item.module_id);
   return !item.track || !chosen || chosen === item.track;
 }
+
+/**
+ * The module's items after moving one to a typed step number (clamped to the first and last), renumbered 1, 2, 3…
+ * Null when it doesn't move or isn't in the list.
+ */
+export function movedToPosition<T extends { id: string; sort: number }>(items: T[], id: string, position: number): T[] | null {
+  const ordered = [...items].sort((a, b) => a.sort - b.sort);
+  const from = ordered.findIndex((x) => x.id === id);
+  if (from < 0 || !Number.isFinite(position)) return null;
+  const to = Math.min(Math.max(Math.round(position), 1), ordered.length) - 1;
+  if (to === from) return null;
+  const [item] = ordered.splice(from, 1);
+  ordered.splice(to, 0, item);
+  return ordered.map((x, n) => ({ ...x, sort: n + 1 }));
+}

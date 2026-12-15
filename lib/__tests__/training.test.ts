@@ -1,4 +1,4 @@
-import { forStudent, isModuleOpen, latestByAssignment, moduleProgress, movedOrder, modulePath, stepAfter, stepHref, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
+import { movedToPosition, forStudent, isModuleOpen, latestByAssignment, moduleProgress, movedOrder, modulePath, stepAfter, stepHref, nextLesson, opensLabel, summarizeAssignments } from "@/lib/training";
 
 describe("isModuleOpen", () => {
   it("opens on its date in the school's time zone, not before", () => {
@@ -161,5 +161,21 @@ describe("forStudent", () => {
     expect(forStudent({ module_id: "m10", track: "Kundalini", only_for: null }, "ana", choices)).toBe(true);
     expect(forStudent({ module_id: "m10", track: "Healing-Centered", only_for: null }, "ana", choices)).toBe(false);
     expect(forStudent({ module_id: "m11", track: "Healing-Centered", only_for: null }, "ana", choices)).toBe(true);
+  });
+});
+
+describe("movedToPosition", () => {
+  const items = [{ id: "a", sort: 1 }, { id: "b", sort: 2 }, { id: "c", sort: 3 }, { id: "d", sort: 4 }];
+  it("moves a step to the number typed, renumbering the rest", () => {
+    expect(movedToPosition(items, "d", 2)?.map((i) => i.id)).toEqual(["a", "d", "b", "c"]);
+    expect(movedToPosition(items, "a", 3)?.map((i) => `${i.id}${i.sort}`)).toEqual(["b1", "c2", "a3", "d4"]);
+  });
+  it("keeps numbers in range: below 1 is first, past the end is last", () => {
+    expect(movedToPosition(items, "c", 0)?.map((i) => i.id)).toEqual(["c", "a", "b", "d"]);
+    expect(movedToPosition(items, "a", 99)?.map((i) => i.id)).toEqual(["b", "c", "d", "a"]);
+  });
+  it("returns null when nothing moves", () => {
+    expect(movedToPosition(items, "b", 2)).toBeNull();
+    expect(movedToPosition(items, "zz", 1)).toBeNull();
   });
 });

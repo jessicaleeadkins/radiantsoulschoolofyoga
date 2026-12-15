@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { modulePath } from "@/lib/training";
-import { EditAssignment, EditLesson, ItemRow, KIND_LABEL } from "@/app/teach/content/ContentManager";
+import { EditAssignment, EditLesson, ItemRow } from "@/app/teach/content/ContentManager";
 import { ModuleDetailsForm } from "./ModuleDetailsForm";
 import { QuizBuilder, type QuizDraft } from "./QuizBuilder";
 import { card, secondaryButton } from "@/components/ui";
@@ -83,19 +83,19 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Steps, in the order students follow them</h2>
-        <p className="text-ink/70">Use the arrows to move a step. A lecture with a quiz keeps the steps after it locked until the quiz is passed.</p>
+        <p className="text-ink/70">Move a step with the arrows, or type its new step number. Click a title to rename it, or pick a new type. Changes save as you go. A lecture with a quiz keeps the steps after it locked until the quiz is passed.</p>
         {path.length === 0 ? (
           <p className={card}>Nothing here yet. Use &ldquo;Add to this module&rdquo; to add the first lesson.</p>
         ) : (
           <ul className={`${card} divide-y divide-sand-light py-1`}>
             {path.map((step, i) => {
-              const move = { moduleId: mod.id, position: i + 1, first: i === 0, last: i === path.length - 1 };
+              const move = { moduleId: mod.id, position: i + 1, first: i === 0, last: i === path.length - 1, total: path.length };
               if (step.type === "lesson") {
                 const l = step.item;
                 const quiz = quizFor(l.id);
-                const label = `${KIND_LABEL[l.kind] ?? "Lesson"}${quiz.length > 0 ? ` · Quiz (${quiz.length})` : ""}${tags(l)}`;
+                const label = `${quiz.length > 0 ? `Quiz (${quiz.length})` : ""}${tags(l)}`.replace(/^ · /, "");
                 return (
-                  <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={label} title={l.title} published={l.published} move={move}>
+                  <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={label} title={l.title} published={l.published} move={move} kind={l.kind}>
                     <EditLesson l={l} tracks={tracks} />
                     {l.kind === "canva" && <QuizBuilder lessonId={l.id} initial={quiz} />}
                   </ItemRow>
@@ -107,7 +107,8 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
                   key={a.id}
                   table="assignments"
                   id={a.id}
-                  kindLabel={`${a.kind === "reading" ? KIND_LABEL.assignment_reading : KIND_LABEL.essay}${tags(a)}`}
+                  kindLabel={tags(a).replace(/^ · /, "")}
+                  kind={a.kind}
                   title={a.title}
                   published={a.published}
                   move={move}

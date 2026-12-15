@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { isCanvaShortlink, toEmbedUrl } from "@/lib/embeds";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
-import { movedOrder } from "@/lib/training";
+import { movedOrder, movedToPosition } from "@/lib/training";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -439,6 +439,95 @@ export async function moveModuleItem(moduleId: string, itemId: string, direction
     if (error) return failed(error);
   }
   revalidatePath(`/teach/modules/${moduleId}`);
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+/** Move a step straight to the number typed for it; the rest renumber around it. */
+export async function moveModuleItemTo(moduleId: string, itemId: string, position: number): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+  if (!Number.isFinite(Number(position))) return { ok: false, error: "Please type a step number." };
+
+  const [lessons, assignments] = await Promise.all([
+    supabase.from("lessons").select("id, sort").eq("module_id", moduleId),
+    supabase.from("assignments").select("id, sort").eq("module_id", moduleId),
+  ]);
+  const loadError = lessons.error ?? assignments.error;
+  if (loadError) return failed(loadError);
+  const items = [
+    ...(lessons.data ?? []).map((r) => ({ id: r.id, sort: r.sort, table: "lessons" as const })),
+    ...(assignments.data ?? []).map((r) => ({ id: r.id, sort: r.sort, table: "assignments" as const })),
+  ];
+  const before = new Map(items.map((i) => [i.id, i.sort]));
+  if (!before.has(itemId)) return { ok: false, error: "We couldn't find that item in this module." };
+  const moved = movedToPosition(items, itemId, Number(position));
+  if (!moved) return { ok: true };
+
+  for (const item of moved) {
+    if (before.get(item.id) === item.sort) continue;
+    const { error } =
+      item.table === "lessons"
+        ? await supabase.from("lessons").update({ sort: item.sort }).eq("id", item.id)
+        : await supabase.from("assignments").update({ sort: item.sort }).eq("id", item.id);
+    if (error) return failed(error);
+  }
+  revalidatePath(`/teach/modules/${moduleId}`);
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+const LESSON_KINDS = ["canva", "youtube", "reading", "link"] as const;
+const ASSIGNMENT_KINDS = ["essay", "reading"] as const;
+
+/** Rename a step or change its type from the module's list, without opening Edit. */
+export async function quickEditItem(table: "lessons" | "assignments", itemId: string, change: { title?: string; kind?: string }): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
+
+  const update: { title?: string; kind?: string } = {};
+  if (change.title !== undefined) {
+    const title = String(change.title).trim();
+    if (!title) return { ok: false, error: "Please give it a title." };
+    if (title.length > 200) return { ok: false, error: "Please keep the title under 200 characters." };
+    update.title = title;
+  }
+
+  if (change.kind !== undefined) {
+    if (table === "assignments") {
+      const kind = ASSIGNMENT_KINDS.find((k) => k === change.kind);
+      if (!kind) return { ok: false, error: "Please pick a type." };
+      update.kind = kind;
+    } else {
+      const kind = LESSON_KINDS.find((k) => k === change.kind);
+      if (!kind) return { ok: false, error: "Please pick a type." };
+      const { data: lesson } = await supabase.from("lessons").select("url, body").eq("id", itemId).maybeSingle();
+      if (!lesson) return { ok: false, error: "We couldn't find that step." };
+      if (kind === "reading" && !lesson.body) {
+        return { ok: false, error: "A text lesson needs its text. Open Edit to add it and change the type together." };
+      }
+      if (kind === "youtube" && !toEmbedUrl("youtube", lesson.url ?? "")) {
+        return { ok: false, error: "That type needs a YouTube link. Open Edit to change the link and the type together." };
+      }
+      if (kind === "canva" && !toEmbedUrl("canva", lesson.url ?? "")) {
+        return { ok: false, error: "That type needs a Canva link. Open Edit to change the link and the type together." };
+      }
+      if (kind === "link" && !lesson.url) {
+        return { ok: false, error: "That type needs a link. Open Edit to add it and change the type together." };
+      }
+      update.kind = kind;
+    }
+  }
+  if (Object.keys(update).length === 0) return { ok: true };
+
+  const { error } =
+    table === "lessons"
+      ? await supabase.from("lessons").update(update as { title?: string; kind?: (typeof LESSON_KINDS)[number] }).eq("id", itemId)
+      : await supabase.from("assignments").update(update as { title?: string; kind?: (typeof ASSIGNMENT_KINDS)[number] }).eq("id", itemId);
+  if (error) return failed(error);
+  revalidatePath("/teach/content");
   revalidatePath("/app/training", "layout");
   return { ok: true };
 }
