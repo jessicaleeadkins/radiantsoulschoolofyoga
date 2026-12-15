@@ -1,12 +1,17 @@
 // Stripe's REST API, called from the server only. The secret key never reaches the browser.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { formEncode } from "@/lib/stripe-form";
+import { formEncode, keyProblem } from "@/lib/stripe-form";
 
 export class StripeError extends Error {}
 
 export function stripeReady(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY);
+  return keyProblem(process.env.STRIPE_SECRET_KEY) === null;
+}
+
+/** Why Stripe isn't ready, for the Payments page; null when it is. */
+export function stripeKeyProblem(): string | null {
+  return keyProblem(process.env.STRIPE_SECRET_KEY);
 }
 
 export function stripeTestMode(): boolean {
@@ -18,7 +23,7 @@ type Params = Record<string, any>;
 
 export async function stripe<T = Record<string, unknown>>(path: string, params: Params = {}, method: "GET" | "POST" | "DELETE" = "POST"): Promise<T> {
   const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw new StripeError("Stripe isn't connected yet.");
+  if (!key || keyProblem(key)) throw new StripeError(keyProblem(key) ?? "Stripe isn't connected yet.");
   const query = formEncode(params);
   const url = `https://api.stripe.com/v1/${path}${method === "GET" && query ? `?${query}` : ""}`;
   const res = await fetch(url, {

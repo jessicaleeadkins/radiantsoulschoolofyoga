@@ -73,3 +73,15 @@ export function tuition(s: TuitionSettings, program: string) {
     monthly: months ? Math.ceil(full / months) : null,
   };
 }
+
+/** What's wrong with the Stripe key in Vercel, in plain words; null when it's a secret (or restricted) key. */
+export function keyProblem(key: string | undefined): string | null {
+  const k = (key ?? "").trim();
+  if (!k) return "Add STRIPE_SECRET_KEY and STRIPE_SYNC_SECRET in Vercel.";
+  if (/^(sk|rk)_(test|live)_/.test(k)) return null;
+  if (k.startsWith("pk_")) {
+    const mode = k.startsWith("pk_live_") ? "live" : "test";
+    return `STRIPE_SECRET_KEY in Vercel holds your publishable key (pk_${mode}_…). Replace it with the secret key, which starts with sk_${mode}_, then redeploy.`;
+  }
+  return "STRIPE_SECRET_KEY in Vercel doesn't look like a Stripe secret key. It should start with sk_test_ or sk_live_.";
+}
