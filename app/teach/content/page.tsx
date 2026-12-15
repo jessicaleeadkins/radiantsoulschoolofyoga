@@ -1,59 +1,88 @@
+import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { AddContentForm } from "@/app/teach/content/AddContentForm";
-import { ModuleDates } from "@/app/teach/content/ModuleDates";
-import { ModuleList } from "@/app/teach/content/ContentManager";
-import Link from "next/link";
-import { card, secondaryButton } from "@/components/ui";
+import { pickCohort } from "@/lib/cohorts";
+import { todayInSchoolTz } from "@/lib/practice";
+import { CohortPicker, CurriculumList, AddModuleForm } from "./CurriculumList";
+import { card, mainButton, muted, pageTitle, secondaryButton } from "@/components/ui";
 
-export default async function ContentPage({ searchParams }: { searchParams: Promise<{ module?: string }> }) {
-  const { module: initialModuleId } = await searchParams;
+const PROGRAMS = [
+  { code: "200HR", label: "Radiance (200HR)" },
+  { code: "300HR", label: "Embodiment (300HR)" },
+] as const;
+
+/** Curriculum: one program's modules, with each one's open date for the chosen cohort. */
+export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ program?: string; cohort?: string }> }) {
+  const asked = await searchParams;
   await requireStaff();
+  const program = asked.program === "300HR" ? "300HR" : "200HR";
   const supabase = await createServerClient();
-  const [{ data: modules }, { data: lessons }, { data: assignments }, { data: categories }] = await Promise.all([
-    supabase.from("modules").select("id, program, number, title, opens_on").order("program").order("number"),
-    supabase.from("lessons").select("id, module_id, title").order("sort"),
-    supabase.from("assignments").select("id, module_id, title").order("sort"),
-    supabase.from("ya_categories").select("id, program, name, sort").order("sort"),
+
+  const [{ data: modules }, { data: cohorts }, { data: lessons }, { data: assignments }] = await Promise.all([
+    supabase.from("modules").select("id, number, title").eq("program", program).order("number"),
+    supabase.from("cohorts").select("id, program, name, starts_on").order("starts_on", { ascending: false }),
+    supabase.from("lessons").select("id, module_id"),
+    supabase.from("assignments").select("id, module_id"),
   ]);
+  const cohort = pickCohort(cohorts ?? [], program, asked.cohort);
+  const { data: dates } = cohort
+    ? await supabase.from("cohort_module_dates").select("module_id, opens_on").eq("cohort_id", cohort.id)
+    : { data: [] };
+  const dateFor = new Map((dates ?? []).map((d) => [d.module_id, d.opens_on]));
   const counts = new Map<string, number>();
   for (const item of [...(lessons ?? []), ...(assignments ?? [])]) counts.set(item.module_id, (counts.get(item.module_id) ?? 0) + 1);
-  const mods = (modules ?? []).map((m) => ({
-    ...m,
-    lessonTitles: [
-      ...(lessons ?? []).filter((l) => l.module_id === m.id).map((l) => l.title),
-      ...(assignments ?? []).filter((a) => a.module_id === m.id).map((a) => `Assignment: ${a.title}`),
-    ],
-  }));
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-medium text-brand">Add training content</h1>
-        <p className="text-ink/70">For lectures, virtual classes and assignments inside a YTT module. Not part of a module?</p>
-        <nav aria-label="Other things to add" className="flex flex-wrap gap-2">
-          <Link href="/teach/library" className={secondaryButton}>
-            Video to the Class Library
-          </Link>
-          <Link href="/teach/classes" className={secondaryButton}>
-            Live class link
-          </Link>
-          <Link href="/teach/announcements" className={secondaryButton}>
-            Announcement
-          </Link>
-        </nav>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className={pageTitle}>Curriculum</h1>
+        <Link href={`/teach/content/add`} className={mainButton}>
+          Add content
+        </Link>
       </div>
-      <AddContentForm modules={modules ?? []} categories={categories ?? []} initialModuleId={initialModuleId} />
-      <section className={`${card} flex flex-col gap-2`}>
-        <h2 className="text-lg font-medium">When modules open</h2>
-        <p className="text-ink/70">Students see a module&rsquo;s lessons from this date on. Leave it empty to keep a module closed.</p>
-        <ModuleDates modules={mods} />
+
+      <nav aria-label="Program">
+        <ul className="inline-flex gap-1 rounded-full bg-sand-light p-1 text-sm">
+          {PROGRAMS.map((p) => (
+            <li key={p.code}>
+              <Link
+                href={`/teach/content?program=${p.code}`}
+                aria-current={p.code === program ? "page" : undefined}
+                className={`block min-h-10 rounded-full px-4 py-2 ${p.code === program ? "bg-white font-medium text-brand shadow-sm" : "text-ink/70 hover:text-brand"}`}
+              >
+                {p.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <section className={`${card} flex flex-col gap-3`} aria-label="Cohort">
+        {cohort ? (
+          <CohortPicker
+            program={program}
+            current={cohort.id}
+            cohorts={(cohorts ?? []).filter((c) => c.program === program).map((c) => ({ id: c.id, name: c.name }))}
+          />
+        ) : (
+          <p className={muted}>No cohorts for this program yet. Create one to set when its modules open.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/teach/cohorts?program=${program}#new`} className={secondaryButton}>
+            New cohort
+          </Link>
+          <Link href={`/teach/cohorts?program=${program}`} className={secondaryButton}>
+            Manage cohorts
+          </Link>
+        </div>
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">Edit a module</h2>
-        <p className="text-ink/70">Change its description, reorder its steps, edit or hide any item, and build quizzes.</p>
-        <ModuleList modules={modules ?? []} counts={counts} />
-      </section>
+
+      <CurriculumList
+        cohort={cohort ? { id: cohort.id, name: cohort.name } : null}
+        today={todayInSchoolTz(new Date())}
+        modules={(modules ?? []).map((m) => ({ ...m, count: counts.get(m.id) ?? 0, opensOn: dateFor.get(m.id) ?? null }))}
+      />
+      <AddModuleForm program={program} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { addContent, addLibraryClass, deleteContent, moveModuleItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, setModuleOpensOn, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
+import { addContent, addLibraryClass, deleteContent, moveModuleItem, saveQuiz, updateModule, setContentPublished, setLibraryPublished, updateContent, updateLibraryClass } from "@/app/teach/content/actions";
 
 const MOD = "44444444-4444-4444-8444-444444444444";
 
@@ -112,20 +112,6 @@ describe("addContent", () => {
       error: "Only teachers can do that.",
     });
     expect(f.calls.insert).toHaveLength(0);
-  });
-});
-
-describe("setModuleOpensOn", () => {
-  it("sets and clears a module's open date", async () => {
-    const f = setup("teacher");
-    expect(await setModuleOpensOn(MOD, "2027-01-10")).toEqual({ ok: true });
-    expect(await setModuleOpensOn(MOD, "")).toEqual({ ok: true });
-    expect(f.calls.update.map((u) => u.values)).toEqual([{ opens_on: "2027-01-10" }, { opens_on: null }]);
-  });
-
-  it("a student cannot change dates", async () => {
-    setup("student");
-    expect(await setModuleOpensOn(MOD, "2027-01-10")).toEqual({ ok: false, error: "Only teachers can do that." });
   });
 });
 
@@ -318,15 +304,15 @@ describe("one path per module", () => {
     expect(f.calls.update.length).toBe(0);
   });
 
-  it("saves a module's title, description and open date", async () => {
+  it("saves a module's title and description", async () => {
     const f = pathSetup();
-    expect(await updateModule(MOD, { title: " Foundations ", description: "Where it begins.", opensOn: "2027-01-10" })).toEqual({ ok: true });
-    expect(f.calls.update[0]).toMatchObject({ table: "modules", values: { title: "Foundations", description: "Where it begins.", opens_on: "2027-01-10" } });
+    expect(await updateModule(MOD, { title: " Foundations ", description: "Where it begins." })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ table: "modules", values: { title: "Foundations", description: "Where it begins." } });
   });
 
   it('asks for a title: "Please give the module a title."', async () => {
     pathSetup();
-    expect(await updateModule(MOD, { title: " ", description: "", opensOn: "" })).toEqual({ ok: false, error: "Please give the module a title." });
+    expect(await updateModule(MOD, { title: " ", description: "" })).toEqual({ ok: false, error: "Please give the module a title." });
   });
 });
 

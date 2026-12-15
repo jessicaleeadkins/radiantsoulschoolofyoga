@@ -603,6 +603,13 @@ export type Database = {
           },
         ]
       }
+      cohort_module_dates: {
+        Row: { cohort_id: string; module_id: string; opens_on: string }
+        ComputedFields: never
+        Insert: { cohort_id: string; module_id: string; opens_on: string }
+        Update: { cohort_id?: string; module_id?: string; opens_on?: string }
+        Relationships: []
+      }
       cohorts: {
         Row: {
           ends_on: string | null
@@ -809,6 +816,8 @@ export type Database = {
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
       submit_quiz: { Args: { p_lesson: string; p_answers: number[] }; Returns: Json }
       mark_seen: { Args: { p_area: string }; Returns: undefined }
+      module_dates_for: { Args: { p_user: string }; Returns: { module_id: string; opens_on: string | null }[] }
+      module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }

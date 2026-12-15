@@ -14,7 +14,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   await requireStaff();
   const supabase = await createServerClient();
 
-  const { data: mod } = await supabase.from("modules").select("id, program, number, title, description, opens_on").eq("id", moduleId).maybeSingle();
+  const { data: mod } = await supabase.from("modules").select("id, program, number, title, description").eq("id", moduleId).maybeSingle();
   if (!mod) notFound();
 
   const [{ data: lessons }, { data: assignments }, { data: categories }, { data: questions }, { data: keys }] = await Promise.all([
@@ -46,15 +46,15 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <Link href="/teach/content" className="text-brand underline-offset-4 hover:underline">
-          ← Training content
+        <Link href={`/teach/content?program=${mod.program}`} className="text-brand underline-offset-4 hover:underline">
+          ← Curriculum
         </Link>
         <p className="text-sm font-medium uppercase tracking-wide text-accent">
           {programName} · Module {mod.number}
         </p>
         <h1 className="text-2xl font-medium text-brand">{mod.title}</h1>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/teach/content?module=${mod.id}`} className={secondaryButton}>
+          <Link href={`/teach/content/add?module=${mod.id}`} className={secondaryButton}>
             Add to this module
           </Link>
           <Link href={`/app/training/${mod.id}`} className={secondaryButton}>
@@ -65,7 +65,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
 
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className="text-lg font-medium">Module details</h2>
-        <ModuleDetailsForm moduleId={mod.id} title={mod.title} description={mod.description} opensOn={mod.opens_on} />
+        <ModuleDetailsForm moduleId={mod.id} title={mod.title} description={mod.description} />
       </section>
 
       <section className="flex flex-col gap-3">

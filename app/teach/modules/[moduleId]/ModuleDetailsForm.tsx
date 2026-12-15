@@ -5,17 +5,15 @@ import { useState, useTransition, type FormEvent } from "react";
 import { updateModule } from "@/app/teach/content/actions";
 import { field, secondaryButton } from "@/components/ui";
 
-/** A module's title, description (shown at the top of the module for students) and open date. */
+/** A module's title and description (shown at the top of the module for students). */
 export function ModuleDetailsForm({
   moduleId,
   title,
   description,
-  opensOn,
 }: {
   moduleId: string;
   title: string;
   description: string | null;
-  opensOn: string | null;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -42,11 +40,6 @@ export function ModuleDetailsForm({
         <span className="text-sm font-medium text-brand">Description</span>
         <textarea name="description" rows={4} maxLength={1000} defaultValue={description ?? ""} className={`${field} py-3`} />
         <span className="text-sm text-ink/70">Students see this at the top of the module.</span>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-brand">Opens on</span>
-        <input name="opensOn" type="date" defaultValue={opensOn ?? ""} className={`${field} sm:max-w-xs`} />
-        <span className="text-sm text-ink/70">Leave it empty to keep the module closed.</span>
       </label>
       {message && (
         <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-teal" : "text-red-800"}>
