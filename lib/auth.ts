@@ -43,3 +43,22 @@ export async function requireAdmin(): Promise<Profile> {
   if (profile.role !== "admin") redirect("/teach");
   return profile;
 }
+
+/** The sections the signed-in person's role sees (Teach → People → Roles). Cached for one request. */
+export const getSections = cache(async (): Promise<string[]> => {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.rpc("my_sections");
+  if (error) {
+    console.error("my_sections failed", error.message);
+    return [];
+  }
+  return (data as string[] | null) ?? [];
+});
+
+/** Redirects home when this person's role doesn't include the section. */
+export async function requireSection(section: string): Promise<Profile> {
+  const profile = await requireProfile();
+  const sections = await getSections();
+  if (profile.role !== "admin" && !sections.includes(section)) redirect(section.startsWith("teach_") ? "/teach" : "/app");
+  return profile;
+}

@@ -11,11 +11,40 @@ const CLASSES: Tab = { label: "Classes", href: "/app/classes", icon: "video" };
 const LIBRARY: Tab = { label: "Library", href: "/app/library", icon: "play" };
 const COMMUNITY: Tab = { label: "Community", href: "/app/community", icon: "users" };
 
-export function tabsFor(level: string, role = "student"): Tab[] {
-  if (level === "trainee" || level === "alumni") return [HOME, TRAINING, HOURS, CLASSES, COMMUNITY];
-  // Teachers browse both trainings' coursework, and preview the hours log, from their own tabs.
-  if (role === "teacher" || role === "admin") return [HOME, TRAINING, HOURS, CLASSES, COMMUNITY];
-  return [HOME, CLASSES, LIBRARY, COMMUNITY];
+const APP_TABS: [string, Tab][] = [
+  ["training", TRAINING],
+  ["hours", HOURS],
+  ["classes", CLASSES],
+  ["library", LIBRARY],
+  ["community", COMMUNITY],
+];
+
+/** Home, then each section this person's role sees (set in Teach → People → Roles). */
+export function tabsFor(sections: string[]): Tab[] {
+  return [HOME, ...APP_TABS.filter(([key]) => sections.includes(key)).map(([, tab]) => tab)];
+}
+
+// Which section each page belongs to. Home, Settings, Enrol and Teach's Today are for everyone.
+const SECTION_PATHS: [string, string][] = [
+  ["/app/training", "training"],
+  ["/app/assignments", "training"],
+  ["/app/hours", "hours"],
+  ["/app/log", "hours"],
+  ["/app/classes", "classes"],
+  ["/app/library", "library"],
+  ["/app/community", "community"],
+  ["/teach/review", "teach_review"],
+  ["/teach/hours", "teach_review"],
+  ["/teach/content", "teach_curriculum"],
+  ["/teach/modules", "teach_curriculum"],
+  ["/teach/cohorts", "teach_curriculum"],
+  ["/teach/students", "teach_curriculum"],
+  ["/teach/classes", "teach_classes"],
+  ["/teach/library", "teach_classes"],
+];
+
+export function sectionForPath(pathname: string): string | null {
+  return SECTION_PATHS.find(([path]) => isActive(pathname, path))?.[1] ?? null;
 }
 
 export function isActive(pathname: string, href: string): boolean {
@@ -28,10 +57,20 @@ const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teac
 const REVIEW: Tab = { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours"] };
 const CURRICULUM: Tab = { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students"] };
 const TEACH_CLASSES: Tab = { label: "Classes", href: "/teach/classes", icon: "video", also: ["/teach/library"] };
-const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users", also: ["/teach/payments"] };
+const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users", also: ["/teach/payments", "/teach/roles"] };
 
-export function teachTabs(role: string): Tab[] {
-  const tabs = [TODAY, REVIEW, CURRICULUM, TEACH_CLASSES];
+/** Today, the teaching sections this person sees, and People for admins. */
+export function teachTabs(role: string, sections: string[]): Tab[] {
+  const tabs = [
+    TODAY,
+    ...([
+      ["teach_review", REVIEW],
+      ["teach_curriculum", CURRICULUM],
+      ["teach_classes", TEACH_CLASSES],
+    ] as [string, Tab][])
+      .filter(([key]) => role === "admin" || sections.includes(key))
+      .map(([, tab]) => tab),
+  ];
   return role === "admin" ? [...tabs, PEOPLE] : tabs;
 }
 

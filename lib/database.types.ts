@@ -641,6 +641,20 @@ export type Database = {
         Update: { user_id?: string; module_id?: string; track?: string }
         Relationships: []
       }
+      access_roles: {
+        Row: { key: string; name: string; built_in: boolean; sort: number; created_at: string }
+        ComputedFields: never
+        Insert: { key?: string; name: string; built_in?: boolean; sort?: number; created_at?: string }
+        Update: { key?: string; name?: string; built_in?: boolean; sort?: number; created_at?: string }
+        Relationships: []
+      }
+      section_access: {
+        Row: { role_key: string; section: string }
+        ComputedFields: never
+        Insert: { role_key: string; section: string }
+        Update: { role_key?: string; section?: string }
+        Relationships: []
+      }
       payment_settings: {
         Row: {
           id: boolean
@@ -964,6 +978,7 @@ export type Database = {
           modules_paused: boolean
           program: Database["public"]["Enums"]["program_code"] | null
           role: Database["public"]["Enums"]["user_role"]
+          custom_role: string | null
         }
         ComputedFields: never
         Insert: {
@@ -977,6 +992,7 @@ export type Database = {
           modules_paused?: boolean
           program?: Database["public"]["Enums"]["program_code"] | null
           role?: Database["public"]["Enums"]["user_role"]
+          custom_role?: string | null
         }
         Update: {
           cohort_id?: string | null
@@ -989,6 +1005,7 @@ export type Database = {
           modules_paused?: boolean
           program?: Database["public"]["Enums"]["program_code"] | null
           role?: Database["public"]["Enums"]["user_role"]
+          custom_role?: string | null
         }
         Relationships: [
           {
@@ -1104,6 +1121,7 @@ export type Database = {
       module_dates_for: { Args: { p_user: string }; Returns: { module_id: string; opens_on: string | null }[] }
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }

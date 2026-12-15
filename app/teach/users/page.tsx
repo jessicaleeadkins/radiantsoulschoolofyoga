@@ -43,6 +43,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         items={[
           { href: "/teach/users", label: "People" },
           { href: "/teach/payments", label: "Payments" },
+          { href: "/teach/roles", label: "Roles" },
         ]}
         current="/teach/users"
       />

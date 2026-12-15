@@ -5,6 +5,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { dollars } from "@/lib/stripe-form";
 import { PURCHASE_LABEL } from "@/lib/people";
 import { AccountControls, UserRow } from "@/app/teach/users/UserRow";
+import { PersonRolePicker } from "@/app/teach/roles/RolesManager";
+import { accountRole } from "@/lib/sections";
 import { card, muted, pageTitle, secondaryButton, sectionTitle } from "@/components/ui";
 
 function day(iso: string | null | undefined) {
@@ -18,17 +20,20 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const supabase = await createServerClient();
   const { data: person } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at")
+    .select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at, custom_role")
     .eq("id", id)
     .maybeSingle();
   if (!person) notFound();
 
-  const [{ data: cohorts }, { data: membership }, { data: purchases }, { data: enrolments }] = await Promise.all([
+  const [{ data: cohorts }, { data: membership }, { data: purchases }, { data: enrolments }, { data: roles }] = await Promise.all([
     supabase.from("cohorts").select("id, name, program").order("program"),
     supabase.from("memberships").select("status, current_period_end").eq("user_id", id).maybeSingle(),
     supabase.from("purchases").select("id, kind, amount_cents, created_at").eq("user_id", id).order("created_at", { ascending: false }),
     supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note").eq("user_id", id).order("created_at"),
+    supabase.from("access_roles").select("key, name, built_in").order("sort").order("name"),
   ]);
+  const builtInName = (roles ?? []).find((r) => r.key === accountRole(person))?.name ?? "their account";
+  const customRoles = (roles ?? []).filter((r) => !r.built_in).map((r) => ({ key: r.key, name: r.name }));
   const isMe = person.id === me.id;
   const total = (purchases ?? []).reduce((sum, p) => sum + p.amount_cents, 0);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
@@ -55,6 +60,19 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className={sectionTitle}>Details</h2>
         <UserRow user={person} cohorts={cohorts ?? []} />
+        {person.role === "admin" ? (
+          <p className="text-sm text-ink/70">Admins see every section.</p>
+        ) : customRoles.length > 0 ? (
+          <PersonRolePicker userId={person.id} current={person.custom_role} accountRoleName={builtInName} roles={customRoles} />
+        ) : (
+          <p className="text-sm text-ink/70">
+            Sees what the {builtInName} role sees. You can make custom roles in{" "}
+            <Link href="/teach/roles" className="font-medium text-brand underline underline-offset-4">
+              Roles
+            </Link>
+            .
+          </p>
+        )}
       </section>
 
       <section className={`${card} flex flex-col gap-3`}>
