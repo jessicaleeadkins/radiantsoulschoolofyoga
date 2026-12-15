@@ -6,6 +6,8 @@ import { customerFor } from "@/lib/payments";
 import { chosenAmount, dollars, listPrice } from "@/lib/stripe-form";
 import { siteUrl } from "@/lib/site";
 import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
+import { classesIncluded } from "@/lib/levels";
+import { revalidatePath } from "next/cache";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
 const SCHOLARSHIP = "Every class you buy supports the Radiant Soul scholarship fund. Thank you.";
@@ -49,6 +51,8 @@ async function checkout(p: {
 export async function buyLiveClass(classId: string, attendance: "live_stream" | "in_person", amountCents: number): Promise<Result> {
   if (!stripeReady()) return NOT_READY;
   const supabase = await createServerClient();
+  const me = await signedIn(supabase);
+  if (me && classesIncluded(me)) return { ok: false, error: "This one is included for you. No need to pay." };
   const [{ data: cls }, { data: settings }] = await Promise.all([
     supabase.from("live_classes").select("id, title, kind, price_cents, in_person, starts_at").eq("id", classId).eq("published", true).maybeSingle(),
     supabase.from("payment_settings").select("*").maybeSingle(),
@@ -69,6 +73,48 @@ export async function buyLiveClass(classId: string, attendance: "live_stream" | 
     attendance,
     returnPath: "/app/classes",
   });
+}
+
+type Client = Awaited<ReturnType<typeof createServerClient>>;
+
+async function signedIn(supabase: Client) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase.from("profiles").select("id, level, role").eq("id", user.id).maybeSingle();
+  return data;
+}
+
+type Done = { ok: true } | { ok: false; error: string };
+
+/** Members, trainees, alumni and staff reserve an in-person spot without paying. */
+export async function reserveSpot(classId: string): Promise<Done> {
+  const supabase = await createServerClient();
+  const me = await signedIn(supabase);
+  if (!me) return { ok: false, error: "Please sign in again." };
+  if (!classesIncluded(me)) return { ok: false, error: "In-person spots are included with membership or teacher training." };
+  const { data: cls } = await supabase.from("live_classes").select("id, in_person").eq("id", classId).eq("published", true).maybeSingle();
+  if (!cls) return { ok: false, error: "We couldn't find that class." };
+  if (!cls.in_person) return { ok: false, error: "This one is live stream only." };
+  const { error } = await supabase.from("class_reservations").insert({ class_id: cls.id, user_id: me.id });
+  if (error && error.code !== "23505") {
+    console.error("reserveSpot failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save your spot. Please try again." };
+  }
+  revalidatePath("/app/classes");
+  return { ok: true };
+}
+
+/** Give an in-person spot back. */
+export async function giveBackSpot(classId: string): Promise<Done> {
+  const supabase = await createServerClient();
+  const me = await signedIn(supabase);
+  if (!me) return { ok: false, error: "Please sign in again." };
+  const { error } = await supabase.from("class_reservations").delete().eq("class_id", classId).eq("user_id", me.id);
+  if (error) return { ok: false, error: "We couldn't give your spot back. Please try again." };
+  revalidatePath("/app/classes");
+  return { ok: true };
 }
 
 /** Buy one video from the class library, for people who aren't members. */

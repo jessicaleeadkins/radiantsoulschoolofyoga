@@ -10,7 +10,7 @@ vi.mock("@/lib/stripe", () => ({
   StripeError: class extends Error {},
 }));
 import { useFake } from "@/test/mockServer";
-import { buyLibraryClass, buyLiveClass } from "@/app/app/classes/actions";
+import { buyLibraryClass, buyLiveClass, giveBackSpot, reserveSpot } from "@/app/app/classes/actions";
 
 const FLOW = "11111111-1111-4111-8111-111111111111";
 const WORKSHOP = "22222222-2222-4222-8222-222222222222";
@@ -83,5 +83,31 @@ describe("buyLibraryClass", () => {
     Object.assign(f.tables.payment_settings[0], { special_on: true, special_percent: 50, special_classes: true });
     await buyLibraryClass(YIN, 600);
     expect(stripe.mock.calls[0][1].metadata).toMatchObject({ list_cents: "600" });
+  });
+});
+
+describe("members and trainees", () => {
+  function memberSetup(level = "member") {
+    const f = setup();
+    f.tables.profiles[0].level = level;
+    return f;
+  }
+  it("don't pay for live classes or workshops", async () => {
+    memberSetup("trainee");
+    expect(await buyLiveClass(WORKSHOP, "live_stream", 3500)).toEqual({ ok: false, error: "This one is included for you. No need to pay." });
+    expect(stripe).not.toHaveBeenCalled();
+  });
+  it("reserve an in-person spot for free", async () => {
+    const f = memberSetup();
+    expect(await reserveSpot(FLOW)).toEqual({ ok: true });
+    expect(f.calls.insert[0]).toMatchObject({ table: "class_reservations", row: { class_id: FLOW, user_id: "me" } });
+    expect(await giveBackSpot(FLOW)).toEqual({ ok: true });
+    expect(f.calls.delete[0]).toMatchObject({ table: "class_reservations", filters: [["class_id", FLOW], ["user_id", "me"]] });
+  });
+  it("only where the class is held in person, and not for free accounts", async () => {
+    memberSetup();
+    expect(await reserveSpot(WORKSHOP)).toEqual({ ok: false, error: "This one is live stream only." });
+    setup();
+    expect(await reserveSpot(FLOW)).toEqual({ ok: false, error: "In-person spots are included with membership or teacher training." });
   });
 });

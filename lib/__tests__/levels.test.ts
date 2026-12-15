@@ -1,4 +1,4 @@
-import { applyLevelEvent, type Level } from "@/lib/levels";
+import { applyLevelEvent, classesIncluded, type Level } from "@/lib/levels";
 
 const s = (level: Level, modulesPaused = false) => ({ level, modulesPaused });
 
@@ -32,5 +32,14 @@ describe("applyLevelEvent", () => {
   });
   it("plan_caught_up clears modulesPaused", () => {
     expect(applyLevelEvent(s("trainee", true), "plan_caught_up")).toEqual(s("trainee", false));
+  });
+});
+
+describe("classesIncluded", () => {
+  it("includes live classes for members, trainees, alumni and staff, not free accounts", () => {
+    expect(classesIncluded({ level: "member", role: "student" })).toBe(true);
+    expect(classesIncluded({ level: "trainee", role: "student" })).toBe(true);
+    expect(classesIncluded({ level: "free", role: "teacher" })).toBe(true);
+    expect(classesIncluded({ level: "free", role: "student" })).toBe(false);
   });
 });

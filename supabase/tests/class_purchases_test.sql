@@ -45,8 +45,7 @@ select is((select count(*)::int from public.library_classes where id = '00000000
 select is((select count(*)::int from public.live_class_links), 0, 'a free account without purchases joins nothing');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
-select is((select array_agg(class_id::text) from public.live_class_links), array['00000000-0000-0000-0000-00000000cc01'],
-  'members join classes but workshops are bought separately');
+select is((select count(*)::int from public.live_class_links), 2, 'members join classes and workshops without paying');
 select is((select count(*)::int from public.library_classes), 2, 'members see the whole library');
 reset role;
 select * from finish();
