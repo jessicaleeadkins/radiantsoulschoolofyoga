@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 const sendSignInLink = vi.hoisted(() => vi.fn());
-vi.mock("@/app/login/actions", () => ({ sendSignInLink }));
+const requestAccessName = vi.hoisted(() => vi.fn());
+vi.mock("@/app/login/actions", () => ({ sendSignInLink, requestAccessName }));
 
 import { LoginForm } from "@/app/login/LoginForm";
 
@@ -45,5 +46,18 @@ describe("login page", () => {
     await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     expect(await screen.findByText("We couldn't send the link. Please try again in a minute.")).toBeInTheDocument();
+  });
+
+  it("tells someone new their request is in, and lets them add their name", async () => {
+    sendSignInLink.mockResolvedValue({ ok: true, pending: true });
+    requestAccessName.mockResolvedValue({ ok: true });
+    render(<LoginForm />);
+    await userEvent.type(screen.getByLabelText("Email"), "new@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+    expect(await screen.findByText(/your request to join is in/i)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Your name"), "Nia New");
+    await userEvent.click(screen.getByRole("button", { name: "Send my name" }));
+    await waitFor(() => expect(requestAccessName).toHaveBeenCalledWith("new@example.com", "Nia New"));
+    expect(await screen.findByText(/Thanks, Nia/)).toBeInTheDocument();
   });
 });

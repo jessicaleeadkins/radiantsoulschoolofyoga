@@ -70,6 +70,39 @@ export type Database = {
           { foreignKeyName: "assignments_module_id_fkey"; columns: ["module_id"]; isOneToOne: false; referencedRelation: "modules"; referencedColumns: ["id"] },
         ]
       }
+      access_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string
+          full_name: string | null
+          source: string
+          status: Database["public"]["Enums"]["access_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email: string
+          full_name?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["access_status"]
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          full_name?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["access_status"]
+        }
+        Relationships: [
+          { foreignKeyName: "access_requests_decided_by_fkey"; columns: ["decided_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       announcements: {
         Row: {
           audience: Database["public"]["Enums"]["announcement_audience"]
@@ -705,12 +738,14 @@ export type Database = {
       can_access_program: { Args: { p: Database["public"]["Enums"]["program_code"] }; Returns: boolean }
       has_membership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       school_today: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
+      access_status: "pending" | "approved" | "declined"
       account_level: "free" | "member" | "trainee" | "alumni"
       announcement_audience: "everyone" | "members" | "trainees"
       assignment_kind: "essay" | "reading"
@@ -740,6 +775,7 @@ export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"]
 export const Constants = {
   public: {
     Enums: {
+      access_status: ["pending", "approved", "declined"],
       account_level: ["free", "member", "trainee", "alumni"],
       announcement_audience: ["everyone", "members", "trainees"],
       assignment_kind: ["essay", "reading"],

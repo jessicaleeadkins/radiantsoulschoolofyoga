@@ -1,12 +1,17 @@
 // A small in-memory stand-in for the Supabase client, enough for server-action tests.
 type Row = Record<string, unknown>;
 
-export function fakeSupabase(opts: { user: { id: string } | null; tables?: Record<string, Row[]> }) {
+export function fakeSupabase(opts: {
+  user: { id: string } | null;
+  tables?: Record<string, Row[]>;
+  rpc?: Record<string, (args: Row) => unknown>;
+}) {
   const tables: Record<string, Row[]> = opts.tables ?? {};
   const calls = {
     insert: [] as { table: string; row: Row }[],
     update: [] as { table: string; values: Row; filters: [string, unknown][] }[],
     delete: [] as { table: string; filters: [string, unknown][] }[],
+    rpc: [] as { fn: string; args: Row }[],
   };
 
   function from(table: string) {
@@ -90,6 +95,10 @@ export function fakeSupabase(opts: { user: { id: string } | null; tables?: Recor
   const client = {
     auth: { getUser: async () => ({ data: { user: opts.user }, error: null }) },
     from,
+    rpc: (fn: string, args: Row = {}) => {
+      calls.rpc.push({ fn, args });
+      return Promise.resolve({ data: opts.rpc?.[fn]?.(args) ?? null, error: null });
+    },
   };
   return { client, calls, tables };
 }
