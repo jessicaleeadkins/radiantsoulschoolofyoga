@@ -758,6 +758,49 @@ export type Database = {
         }
         Relationships: []
       }
+      enrolments: {
+        Row: {
+          id: string
+          user_id: string
+          program: Database["public"]["Enums"]["program_code"]
+          cohort_id: string | null
+          plan: string
+          note: string | null
+          status: string
+          paid_cents: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          user_id: string
+          program: Database["public"]["Enums"]["program_code"]
+          cohort_id?: string | null
+          plan: string
+          note?: string | null
+          status?: string
+          paid_cents?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          program?: Database["public"]["Enums"]["program_code"]
+          cohort_id?: string | null
+          plan?: string
+          note?: string | null
+          status?: string
+          paid_cents?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+        }
+        Relationships: []
+      }
       cohort_module_dates: {
         Row: { cohort_id: string; module_id: string; opens_on: string }
         ComputedFields: never

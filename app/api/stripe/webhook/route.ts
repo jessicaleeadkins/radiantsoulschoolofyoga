@@ -23,9 +23,15 @@ export async function POST(request: Request) {
     const obj = event.data.object;
     switch (event.type) {
       case "checkout.session.completed":
-      case "checkout.session.async_payment_succeeded":
-        await fulfillCheckout(String(obj.id));
+      case "checkout.session.async_payment_succeeded": {
+        const done = await fulfillCheckout(String(obj.id));
+        // A plan's first payment came with checkout; a plan of one payment would end here.
+        if (done.kind === "ytt_plan" && typeof obj.subscription === "string") {
+          const months = Number((obj.metadata as { plan_months?: string } | undefined)?.plan_months ?? 0);
+          if (months) await endPlanWhenPaid(obj.subscription, months);
+        }
         break;
+      }
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
@@ -37,9 +43,18 @@ export async function POST(request: Request) {
         if (invoice.billing_reason === "subscription_create") break;
         const subId = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
         if (!subId) break;
-        const sub = await stripe<{ metadata?: { user_id?: string } }>(`subscriptions/${subId}`, {}, "GET");
-        if (sub.metadata?.user_id) {
-          await recordPurchase({ key: invoice.id, userId: sub.metadata.user_id, kind: "membership", amount: invoice.amount_paid ?? 0 });
+        const sub = await stripe<{ id: string; metadata?: { user_id?: string; kind?: string; enrolment_id?: string; plan_months?: string } }>(
+          `subscriptions/${subId}`,
+          {},
+          "GET",
+        );
+        const userId = sub.metadata?.user_id;
+        if (!userId) break;
+        if (sub.metadata?.kind === "ytt_plan") {
+          await recordPurchase({ key: invoice.id, userId, kind: "ytt_plan", itemId: sub.metadata.enrolment_id, amount: invoice.amount_paid ?? 0 });
+          await endPlanWhenPaid(sub.id, Number(sub.metadata.plan_months));
+        } else {
+          await recordPurchase({ key: invoice.id, userId, kind: "membership", amount: invoice.amount_paid ?? 0 });
         }
         break;
       }
@@ -49,5 +64,14 @@ export async function POST(request: Request) {
     console.error("stripe webhook failed", id, error instanceof Error ? error.message : error);
     // Stripe retries when we don't answer 2xx.
     return NextResponse.json({ error: "Not processed" }, { status: 500 });
+  }
+}
+
+/** After the last monthly tuition payment, stop the plan so nothing more is charged. */
+async function endPlanWhenPaid(subscriptionId: string, months: number) {
+  if (!months) return;
+  const paid = await stripe<{ data: unknown[] }>("invoices", { subscription: subscriptionId, status: "paid", limit: 100 }, "GET");
+  if (paid.data.length >= months) {
+    await stripe(`subscriptions/${subscriptionId}`, { cancel_at_period_end: true });
   }
 }

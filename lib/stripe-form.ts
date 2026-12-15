@@ -48,3 +48,28 @@ export function chosenAmount(amount: number, list: number): number | null {
   if (!Number.isInteger(amount) || amount < list || amount > 100_000) return null;
   return amount;
 }
+
+type TuitionSettings = {
+  ytt200_full_cents: number | null;
+  ytt200_deposit_cents: number | null;
+  ytt200_plan_months: number | null;
+  ytt300_full_cents: number | null;
+  ytt300_deposit_cents: number | null;
+  ytt300_plan_months: number | null;
+};
+
+/** A training's tuition and its payment options; null while no full price is set (enrolment closed). */
+export function tuition(s: TuitionSettings, program: string) {
+  const p = program === "300HR" ? "300" : "200";
+  const full = s[`ytt${p}_full_cents`];
+  if (!full) return null;
+  const deposit = s[`ytt${p}_deposit_cents`] ?? null;
+  const months = s[`ytt${p}_plan_months`] ?? null;
+  return {
+    full,
+    deposit,
+    balance: deposit ? full - deposit : null,
+    months,
+    monthly: months ? Math.ceil(full / months) : null,
+  };
+}

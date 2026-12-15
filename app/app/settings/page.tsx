@@ -121,6 +121,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             />
           </>
         ) : null}
+        {(profile.level === "free" || profile.level === "member") && (
+          <a href="/app/enrol" className="self-start font-medium text-brand underline underline-offset-4">
+            Join a teacher training
+          </a>
+        )}
       </section>
 
       <form action="/auth/signout" method="post">

@@ -151,3 +151,24 @@ export async function setTemporaryPassword(userId: string, password: string): Pr
   }
   return { ok: true };
 }
+
+/** Approve a teacher training request (they can then pay) or decline it. */
+export async function decideEnrolment(enrolmentId: string, decision: "approved" | "declined"): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  if (decision !== "approved" && decision !== "declined") return { ok: false, error: "Please approve or decline." };
+  const { data: e } = await supabase.from("enrolments").select("status").eq("id", enrolmentId).maybeSingle();
+  if (!e) return { ok: false, error: "We couldn't find that request." };
+  if (e.status === "enrolled") return { ok: false, error: "They've already paid, so this one is settled." };
+  const { error } = await supabase
+    .from("enrolments")
+    .update({ status: decision, decided_at: new Date().toISOString(), decided_by: me.id })
+    .eq("id", enrolmentId);
+  if (error) {
+    console.error("decideEnrolment failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save that. Please try again." };
+  }
+  refreshUsers();
+  return { ok: true };
+}

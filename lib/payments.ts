@@ -6,7 +6,7 @@ type Subscription = {
   id: string;
   customer: string;
   status: string;
-  metadata?: { user_id?: string };
+  metadata?: { user_id?: string; kind?: string };
   current_period_end?: number;
   items?: { data?: { current_period_end?: number }[] };
 };
@@ -28,7 +28,8 @@ function periodEnd(sub: Subscription): string | null {
 
 /** Record a membership's current state. The person comes from the subscription's metadata. */
 export async function syncSubscription(sub: Subscription, userId = sub.metadata?.user_id): Promise<void> {
-  if (!userId) return;
+  // A tuition payment plan is a subscription too, but it isn't a membership.
+  if (!userId || sub.metadata?.kind === "ytt_plan") return;
   const { error } = await syncClient().rpc("stripe_sync_membership", {
     p_secret: syncSecret(),
     p_user: userId,
@@ -73,7 +74,7 @@ export async function fulfillCheckout(sessionId: string): Promise<{ userId: stri
   const paid = session.status === "complete" && (session.payment_status === "paid" || session.payment_status === "no_payment_required");
   if (!userId || !paid) return { userId, kind, paid };
 
-  if (session.mode === "subscription" && session.subscription && typeof session.subscription !== "string") {
+  if (session.mode === "subscription" && session.subscription && typeof session.subscription !== "string" && kind === "membership") {
     await syncSubscription(session.subscription, userId);
   }
   await recordPurchase({

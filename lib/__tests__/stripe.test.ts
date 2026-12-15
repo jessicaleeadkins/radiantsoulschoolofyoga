@@ -53,3 +53,15 @@ describe("class prices", () => {
     expect(chosenAmount(Number.NaN, 1200)).toBeNull();
   });
 });
+
+import { tuition } from "@/lib/stripe-form";
+
+describe("tuition", () => {
+  const s = { ytt200_full_cents: 280000, ytt200_deposit_cents: 50000, ytt200_plan_months: 6, ytt300_full_cents: null, ytt300_deposit_cents: null, ytt300_plan_months: null };
+  it("lists what each payment option costs", () => {
+    expect(tuition(s, "200HR")).toEqual({ full: 280000, deposit: 50000, balance: 230000, months: 6, monthly: 46667 });
+  });
+  it("is closed until a full price is set", () => {
+    expect(tuition(s, "300HR")).toBeNull();
+  });
+});
