@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { Icon } from "@/components/Icon";
 import { NotificationBell } from "@/components/NotificationBell";
-import { tabActive, tabsFor, teachTabs } from "@/lib/nav";
+import { moreFor, tabActive, tabsFor, teachMore, teachTabs, type Tab } from "@/lib/nav";
 
 /**
  * Slim top bar everywhere. On phones the main places sit in a bottom tab bar, one tap away;
@@ -17,6 +17,8 @@ export function AppHeader({
   role,
   sections,
   unread = 0,
+  menu = null,
+  teachMenu = null,
 }: {
   showTeach: boolean;
   role: string;
@@ -24,11 +26,17 @@ export function AppHeader({
   sections: string[];
   /** Unread notifications for the bell. */
   unread?: number;
+  /** This person's own menu (Settings → Your menu), or null for the usual one. */
+  menu?: string[] | null;
+  teachMenu?: string[] | null;
 }) {
   const pathname = usePathname() ?? "/app";
   const inTeach = pathname.startsWith("/teach");
   // Teach mode gets its own tabs, in the same places as the student app's.
-  const tabs = inTeach && showTeach ? teachTabs(role, sections) : tabsFor(sections);
+  const teaching = inTeach && showTeach;
+  const tabs = teaching ? teachTabs(role, sections, teachMenu) : tabsFor(sections, menu);
+  // Places left out of the menu stay one tap away under More.
+  const more = teaching ? teachMore(role, sections, teachMenu) : moreFor(sections, menu);
   // Light up the tapped tab straight away, before the next page has loaded.
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useEffect(() => setPendingHref(null), [pathname]);
@@ -40,7 +48,7 @@ export function AppHeader({
           <Link href="/app" aria-label="Home">
             <Wordmark />
           </Link>
-          <nav aria-label={inTeach ? "Teaching" : "Main"} className="hidden items-center gap-1 sm:flex">
+          <nav aria-label={inTeach ? "Teaching" : "Main"} data-tour="menu-top" className="hidden items-center gap-1 sm:flex">
             {tabs.map((t) => {
               const on = tabActive(pathname, t);
               return (
@@ -56,7 +64,9 @@ export function AppHeader({
             })}
           </nav>
           <div className="flex items-center gap-2 text-sm text-brand sm:gap-3">
-            <NotificationBell initialUnread={unread} />
+            <span data-tour="bell" className="inline-flex">
+              <NotificationBell initialUnread={unread} />
+            </span>
             {showTeach && (
               <Link
                 href={inTeach ? "/app" : "/teach"}
@@ -65,9 +75,7 @@ export function AppHeader({
                 {inTeach ? "Student view" : "Teach"}
               </Link>
             )}
-            <Link href="/app/settings" className="underline-offset-4 hover:underline" aria-current={pathname === "/app/settings" ? "page" : undefined}>
-              Settings
-            </Link>
+            <MoreMenu more={more} pathname={pathname} />
           </div>
         </div>
       </header>
@@ -75,6 +83,7 @@ export function AppHeader({
       {/* Lifted clear of the iPhone home indicator and Safari's bottom edge, where a tap only brings back the toolbar. */}
       <nav
         aria-label={inTeach ? "Teaching" : "Main"}
+        data-tour="menu"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-sand-light bg-white pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:hidden"
       >
         <ul className="mx-auto flex max-w-md justify-around">
@@ -102,5 +111,78 @@ export function AppHeader({
         </ul>
       </nav>
     </>
+  );
+}
+
+/** Settings, the guide, and any places left out of the menu. Closes on a tap outside, Escape, or a new page. */
+function MoreMenu({ more, pathname }: { more: Tab[]; pathname: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const item = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-ink hover:bg-sand-light";
+  return (
+    <div ref={box} className="relative" data-tour="more">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 hover:bg-sand-light"
+      >
+        <Icon name="grid" className="h-5 w-5" />
+        <span>More</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-40 mt-2 w-60 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-sand-light">
+          {more.length > 0 && (
+            <ul className="mb-1 border-b border-sand-light pb-1">
+              {more.map((t) => (
+                <li key={t.href}>
+                  <Link href={t.href} className={item}>
+                    <Icon name={t.icon} className="h-5 w-5 text-brand" />
+                    {t.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul>
+            <li>
+              <Link href="/app/settings" className={item} aria-current={pathname === "/app/settings" ? "page" : undefined}>
+                <Icon name="settings" className="h-5 w-5 text-brand" />
+                Settings
+              </Link>
+            </li>
+            <li>
+              <Link href="/app/guide" className={item}>
+                <Icon name="sparkle" className="h-5 w-5 text-brand" />
+                Getting started
+              </Link>
+            </li>
+            <li>
+              <Link href="/app/help" className={item}>
+                <Icon name="help" className="h-5 w-5 text-brand" />
+                Help
+              </Link>
+            </li>
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

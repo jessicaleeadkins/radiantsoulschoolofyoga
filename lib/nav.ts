@@ -5,25 +5,72 @@ import type { IconName } from "@/components/Icon";
 export type Tab = { label: string; href: string; icon: IconName; also?: string[] };
 
 const HOME: Tab = { label: "Home", href: "/app", icon: "home" };
-const TRAINING: Tab = { label: "Training", href: "/app/training", icon: "book" };
-const HOURS: Tab = { label: "Hours", href: "/app/hours", icon: "clock" };
-const COACH: Tab = { label: "Coach", href: "/app/coach", icon: "mic" };
-const CLASSES: Tab = { label: "Classes", href: "/app/classes", icon: "video" };
-const LIBRARY: Tab = { label: "Library", href: "/app/library", icon: "play" };
-const COMMUNITY: Tab = { label: "Community", href: "/app/community", icon: "users" };
 
-const APP_TABS: [string, Tab][] = [
-  ["training", TRAINING],
-  ["coach", COACH],
-  ["hours", HOURS],
-  ["classes", CLASSES],
-  ["library", LIBRARY],
-  ["community", COMMUNITY],
+/** A place someone can put in their menu: the section that opens it, and a line for Settings. */
+export type Choice = { key: string; section: string; tab: Tab; about: string };
+
+export const APP_CHOICES: Choice[] = [
+  { key: "training", section: "training", about: "Modules, readings and essays", tab: { label: "Training", href: "/app/training", icon: "book" } },
+  { key: "hours", section: "hours", about: "Log and track your hours", tab: { label: "Hours", href: "/app/hours", icon: "clock" } },
+  { key: "coach", section: "coach", about: "Practice cues, challenges and Sanskrit", tab: { label: "Coach", href: "/app/coach", icon: "mic" } },
+  { key: "classes", section: "classes", about: "Live classes, with the library inside", tab: { label: "Classes", href: "/app/classes", icon: "video" } },
+  { key: "library", section: "library", about: "On-demand classes", tab: { label: "Library", href: "/app/library", icon: "play" } },
+  { key: "community", section: "community", about: "Posts and replies", tab: { label: "Community", href: "/app/community", icon: "users" } },
 ];
 
-/** Home, then each section this person's role sees (set in Teach → People → Roles). */
-export function tabsFor(sections: string[]): Tab[] {
-  return [HOME, ...APP_TABS.filter(([key]) => sections.includes(key)).map(([, tab]) => tab)];
+/** Home is always first; up to four places follow it, so the phone menu never passes five. */
+export const MAX_PICKS = 4;
+
+/** The usual menu: Training holds Hours, and Classes holds the Library. */
+const APP_DEFAULT = ["training", "coach", "classes", "community"];
+// When a role has the inside page but not the outer one, the inside page takes its spot.
+const STANDS_IN: Record<string, string> = { training: "hours", classes: "library" };
+// The pages a tab also holds while they have no tab of their own.
+const HOLDS: Record<string, { key: string; paths: string[] }> = {
+  training: { key: "hours", paths: ["/app/hours", "/app/log"] },
+  classes: { key: "library", paths: ["/app/library"] },
+};
+
+function available(choices: Choice[], sections: string[]) {
+  return choices.filter((c) => sections.includes(c.section));
+}
+
+/** This person's picks, in their order: saved ones they can still open, or the usual menu. */
+function chosenKeys(choices: Choice[], sections: string[], saved: string[] | null | undefined, fallback: string[]): string[] {
+  const open = new Set(available(choices, sections).map((c) => c.key));
+  const wanted = saved ?? fallback.map((k) => (open.has(k) ? k : (STANDS_IN[k] ?? k)));
+  return [...new Set(wanted)].filter((k) => open.has(k)).slice(0, MAX_PICKS);
+}
+
+/** The places this person's role opens, for the menu picker in Settings. */
+export function appChoices(sections: string[]): Choice[] {
+  return available(APP_CHOICES, sections);
+}
+
+export function appPicks(sections: string[], saved?: string[] | null): string[] {
+  return chosenKeys(APP_CHOICES, sections, saved, APP_DEFAULT);
+}
+
+/** Home, then this person's picks (Settings → Your menu), or the usual menu. */
+export function tabsFor(sections: string[], saved?: string[] | null): Tab[] {
+  const picks = appPicks(sections, saved);
+  return [
+    HOME,
+    ...picks.map((key) => {
+      const tab = APP_CHOICES.find((c) => c.key === key)!.tab;
+      const held = HOLDS[key];
+      const also = [...(key === "training" ? ["/app/assignments"] : []), ...(held && !picks.includes(held.key) ? held.paths : [])];
+      return also.length ? { ...tab, also } : tab;
+    }),
+  ];
+}
+
+/** The places left out of the menu, one tap away under More. */
+export function moreFor(sections: string[], saved?: string[] | null): Tab[] {
+  const picks = appPicks(sections, saved);
+  return appChoices(sections)
+    .filter((c) => !picks.includes(c.key))
+    .map((c) => c.tab);
 }
 
 // Which section each page belongs to. Home, Settings, Enrol and Teach's Today are for everyone.
@@ -56,26 +103,60 @@ export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-// Teach mode's main places, shaped like the student tabs.
+// Teach mode's main places, shaped like the student tabs. Today is always first.
 const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teach/announcements"] };
-const REVIEW: Tab = { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours", "/teach/coach"] };
-const CURRICULUM: Tab = { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students"] };
-const TEACH_CLASSES: Tab = { label: "Classes", href: "/teach/classes", icon: "video", also: ["/teach/library"] };
-const PEOPLE: Tab = { label: "People", href: "/teach/users", icon: "users", also: ["/teach/payments", "/teach/roles"] };
 
-/** Today, the teaching sections this person sees, and People for admins. */
-export function teachTabs(role: string, sections: string[]): Tab[] {
-  const tabs = [
-    TODAY,
-    ...([
-      ["teach_review", REVIEW],
-      ["teach_curriculum", CURRICULUM],
-      ["teach_classes", TEACH_CLASSES],
-    ] as [string, Tab][])
-      .filter(([key]) => role === "admin" || sections.includes(key))
-      .map(([, tab]) => tab),
-  ];
-  return role === "admin" ? [...tabs, PEOPLE] : tabs;
+export const TEACH_CHOICES: Choice[] = [
+  {
+    key: "review",
+    section: "teach_review",
+    about: "Essays, hours and coach practices",
+    tab: { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours", "/teach/coach"] },
+  },
+  {
+    key: "curriculum",
+    section: "teach_curriculum",
+    about: "Modules, cohorts and students",
+    tab: { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students"] },
+  },
+  {
+    key: "classes",
+    section: "teach_classes",
+    about: "Live classes and the library",
+    tab: { label: "Classes", href: "/teach/classes", icon: "video", also: ["/teach/library"] },
+  },
+  {
+    key: "people",
+    section: "admin",
+    about: "Accounts, roles and payments",
+    tab: { label: "People", href: "/teach/users", icon: "users", also: ["/teach/payments", "/teach/roles"] },
+  },
+];
+const TEACH_DEFAULT = ["review", "curriculum", "classes", "people"];
+
+// Admins see every teaching section, and People is theirs alone.
+function teachSections(role: string, sections: string[]) {
+  return role === "admin" ? TEACH_CHOICES.map((c) => c.section) : sections.filter((s) => s !== "admin");
+}
+
+export function teachChoices(role: string, sections: string[]): Choice[] {
+  return available(TEACH_CHOICES, teachSections(role, sections));
+}
+
+export function teachPicks(role: string, sections: string[], saved?: string[] | null): string[] {
+  return chosenKeys(TEACH_CHOICES, teachSections(role, sections), saved, TEACH_DEFAULT);
+}
+
+/** Today, then this person's teaching picks, or every teaching section they see. */
+export function teachTabs(role: string, sections: string[], saved?: string[] | null): Tab[] {
+  return [TODAY, ...teachPicks(role, sections, saved).map((key) => TEACH_CHOICES.find((c) => c.key === key)!.tab)];
+}
+
+export function teachMore(role: string, sections: string[], saved?: string[] | null): Tab[] {
+  const picks = teachPicks(role, sections, saved);
+  return teachChoices(role, sections)
+    .filter((c) => !picks.includes(c.key))
+    .map((c) => c.tab);
 }
 
 /** Whether a tab is lit on this page: its own path (Today and Home only exactly), or one of the paths it also holds. */

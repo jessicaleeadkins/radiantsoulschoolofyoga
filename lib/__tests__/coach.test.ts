@@ -1,4 +1,7 @@
 import {
+  isMode,
+  MODE_INFO,
+  MODES,
   buildMessages,
   criteriaFor,
   dailyLimit,
@@ -216,5 +219,14 @@ describe("Sanskrit coaching", () => {
   it("ignores Sanskrit notes in a 200-hour reply", () => {
     const r = parseCoachReply('{"scores":[{"key":"alignment","score":4}],"sanskrit_used":[{"term":"Tadasana"}]}', { mode: "cue", depth: "200", style: "Hatha" })!;
     expect(r.sanskrit_used).toEqual([]);
+  });
+});
+
+describe("isMode and MODE_INFO", () => {
+  it("knows each kind of practice, and nothing else", () => {
+    expect(isMode("dharma")).toBe(true);
+    expect(isMode("nope")).toBe(false);
+    expect(isMode(undefined)).toBe(false);
+    expect(MODES.every((m) => Boolean(MODE_INFO[m.value].title))).toBe(true);
   });
 });

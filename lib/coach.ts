@@ -613,3 +613,17 @@ export function startOfEasternDay(now: Date = new Date()): Date {
 export function modeLabel(mode: string): string {
   return MODES.find((m) => m.value === mode)?.label ?? "Practice";
 }
+
+/** How each kind of practice is named and described on the Coach home. */
+export const MODE_INFO: Record<Mode, { title: string; blurb: string; icon: "mic" | "users" | "quote" | "flow" | "sparkle" | "chat" }> = {
+  cue: { title: "Cue a pose", blurb: "Cue one pose out loud and get a scorecard", icon: "mic" },
+  class: { title: "Teach a class", blurb: "Teach a stretch of class; we time your pacing", icon: "users" },
+  dharma: { title: "Dharma talk", blurb: "Practice the theme talk you open or close with", icon: "quote" },
+  sequence: { title: "Review a sequence", blurb: "Check your flow and transitions", icon: "flow" },
+  creative: { title: "Creative transitions", blurb: "Fresh ways from one pose to another", icon: "sparkle" },
+  ask: { title: "Ask a question", blurb: "Anything about cueing, free of a score", icon: "chat" },
+};
+
+export function isMode(value: unknown): value is Mode {
+  return typeof value === "string" && MODES.some((m) => m.value === value);
+}

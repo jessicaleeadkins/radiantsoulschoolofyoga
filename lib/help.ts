@@ -1,0 +1,362 @@
+// Help: short answers to the questions people ask most, by topic, for each kind of account.
+import type { Audience } from "@/lib/guide";
+
+export type HelpTopic = { id: string; topic: string; q: string; a: string[]; for: Audience[]; href?: string; link?: string };
+
+const ALL: Audience[] = ["trainee", "teacher", "member"];
+const STUDENTS: Audience[] = ["trainee"];
+const TEACHERS: Audience[] = ["teacher"];
+
+export const HELP_TOPICS = [
+  "Your account",
+  "Notifications",
+  "Training",
+  "Hours",
+  "Cue Coach",
+  "Classes and the Library",
+  "Community",
+  "Membership and payments",
+  "Teaching",
+] as const;
+
+export const HELP: HelpTopic[] = [
+  {
+    id: "menu",
+    topic: "Your account",
+    q: "How do I change my menu?",
+    a: [
+      "Tap More at the top, then Settings, then Your menu. Add up to four places after Home and use the arrows to order them, then tap Save.",
+      "Places you leave out are always under More. Teachers have a second menu for Teach mode.",
+    ],
+    for: ALL,
+    href: "/app/settings#menu",
+    link: "Open Your menu",
+  },
+  {
+    id: "where-settings",
+    topic: "Your account",
+    q: "Where are Settings?",
+    a: ["Tap More at the top of any screen, then Settings. Your name, email, password, menu, notifications and plan are all there."],
+    for: ALL,
+    href: "/app/settings",
+    link: "Open Settings",
+  },
+  {
+    id: "password",
+    topic: "Your account",
+    q: "Do I need a password?",
+    a: [
+      "No. You can always sign in with a link sent to your email.",
+      "If you'd like to sign in without waiting for an email, set a password in Settings → Password.",
+    ],
+    for: ALL,
+    href: "/app/settings#password",
+    link: "Set a password",
+  },
+  {
+    id: "email",
+    topic: "Your account",
+    q: "How do I change my email?",
+    a: ["In Settings, type your new email and tap Change email. We send a link to the new address, and the change happens once you use it."],
+    for: ALL,
+    href: "/app/settings",
+    link: "Open Settings",
+  },
+  {
+    id: "guide",
+    topic: "Your account",
+    q: "Can I see the welcome tour again?",
+    a: ["Yes. Tap More, then Getting started, then Replay the tour. Your Getting started list is there too."],
+    for: ALL,
+    href: "/app/guide",
+    link: "Open Getting started",
+  },
+  {
+    id: "bell",
+    topic: "Notifications",
+    q: "What shows up in the bell?",
+    a: [
+      "Trainees: modules opening, returned work, announcements, replies, new Library classes, classes starting within the hour, and updates about your enrolment and payments.",
+      "Teachers: work and hours to review, new posts and replies, sign-ups, enrolment requests and payments.",
+      "Tap a notification to go straight there; it's then marked read. Tap the × to remove one, or Clear all.",
+    ],
+    for: ALL,
+  },
+  {
+    id: "bell-settings",
+    topic: "Notifications",
+    q: "How do I choose what I'm notified about?",
+    a: ["Tap More, then Settings, then Notifications. Turn training, community, and classes and the Library on or off, then tap Save."],
+    for: ALL,
+    href: "/app/settings#notifications-card",
+    link: "Open Notifications",
+  },
+  {
+    id: "modules",
+    topic: "Training",
+    q: "Where are my modules?",
+    a: [
+      "Tap Training. Modules are listed in order, with the date each one opens for your cohort.",
+      "Inside a module, work through the steps from the top. The next step is always highlighted.",
+    ],
+    for: STUDENTS,
+    href: "/app/training",
+    link: "Go to Training",
+  },
+  {
+    id: "mark-done",
+    topic: "Training",
+    q: "How do I finish a lecture or reading?",
+    a: ["Open it and tap Mark as done when you've finished. A lecture with a quiz is done when you pass the quiz."],
+    for: STUDENTS,
+  },
+  {
+    id: "submit",
+    topic: "Training",
+    q: "How do I send in an essay or reflection?",
+    a: [
+      "Open the Essay or Reflection step in the module, write your answer, and tap Send to my teacher.",
+      "Essays can be up to 3,000 words unless your teacher has allowed more. Training → All my readings and reflections lists everything you've sent.",
+    ],
+    for: STUDENTS,
+    href: "/app/assignments",
+    link: "See my readings and reflections",
+  },
+  {
+    id: "returned",
+    topic: "Training",
+    q: "How do I know my teacher has reviewed my work?",
+    a: [
+      "Your bell shows Essay returned. Tap it to open that step and read your teacher's comments.",
+      "Passed means it's accepted. Needs a revision means your teacher would like changes: edit your answer on the same page and tap Send to my teacher again.",
+    ],
+    for: STUDENTS,
+  },
+  {
+    id: "new-module",
+    topic: "Training",
+    q: "How do I know when a new module opens?",
+    a: [
+      "Training shows each module's opening date. On the day, your bell shows Module opened.",
+      "Keep Training turned on in Settings → Notifications so you don't miss one.",
+    ],
+    for: STUDENTS,
+  },
+  {
+    id: "log-hours",
+    topic: "Hours",
+    q: "How do I log my hours?",
+    a: [
+      "Tap Training, then Hours. Choose what you practiced and for how long, then tap Log practice. You can pick another day or add a note.",
+      "Your teacher confirms each log. Your bars fill in by category as they do.",
+    ],
+    for: STUDENTS,
+    href: "/app/hours",
+    link: "Go to Hours",
+  },
+  {
+    id: "hours-pending",
+    topic: "Hours",
+    q: "Why do some hours say waiting?",
+    a: ["Hours count once your teacher confirms them. Until then they show as waiting. Cue Coach practices add waiting hours too."],
+    for: STUDENTS,
+  },
+  {
+    id: "coach-start",
+    topic: "Cue Coach",
+    q: "How do I use the Cue Coach?",
+    a: [
+      "Tap Coach. Type a pose, tap the big mic and cue it out loud as if you're teaching. Tap again to stop, then Get my scorecard.",
+      "You get a score out of 100, one thing that worked and one to try next. Tap See full breakdown for every detail, rewrites and a model cue.",
+    ],
+    for: ["trainee", "teacher"],
+    href: "/app/coach",
+    link: "Open the Coach",
+  },
+  {
+    id: "coach-kinds",
+    topic: "Cue Coach",
+    q: "What else can I practice?",
+    a: [
+      "Teach a class: teach a few minutes out loud and get feedback on pacing and words per minute.",
+      "Dharma talk: practice the theme talk you open or close with.",
+      "Under More ways to practice: review a sequence and its transitions, find creative transitions, or ask a question.",
+      "Challenges come from your teachers. Sanskrit flashcards help you learn the terms.",
+    ],
+    for: ["trainee", "teacher"],
+  },
+  {
+    id: "coach-settings",
+    topic: "Cue Coach",
+    q: "How do I change the style or level?",
+    a: ["Below the practice, tap Change next to the style and level. Your choice is remembered next time on this device."],
+    for: ["trainee", "teacher"],
+  },
+  {
+    id: "coach-limit",
+    topic: "Cue Coach",
+    q: "How many practices can I do, and do they count?",
+    a: [
+      "Trainees have 10 practices a day, refreshed at midnight Eastern. Sanskrit flashcards don't count toward the limit.",
+      "Scored practices add Professional Essentials hours for the time you spent, waiting for your teacher's approval. Teachers can see your scores and leave notes.",
+    ],
+    for: ["trainee", "teacher"],
+  },
+  {
+    id: "coach-mic",
+    topic: "Cue Coach",
+    q: "The mic isn't working",
+    a: [
+      "Allow the microphone for this site when your browser asks. If you said no before, allow it in your browser's site settings.",
+      "Chrome, Edge and Safari can turn speech into text. In other browsers, use the microphone on your keyboard, or type.",
+    ],
+    for: ["trainee", "teacher"],
+  },
+  {
+    id: "classes-join",
+    topic: "Classes and the Library",
+    q: "How do I join a live class?",
+    a: [
+      "Tap Classes. For in person, tap Save me a spot in person. For the live stream, the link appears on the class when it's time.",
+      "Live classes and workshops are included for trainees, graduates, teachers and active members. Free accounts can buy a single class.",
+    ],
+    for: ["trainee", "member"],
+    href: "/app/classes",
+    link: "See classes",
+  },
+  {
+    id: "library",
+    topic: "Classes and the Library",
+    q: "Where is the Library?",
+    a: ["Tap Classes, then Library. Members, trainees and graduates watch the whole library; free accounts can buy single classes."],
+    for: ALL,
+    href: "/app/library",
+    link: "Open the Library",
+  },
+  {
+    id: "community-spaces",
+    topic: "Community",
+    q: "Who can see my post?",
+    a: [
+      "School is for trainees, graduates and teachers. Everyone is open to every account, including members and free accounts.",
+      "Tick Keep it private when you post, and only you and the teachers will see it.",
+    ],
+    for: ALL,
+  },
+  {
+    id: "community-ask",
+    topic: "Community",
+    q: "How do I ask a question?",
+    a: ["Tap Community, then Ask a question. Trainees and graduates choose School or Everyone first. Replies arrive in your bell."],
+    for: ALL,
+    href: "/app/community",
+    link: "Go to Community",
+  },
+  {
+    id: "membership",
+    topic: "Membership and payments",
+    q: "How do I become a member, or change my membership?",
+    a: [
+      "Tap More, then Settings, then Your plan. Choose monthly or yearly to join.",
+      "Members can tap Manage membership there to change their card or plan, or cancel.",
+    ],
+    for: ["member"],
+    href: "/app/settings#membership",
+    link: "Open Your plan",
+  },
+  {
+    id: "enrol",
+    topic: "Membership and payments",
+    q: "How do I join a teacher training?",
+    a: ["Tap More, then Settings, then Join a teacher training. Your price is locked in when you ask to join, and a teacher approves your place."],
+    for: ["member"],
+    href: "/app/enrol",
+    link: "Join a teacher training",
+  },
+  {
+    id: "teach-review",
+    topic: "Teaching",
+    q: "How do I review and return work?",
+    a: [
+      "Tap Teach, then Review. Open a submission, add your comments, then tap Pass, or Needs revision to send it back.",
+      "The student is told in their bell straight away.",
+    ],
+    for: TEACHERS,
+    href: "/teach/review",
+    link: "Go to Review",
+  },
+  {
+    id: "teach-hours",
+    topic: "Teaching",
+    q: "How do I confirm hours?",
+    a: ["In Review, open Hours. Tap Confirm, or Not counted, on each log. Hours from Cue Coach practices are there too."],
+    for: TEACHERS,
+    href: "/teach/hours",
+    link: "Go to Hours",
+  },
+  {
+    id: "teach-coach",
+    topic: "Teaching",
+    q: "How do I see students' Cue Coach practices and set challenges?",
+    a: [
+      "In Review, open Cue Coach to see practices that count toward hours. Open one to leave a note; the student is told.",
+      "Open Challenges to set one for a cohort or a whole training, with a due date. Trainees get it in their bell, and you see their best scores.",
+    ],
+    for: TEACHERS,
+    href: "/teach/coach",
+    link: "Go to Cue Coach",
+  },
+  {
+    id: "teach-dates",
+    topic: "Teaching",
+    q: "How do I set when modules open?",
+    a: ["Tap Curriculum, then Cohorts. Open a cohort and set each module's date. Students are told on the day."],
+    for: TEACHERS,
+    href: "/teach/cohorts",
+    link: "Go to Cohorts",
+  },
+  {
+    id: "teach-curriculum",
+    topic: "Teaching",
+    q: "How do I edit a module?",
+    a: [
+      "Tap Curriculum and open a module. Type a step's number to move it, edit its title or type in place, or move it into another module.",
+      "Essays default to a 3,000-word maximum; raise it on the essay if you'd like.",
+    ],
+    for: TEACHERS,
+    href: "/teach/content",
+    link: "Go to Curriculum",
+  },
+  {
+    id: "teach-student-view",
+    topic: "Teaching",
+    q: "How do I see what students see?",
+    a: ["Tap Student view at the top. Tap Teach to come back."],
+    for: TEACHERS,
+  },
+  {
+    id: "teach-roles",
+    topic: "Teaching",
+    q: "How do I choose which sections each kind of account sees?",
+    a: ["Admins: tap People, then Roles. Switch sections on or off for each role, or add a custom role and give it to a person on their page."],
+    for: TEACHERS,
+    href: "/teach/roles",
+    link: "Go to Roles",
+  },
+];
+
+/** The topics for this person. Teachers also see what students are told, so they can help. */
+export function helpFor(audience: Audience): HelpTopic[] {
+  if (audience === "teacher") return HELP;
+  return HELP.filter((h) => h.for.includes(audience));
+}
+
+/** Topics matching every word typed, in the question or the answer. */
+export function searchHelp(topics: HelpTopic[], query: string): HelpTopic[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return topics;
+  return topics.filter((t) => {
+    const text = `${t.topic} ${t.q} ${t.a.join(" ")}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}

@@ -2,7 +2,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 import { useFake } from "@/test/mockServer";
-import { changeEmail, saveName, saveNotificationSettings, setPassword } from "@/app/app/settings/actions";
+import { changeEmail, saveMenu, saveName, saveNotificationSettings, setPassword } from "@/app/app/settings/actions";
 
 const ME = { id: "me", email: "ana@example.com" };
 
@@ -83,5 +83,31 @@ describe("saveName", () => {
   it("asks for a name", async () => {
     useFake({ user: ME });
     expect(await saveName("  ")).toEqual({ ok: false, error: "Please add your name." });
+  });
+});
+
+describe("saveMenu", () => {
+  it("saves the places in order, without repeats or unknown places", async () => {
+    const f = useFake({ user: ME });
+    expect(await saveMenu("app", ["coach", "hours", "coach", "nope"])).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ table: "profiles", values: { menu_tabs: ["coach", "hours"] }, filters: [["id", "me"]] });
+  });
+  it("saves the teaching menu separately, and null brings back the usual menu", async () => {
+    const f = useFake({ user: ME });
+    expect(await saveMenu("teach", ["people", "review"])).toEqual({ ok: true });
+    expect(await saveMenu("app", null)).toEqual({ ok: true });
+    expect(f.calls.update[0].values).toEqual({ teach_menu_tabs: ["people", "review"] });
+    expect(f.calls.update[1].values).toEqual({ menu_tabs: null });
+  });
+  it("keeps the menu to four places after Home", async () => {
+    useFake({ user: ME });
+    expect(await saveMenu("app", ["training", "hours", "coach", "classes", "library"])).toEqual({
+      ok: false,
+      error: "Your menu holds up to four places after Home.",
+    });
+  });
+  it("asks you to sign in first", async () => {
+    useFake({ user: null });
+    expect(await saveMenu("app", ["coach"])).toEqual({ ok: false, error: "Please sign in again." });
   });
 });

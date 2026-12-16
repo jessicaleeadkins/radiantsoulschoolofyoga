@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, mainButton, secondaryButton } from "@/components/ui";
+import { GuideCard } from "@/components/GuideCard";
 
 export default async function TeachToday() {
   await requireStaff();
@@ -16,6 +17,7 @@ export default async function TeachToday() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-medium text-brand">Today</h1>
+      <GuideCard />
       <section className={`${card} flex flex-col gap-4`}>
         <Link href="/teach/review" className={mainButton}>
           Work to review ({toReview})

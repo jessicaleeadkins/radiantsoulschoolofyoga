@@ -3,7 +3,6 @@ import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { modeLabel } from "@/lib/coach";
 import { easternToday } from "@/lib/pricing";
-import { SubNav, COACH_PAGES } from "@/components/SubNav";
 import { cardFlush, muted, pageTitle } from "@/components/ui";
 
 export const metadata = { title: "Challenges · Cue Coach" };
@@ -52,7 +51,9 @@ export default async function ChallengesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SubNav label="Cue Coach" items={COACH_PAGES} current="/app/coach/challenges" />
+      <Link href="/app/coach" className="self-start text-sm text-brand underline underline-offset-4">
+        ← Coach
+      </Link>
       <div>
         <h1 className={pageTitle}>Challenges</h1>
         <p className={muted}>Your teachers set these. Each one is a practice, so it counts toward your daily practices and your hours.</p>

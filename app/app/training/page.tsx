@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/SectionTabs";
 import Link from "next/link";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -35,6 +36,7 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-col gap-5">
+      <SectionTabs group="training" current="/app/training" />
       <div>
         <p className="text-accent">{PROGRAMS[program].name}</p>
         <h1 className={pageTitle}>{enrolled ? "My Training" : "Coursework"}</h1>

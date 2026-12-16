@@ -77,6 +77,32 @@ export async function setPassword(password: string, confirm: string): Promise<Re
   return { ok: true };
 }
 
+const MENU_KEYS = {
+  app: ["training", "hours", "coach", "classes", "library", "community"],
+  teach: ["review", "curriculum", "classes", "people"],
+} as const;
+
+/** Saves the places in someone's menu, in order, after Home (or Today). Null goes back to the usual menu. */
+export async function saveMenu(kind: "app" | "teach", picks: string[] | null): Promise<Result> {
+  const { supabase, user } = await me();
+  if (!user) return SIGN_IN_AGAIN;
+  if (kind !== "app" && kind !== "teach") return { ok: false, error: "Please choose a menu." };
+  let value: string[] | null = null;
+  if (picks !== null) {
+    if (!Array.isArray(picks)) return { ok: false, error: "Please choose your places again." };
+    const allowed: readonly string[] = MENU_KEYS[kind];
+    value = [...new Set(picks.map(String))].filter((k) => allowed.includes(k));
+    if (value.length > 4) return { ok: false, error: "Your menu holds up to four places after Home." };
+  }
+  const { error } = await supabase
+    .from("profiles")
+    .update(kind === "app" ? { menu_tabs: value } : { teach_menu_tabs: value })
+    .eq("id", user.id);
+  if (error) return failed("saveMenu", error);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function saveName(raw: string): Promise<Result> {
   const { supabase, user } = await me();
   if (!user) return SIGN_IN_AGAIN;

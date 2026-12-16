@@ -1,4 +1,6 @@
-import { requireProfile } from "@/lib/auth";
+import { getSections, isStaffRole, requireProfile } from "@/lib/auth";
+import { appChoices, appPicks, teachChoices, teachPicks, type Choice } from "@/lib/nav";
+import { MenuPicker } from "./MenuPicker";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, pageTitle, sectionTitle, muted, secondaryButton } from "@/components/ui";
 import { EmailForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
@@ -49,6 +51,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // A change waiting for confirmation shows until the link in the email is used.
   const pendingEmail = auth.user?.new_email ?? null;
   const isStudent = profile.level === "trainee" || profile.level === "alumni";
+  const sections = await getSections();
+  const staff = isStaffRole(profile.role);
+  const asChoices = (list: Choice[]) => list.map((c) => ({ key: c.key, label: c.tab.label, icon: c.tab.icon, about: c.about }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,7 +77,37 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <PasswordForm />
       </section>
 
-      <section className={`${card} flex flex-col gap-3`} aria-labelledby="notifications">
+      <section id="menu" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="menu-title">
+        <h2 id="menu-title" className={sectionTitle}>
+          Your menu
+        </h2>
+        <p className={muted}>Choose the places you use most and their order. Everything else is one tap away under More, at the top of the screen.</p>
+        <MenuPicker
+          kind="app"
+          first="Home"
+          choices={asChoices(appChoices(sections))}
+          initial={appPicks(sections, profile.menu_tabs)}
+          usual={appPicks(sections)}
+        />
+      </section>
+
+      {staff && (
+        <section className={`${card} flex flex-col gap-3`} aria-labelledby="teach-menu-title">
+          <h2 id="teach-menu-title" className={sectionTitle}>
+            Your teaching menu
+          </h2>
+          <p className={muted}>The tabs you see in Teach mode, after Today.</p>
+          <MenuPicker
+            kind="teach"
+            first="Today"
+            choices={asChoices(teachChoices(profile.role, sections))}
+            initial={teachPicks(profile.role, sections, profile.teach_menu_tabs)}
+            usual={teachPicks(profile.role, sections)}
+          />
+        </section>
+      )}
+
+      <section id="notifications-card" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="notifications">
         <h2 id="notifications" className={sectionTitle}>
           Notifications
         </h2>
