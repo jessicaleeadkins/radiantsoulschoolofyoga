@@ -64,15 +64,19 @@ export default async function StudentHome() {
     );
   }
 
+  const nextClass = nextLive.data ? { title: nextLive.data.title, when: classTimeLabel(nextLive.data.starts_at) } : null;
+  const { data: interest } = await supabase.from("ytt_interest").select("program").eq("user_id", profile.id).maybeSingle();
+
   return (
-    <div className="flex flex-col gap-6">
-      <GuideCard />
-      {classesIncluded(profile) && profile.level !== "trainee" && <PracticeCard />}
+    <div className="flex flex-col gap-4">
       <HomeDashboard
         level={profile.level}
         firstName={profile.full_name?.split(" ")[0] ?? null}
         announcement={announcement.data}
-        nextClass={nextLive.data ? { title: nextLive.data.title, when: classTimeLabel(nextLive.data.starts_at) } : null}
+        nextClass={nextClass}
+        guide={<GuideCard />}
+        practice={classesIncluded(profile) ? <PracticeCard nextClass={nextClass} /> : null}
+        interested={Boolean(interest)}
         continueLesson={continueLesson}
         hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}
         assignments={assignments}

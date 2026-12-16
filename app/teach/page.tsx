@@ -40,7 +40,7 @@ export default async function TeachToday() {
             Live class
           </Link>
           <Link href="/teach/library" className={secondaryButton}>
-            Library video
+            Video library
           </Link>
           <Link href="/teach/content" className={secondaryButton}>
             Training content

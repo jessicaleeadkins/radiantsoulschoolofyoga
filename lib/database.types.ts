@@ -655,6 +655,49 @@ export type Database = {
         Update: { class_id?: string; user_id?: string; created_at?: string }
         Relationships: []
       }
+      readings: {
+        Row: {
+          id: string
+          title: string
+          author: string | null
+          url: string | null
+          kind: string
+          programs: string[]
+          module_id: string | null
+          note: string | null
+          sort: number
+          published: boolean
+          created_by: string | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          title: string
+          author?: string | null
+          url?: string | null
+          kind?: string
+          programs?: string[]
+          module_id?: string | null
+          note?: string | null
+          sort?: number
+          published?: boolean
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          title?: string
+          author?: string | null
+          url?: string | null
+          kind?: string
+          programs?: string[]
+          module_id?: string | null
+          note?: string | null
+          sort?: number
+          published?: boolean
+        }
+        Relationships: []
+      }
       library_favorites: {
         Row: { user_id: string; class_id: string; created_at: string }
         ComputedFields: never
@@ -1324,6 +1367,7 @@ export type Database = {
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
+      my_reading_programs: { Args: Record<PropertyKey, never>; Returns: string[] }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }

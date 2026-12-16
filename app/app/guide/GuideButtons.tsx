@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { markGuideItem, replayTour, setGuideHidden } from "./actions";
+import { Icon } from "@/components/Icon";
 
 const link = "text-sm font-medium text-brand underline underline-offset-4 disabled:opacity-50";
 
@@ -43,8 +44,22 @@ export function MarkDone({ itemKey, done, byHand }: { itemKey: string; done: boo
   );
 }
 
-export function HideGuide({ hidden }: { hidden: boolean }) {
+export function HideGuide({ hidden, compact = false }: { hidden: boolean; compact?: boolean }) {
   const { pending, error, run } = useAction();
+  if (compact) {
+    return (
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => run(() => setGuideHidden(true))}
+        aria-label="Hide Getting started from Home"
+        title={error ?? "Hide from Home. It stays under More."}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink/50 hover:bg-sand-light disabled:opacity-50"
+      >
+        <Icon name="x" className="h-4 w-4" />
+      </button>
+    );
+  }
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <button type="button" disabled={pending} onClick={() => run(() => setGuideHidden(!hidden))} className={link}>

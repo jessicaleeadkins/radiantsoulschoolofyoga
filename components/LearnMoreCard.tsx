@@ -4,10 +4,10 @@ import { createServerClient } from "@/lib/supabase/server";
 import { InterestButton } from "@/components/InterestButton";
 import { card, eyebrow, muted } from "@/components/ui";
 
-/** "Want to learn more about yoga?": the next step for members and free accounts, and the 300-hour for graduates. */
+/** For graduates: an invitation to the 300-hour training. (Members and free accounts see "Ready to teach?" on Home.) */
 export async function LearnMoreCard() {
   const me = await requireProfile();
-  if (me.role !== "student" || me.level === "trainee") return null;
+  if (me.role !== "student" || me.level !== "alumni") return null;
   const supabase = await createServerClient();
   const { data: interest } = await supabase.from("ytt_interest").select("program").eq("user_id", me.id).maybeSingle();
   const graduate = me.level === "alumni";

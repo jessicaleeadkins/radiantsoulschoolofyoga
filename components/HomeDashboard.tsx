@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { INFO_FORM_URL, RADIANCE_URL } from "@/lib/site";
+import type { ReactNode } from "react";
+import { InterestButton } from "@/components/InterestButton";
 import type { Level } from "@/lib/levels";
 import { AnnouncementCard, type Announcement } from "@/components/AnnouncementCard";
 import { ClassCard } from "@/components/ClassCard";
@@ -16,6 +17,12 @@ type Props = {
   hours: { total: number; required: number } | null;
   assignments: { passed: number; total: number; needsRevision: number } | null;
   recentClasses: { id: string; title: string; url: string; description: string | null; duration_minutes: number | null; style: string | null }[];
+  /** Getting started, kept small, just under the announcement. */
+  guide?: ReactNode;
+  /** Your practice with the next live class inside it; when given, it takes the next class's place. */
+  practice?: ReactNode;
+  /** Whether this person has already asked about teacher training. */
+  interested?: boolean;
 };
 
 function greeting(now = new Date()) {
@@ -23,8 +30,8 @@ function greeting(now = new Date()) {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-/** Home: one clear next step, then progress at a glance, then what's new. */
-export function HomeDashboard({ level, firstName, announcement, nextClass, continueLesson, hours, assignments, recentClasses }: Props) {
+/** Home: what's new from the school, one clear next step, progress at a glance, then your practice. */
+export function HomeDashboard({ level, firstName, announcement, nextClass, continueLesson, hours, assignments, recentClasses, guide, practice, interested = false }: Props) {
   const enrolled = level === "trainee" || level === "alumni";
   const invite = level === "free" || level === "member";
 
@@ -34,6 +41,10 @@ export function HomeDashboard({ level, firstName, announcement, nextClass, conti
         <p className={eyebrow}>{greeting()}</p>
         <h1 className="text-2xl font-medium text-brand">{firstName ?? "Welcome"}</h1>
       </div>
+
+      {announcement && <AnnouncementCard a={announcement} />}
+
+      {guide}
 
       {continueLesson && (
         <Link
@@ -88,9 +99,9 @@ export function HomeDashboard({ level, firstName, announcement, nextClass, conti
         </Link>
       )}
 
-      {announcement && <AnnouncementCard a={announcement} />}
+      {practice}
 
-      {nextClass && (
+      {!practice && nextClass && (
         <Link href="/app/classes" className={`${card} flex items-center gap-4 hover:ring-2 hover:ring-accent`}>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sand-light text-brand">
             <Icon name="video" className="h-6 w-6" />
@@ -127,19 +138,16 @@ export function HomeDashboard({ level, firstName, announcement, nextClass, conti
       {invite && (
         <section aria-labelledby="invite-heading" className="flex flex-col gap-3 rounded-2xl bg-brand p-5 text-white">
           <h2 id="invite-heading" className="text-xl font-medium text-white">
-            Ready to teach?
+            Want to learn more about yoga?
           </h2>
           <p className="text-white/90">
-            Radiance, our 200-hour yoga teacher training, takes the practice you love off the mat and into your life and your teaching.
+            Radiance, our 200-hour teacher training, takes the practice you love off the mat and into your life, whether or not you plan to teach.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <a href={RADIANCE_URL} className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-white hover:bg-sand hover:text-ink">
-              See the 200-hour training
-            </a>
-            <a href={INFO_FORM_URL} className="inline-flex min-h-11 items-center rounded-full border border-white/70 px-5 text-white hover:bg-white/10">
-              Ask a question
-            </a>
-          </div>
+          <p className="text-sm text-white/80">Scholarships are available, funded by every class and membership.</p>
+          <InterestButton already={interested} tone="dark" />
+          <Link href="/app/enrol" className="self-start text-sm font-medium text-white underline underline-offset-4">
+            See the trainings and prices
+          </Link>
         </section>
       )}
     </div>

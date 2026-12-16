@@ -128,7 +128,7 @@ export function NotificationForm({ initial, isStudent }: { initial: Prefs; isStu
   const [pending, start] = useTransition();
   const topics = [
     ...(isStudent ? [{ key: "training" as const, label: "Training", hint: "A module opens, or your teacher returns your work" }] : []),
-    { key: "library" as const, label: "Classes and library", hint: "New videos in the library, and live classes starting soon" },
+    { key: "library" as const, label: "Classes and Video library", hint: "New videos in the Video library, and live classes starting soon" },
     { key: "community" as const, label: "Community", hint: "Announcements, and replies to your posts" },
   ];
   function onSubmit(e: FormEvent) {

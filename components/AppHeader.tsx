@@ -103,7 +103,7 @@ export function AppHeader({
                   <span className="relative">
                     <Icon name={t.icon} className={`h-6 w-6 ${on ? "stroke-[2.25]" : ""} ${loading ? "animate-pulse" : ""}`} />
                   </span>
-                  {t.label}
+                  {t.short ?? t.label}
                 </Link>
               </li>
             );

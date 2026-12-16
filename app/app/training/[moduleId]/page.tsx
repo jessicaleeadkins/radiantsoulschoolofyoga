@@ -5,6 +5,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
 import { ModuleView } from "@/components/ModuleView";
+import { ReadingList } from "@/components/ReadingList";
+import { groupReadings } from "@/lib/readings";
 import { secondaryButton } from "@/components/ui";
 
 export default async function ModulePage({ params }: { params: Promise<{ moduleId: string }> }) {
@@ -20,7 +22,10 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
   }
   if (!program) notFound();
 
-  const training = await loadTraining(supabase, profile.id, program, todayInSchoolTz(new Date()));
+  const [training, { data: readings }] = await Promise.all([
+    loadTraining(supabase, profile.id, program, todayInSchoolTz(new Date())),
+    supabase.from("readings").select("id, title, author, url, kind, programs, module_id, note, sort").eq("module_id", moduleId).eq("published", true),
+  ]);
   const mod = training.modules.find((m) => m.id === moduleId);
   if (!mod || !mod.open) notFound();
 
@@ -43,6 +48,14 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
         latest={training.latest}
         quizIds={training.quizIds}
       />
+      {(readings ?? []).length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="module-reading">
+          <h2 id="module-reading" className="text-lg font-medium text-ink">
+            Reading for this module
+          </h2>
+          <ReadingList items={groupReadings(readings ?? []).flatMap((g) => g.items)} />
+        </section>
+      )}
     </div>
   );
 }
