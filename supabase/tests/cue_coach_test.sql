@@ -23,7 +23,7 @@ select throws_ok($$ update public.coach_sessions set score = 100 $$, '42501', nu
 select throws_ok($$ update public.coach_sessions set teacher_note = 'Great!' $$, '42501', null, 'or write a teacher''s note');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select ok(not 'coach' = any(public.my_sections()), 'members don''t see it');
+select ok('coach' = any(public.my_sections()), 'members see it, for their 3-practice trial');
 select is((select count(*)::int from public.coach_sessions), 0, 'or anyone else''s practices');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';

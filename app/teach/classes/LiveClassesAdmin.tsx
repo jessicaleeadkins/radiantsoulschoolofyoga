@@ -341,7 +341,7 @@ export function LiveClassList({ classes }: { classes: AdminClass[] }) {
           <span>
             <span className="font-medium text-brand">{c.title}</span>
             <span className="block text-sm text-ink/70">
-              {c.when} · {c.access === "free" ? "Free" : "Members"}
+              {c.when} · {c.access === "free" ? "Free community class" : "Members"}
               {c.seriesLabel && ` · ${c.seriesLabel}`}
               {c.hasRecording && " · Recording in the library"}
             </span>

@@ -104,7 +104,7 @@ export function isActive(pathname: string, href: string): boolean {
 }
 
 // Teach mode's main places, shaped like the student tabs. Today is always first.
-const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teach/announcements"] };
+const TODAY: Tab = { label: "Today", href: "/teach", icon: "home", also: ["/teach/announcements", "/teach/interest"] };
 
 export const TEACH_CHOICES: Choice[] = [
   {

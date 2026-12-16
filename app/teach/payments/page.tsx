@@ -181,6 +181,8 @@ export default async function PaymentsPage() {
           initial={{
             membershipMonthly: toDollars(settings?.membership_monthly_cents),
             membershipYearly: toDollars(settings?.membership_yearly_cents),
+            teacherMonthly: toDollars(settings?.teacher_monthly_cents),
+            memberYttPercent: settings?.member_ytt_percent ? String(settings.member_ytt_percent) : "",
             classPrice: toDollars(settings?.class_cents),
             workshopPrice: toDollars(settings?.workshop_cents),
             ytt200Full: toDollars(settings?.ytt200_full_cents),

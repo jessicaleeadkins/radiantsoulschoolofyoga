@@ -73,6 +73,22 @@ export function PricesForm({ initial, previews }: { initial: Record<string, stri
         <p className="font-medium sm:col-span-2">Membership: live stream, library and Community</p>
         <Money name="membershipMonthly" label="Monthly" value={initial.membershipMonthly} />
         <Money name="membershipYearly" label="Yearly (optional)" value={initial.membershipYearly} hint="Leave empty to offer monthly only." />
+        <Money
+          name="teacherMonthly"
+          label="Teacher membership, monthly"
+          value={initial.teacherMonthly}
+          hint="For certified teachers: the membership plus the Cue Coach. Leave empty to hide it."
+        />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Members&rsquo; tuition discount</span>
+          <span className="flex items-center gap-2">
+            <input name="memberYttPercent" inputMode="numeric" defaultValue={initial.memberYttPercent} className={`${field} w-full`} />
+            <span aria-hidden="true" className="text-ink/60">
+              %
+            </span>
+          </span>
+          <span className="text-sm text-ink/60">Off teacher training for active members, shown in their invitations. Leave empty for none.</span>
+        </label>
       </fieldset>
       <fieldset className={`${card} grid gap-3 sm:grid-cols-2`}>
         <legend className="sr-only">Single classes</legend>

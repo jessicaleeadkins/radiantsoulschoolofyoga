@@ -18,19 +18,25 @@ async function me() {
   return { supabase, user };
 }
 
-/** Start a membership: Stripe's checkout page, monthly or yearly. */
-export async function startMembership(interval: "month" | "year"): Promise<Result> {
+/**
+ * Start a membership: Stripe's checkout page. The $25 membership is monthly or yearly; the Teacher membership
+ * (everything in the membership plus the Cue Coach) is monthly, for teachers who confirm they're certified.
+ */
+export async function startMembership(interval: "month" | "year", plan: "member" | "teacher" = "member", certified = false): Promise<Result> {
   if (!stripeReady()) return NOT_READY;
+  const teacher = plan === "teacher";
+  if (teacher && !certified) return { ok: false, error: "Please confirm you're a certified yoga teacher." };
+  if (teacher && interval !== "month") return { ok: false, error: "The Teacher membership is monthly." };
   const { supabase, user } = await me();
   if (!user) return { ok: false, error: "Please sign in again." };
   const [{ data: prices }, { data: membership }] = await Promise.all([
-    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents").maybeSingle(),
+    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, teacher_monthly_cents").maybeSingle(),
     supabase.from("memberships").select("status").eq("user_id", user.id).maybeSingle(),
   ]);
   if (["active", "trialing", "past_due"].includes(membership?.status ?? "")) {
     return { ok: false, error: "You're already a member. Manage it in Settings." };
   }
-  const amount = interval === "year" ? prices?.membership_yearly_cents : prices?.membership_monthly_cents;
+  const amount = teacher ? prices?.teacher_monthly_cents : interval === "year" ? prices?.membership_yearly_cents : prices?.membership_monthly_cents;
   if (!amount) return { ok: false, error: interval === "year" ? "Yearly membership isn't offered right now." : NOT_READY_TEXT };
 
   try {
@@ -45,12 +51,14 @@ export async function startMembership(interval: "month" | "year"): Promise<Resul
             currency: "usd",
             unit_amount: amount,
             recurring: { interval },
-            product_data: { name: "Radiant Soul Membership", description: "Live-stream classes, the class library and Community" },
+            product_data: teacher
+              ? { name: "Radiant Soul Teacher Membership", description: "Live classes, the class library, Community and the Cue Coach" }
+              : { name: "Radiant Soul Membership", description: "Live-stream classes, the class library and Community" },
           },
         },
       ],
-      metadata: { user_id: user.id, kind: "membership" },
-      subscription_data: { metadata: { user_id: user.id } },
+      metadata: { user_id: user.id, kind: "membership", plan },
+      subscription_data: { metadata: { user_id: user.id, plan } },
       custom_text: { submit: { message: SCHOLARSHIP } },
       success_url: `${siteUrl()}/app/settings?checkout={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl()}/app/settings`,

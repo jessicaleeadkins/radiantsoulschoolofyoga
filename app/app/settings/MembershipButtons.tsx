@@ -60,3 +60,30 @@ export function ManageButton() {
     </div>
   );
 }
+
+/** The Teacher membership: for certified teachers, who confirm it before checkout. */
+export function TeacherJoin({ monthly }: { monthly: string }) {
+  const { error, pending, go } = useGo();
+  const [certified, setCertified] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex items-start gap-3">
+        <input type="checkbox" checked={certified} onChange={(e) => setCertified(e.target.checked)} className="mt-1 h-5 w-5 accent-brand" />
+        <span>I&rsquo;m a certified yoga teacher.</span>
+      </label>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => go(() => startMembership("month", "teacher", certified))}
+        className={`${secondaryButton} self-start`}
+      >
+        {pending ? "Opening checkout…" : `Join as a teacher · ${monthly}/month`}
+      </button>
+      {error && (
+        <p role="alert" className="text-red-800">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

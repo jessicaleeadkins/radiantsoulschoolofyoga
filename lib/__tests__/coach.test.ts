@@ -1,4 +1,5 @@
 import {
+  coachAccess,
   isMode,
   MODE_INFO,
   MODES,
@@ -228,5 +229,17 @@ describe("isMode and MODE_INFO", () => {
     expect(isMode("nope")).toBe(false);
     expect(isMode(undefined)).toBe(false);
     expect(MODES.every((m) => Boolean(MODE_INFO[m.value].title))).toBe(true);
+  });
+});
+
+describe("coachAccess", () => {
+  it("gives trainees and Teacher members 10 a day, staff 50, members and graduates a 3-practice trial", () => {
+    expect(coachAccess({ role: "student", level: "trainee" }, false)).toEqual({ kind: "daily", limit: 10 });
+    expect(coachAccess({ role: "student", level: "member" }, true)).toEqual({ kind: "daily", limit: 10 });
+    expect(coachAccess({ role: "student", level: "alumni" }, true)).toEqual({ kind: "daily", limit: 10 });
+    expect(coachAccess({ role: "admin", level: "free" }, false)).toEqual({ kind: "daily", limit: 50 });
+    expect(coachAccess({ role: "student", level: "member" }, false)).toEqual({ kind: "trial", limit: 3 });
+    expect(coachAccess({ role: "student", level: "alumni" }, false)).toEqual({ kind: "trial", limit: 3 });
+    expect(coachAccess({ role: "student", level: "free" }, false)).toEqual({ kind: "none" });
   });
 });

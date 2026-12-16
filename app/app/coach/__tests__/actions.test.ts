@@ -90,6 +90,20 @@ describe("runCoach", () => {
     expect(r).toMatchObject({ ok: true, loggedMinutes: null });
     expect(f.calls.insert.some((c) => c.table === "practice_logs")).toBe(false);
   });
+  it("gives members a 3-practice trial, then points to the Teacher membership", async () => {
+    setup({ level: "member", program: null, used: 2 });
+    expect(await runCoach(CUE)).toMatchObject({ ok: true, remaining: 0 });
+    setup({ level: "member", program: null, used: 3 });
+    expect(await runCoach(CUE)).toEqual({
+      ok: false,
+      error: "You've used your 3 free practices. The Teacher membership or teacher training gives you more.",
+      remaining: 0,
+    });
+  });
+  it("turns away free accounts", async () => {
+    setup({ level: "free", program: null, sections: ["classes", "community", "library"] });
+    expect(await runCoach(CUE)).toEqual({ ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." });
+  });
   it("stops at 10 practices a day", async () => {
     setup({ used: 10 });
     expect(await runCoach(CUE)).toEqual({ ok: false, error: "You've used all 10 practices for today. They refresh at midnight.", remaining: 0 });
@@ -97,7 +111,7 @@ describe("runCoach", () => {
   });
   it("is for trainees and teachers", async () => {
     setup({ level: "member", sections: ["classes"] });
-    expect(await runCoach(CUE)).toEqual({ ok: false, error: "The Cue Coach is part of teacher training." });
+    expect(await runCoach(CUE)).toEqual({ ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." });
   });
   it("lets teachers choose the level and doesn't log their hours", async () => {
     const f = setup({ role: "teacher", level: "free", program: null, sections: [] });

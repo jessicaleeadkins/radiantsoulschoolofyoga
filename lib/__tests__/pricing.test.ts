@@ -75,3 +75,15 @@ describe("activeSpecial and classSale", () => {
     expect(classSale(1200, { ...on, special_classes: false }, TODAY)).toEqual({ price: 1200, was: null, name: null });
   });
 });
+
+describe("members' tuition discount", () => {
+  const off = { ...base, ytt200_early_on: false, special_on: false, member_ytt_percent: 15 };
+  it("takes the members' percent off for members only", () => {
+    expect(tuitionQuote(off, "200HR", "deposit", TODAY, true)!.discounts).toEqual([{ label: "Members' discount", cents: Math.round((off.ytt200_full_cents! * 15) / 100), until: null }]);
+    expect(tuitionQuote(off, "200HR", "deposit", TODAY, false)!.discounts).toEqual([]);
+  });
+  it("doesn't add up with the early bird: the bigger one applies", () => {
+    const both = { ...off, ytt200_early_on: true, ytt200_early_off_cents: 1, ytt200_early_until: null };
+    expect(tuitionQuote(both, "200HR", "deposit", TODAY, true)!.discounts.map((d) => d.label)).toEqual(["Members' discount"]);
+  });
+});
