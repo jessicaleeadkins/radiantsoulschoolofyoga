@@ -1,0 +1,160 @@
+import type { CoachResult, LanguageCheck } from "@/lib/coach";
+
+function band(score: number) {
+  if (score >= 85) return { label: "Beautiful", tone: "text-teal" };
+  if (score >= 70) return { label: "Strong", tone: "text-teal" };
+  if (score >= 50) return { label: "Growing", tone: "text-accent" };
+  return { label: "Keep practicing", tone: "text-accent" };
+}
+
+/** The coach's feedback: score, each criterion, what worked, what to try, and the extras for each mode. */
+export function Scorecard({ result, language }: { result: CoachResult; language?: LanguageCheck | null }) {
+  const overall = result.overall;
+  return (
+    <div className="flex flex-col gap-5">
+      {typeof overall === "number" && (
+        <div className="flex items-center gap-4">
+          <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full bg-brand text-white">
+            <span className="text-2xl font-semibold leading-none">{overall}</span>
+            <span className="text-[0.65rem] uppercase tracking-wider">of 100</span>
+          </div>
+          <p className={`text-lg font-medium ${band(overall).tone}`}>{band(overall).label}</p>
+        </div>
+      )}
+
+      {result.scores && (
+        <ul className="flex flex-col gap-3">
+          {result.scores.map((s) => (
+            <li key={s.key}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-medium">{s.label}</span>
+                <span className="text-sm text-ink/70">{s.score === null ? "Not judged" : `${s.score}/5`}</span>
+              </div>
+              {s.score !== null && (
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-sand-light" aria-hidden="true">
+                  <div className="h-full rounded-full bg-teal" style={{ width: `${(s.score / 5) * 100}%` }} />
+                </div>
+              )}
+              {s.note && <p className="mt-1 text-sm text-ink/70">{s.note}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {language && (language.directive.length > 0 || language.invitational.length > 0) && (
+        <div className="flex flex-col gap-2">
+          <h3 className="font-medium text-brand">Language check</h3>
+          {language.invitational.length > 0 && (
+            <p className="text-sm">
+              <span className="text-teal">Invitational words you used:</span> {language.invitational.join(", ")}
+            </p>
+          )}
+          {language.directive.map((d) => (
+            <p key={d.phrase} className="text-sm">
+              <span className="rounded bg-sand-light px-1.5 py-0.5 font-medium">&ldquo;{d.phrase}&rdquo;</span> → try {d.suggestion}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {result.answer && <p className="whitespace-pre-line">{result.answer}</p>}
+
+      {result.strengths && result.strengths.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">What worked</h3>
+          <ul className="mt-1 list-disc pl-5">
+            {result.strengths.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {result.improvements && result.improvements.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Try next time</h3>
+          <ul className="mt-1 list-disc pl-5">
+            {result.improvements.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {result.rewrites && result.rewrites.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Rewrites</h3>
+          <ul className="mt-1 flex flex-col gap-2">
+            {result.rewrites.map((r) => (
+              <li key={r.original} className="text-sm">
+                <s className="text-ink/60">{r.original}</s> → <span className="text-teal">{r.better}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {result.transitions && result.transitions.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Transitions</h3>
+          <ol className="mt-2 flex flex-col gap-2">
+            {result.transitions.map((t, i) => (
+              <li key={i} className={`rounded-xl p-3 text-sm ${t.verdict === "rough" ? "bg-sand-light" : ""}`}>
+                <span className="font-medium">
+                  {t.from} → {t.to}
+                </span>{" "}
+                <span className={t.verdict === "rough" ? "text-accent" : "text-teal"}>{t.verdict === "rough" ? "rough" : "smooth"}</span>
+                {t.why && <span className="block text-ink/70">{t.why}</span>}
+                {t.try && <span className="block">Try: {t.try}</span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {result.suggested_sequence && result.suggested_sequence.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Suggested order</h3>
+          <ol className="mt-1 list-decimal pl-5 text-sm">
+            {result.suggested_sequence.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {result.ideas && result.ideas.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {result.ideas.map((idea) => (
+            <li key={idea.name} className="rounded-xl bg-sand-light p-4">
+              <p className="font-medium text-brand">{idea.name}</p>
+              <p className="text-sm text-ink/70">
+                {idea.from} → {idea.to}
+              </p>
+              <p className="mt-2">{idea.how}</p>
+              {idea.cue && <p className="mt-2 italic">&ldquo;{idea.cue}&rdquo;</p>}
+              {idea.breath && <p className="mt-1 text-sm">Breath: {idea.breath}</p>}
+              {idea.watch_for && <p className="mt-1 text-sm text-ink/70">Watch for: {idea.watch_for}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {result.example_cue && (
+        <div className="rounded-xl bg-sand-light p-4">
+          <h3 className="font-medium text-brand">A model cue</h3>
+          <p className="mt-1 italic">&ldquo;{result.example_cue}&rdquo;</p>
+        </div>
+      )}
+      {result.subtle_anatomy && (
+        <div>
+          <h3 className="font-medium text-brand">Subtle anatomy</h3>
+          <p className="mt-1">{result.subtle_anatomy}</p>
+        </div>
+      )}
+      {result.adjustment && (
+        <div>
+          <h3 className="font-medium text-brand">Hands-on adjustment</h3>
+          <p className="mt-1">{result.adjustment}</p>
+        </div>
+      )}
+    </div>
+  );
+}

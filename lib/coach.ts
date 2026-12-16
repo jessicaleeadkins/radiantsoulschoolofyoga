@@ -457,3 +457,28 @@ export function parseCoachReply(raw: string, r: Pick<CoachRequest, "mode" | "dep
   }
   return out;
 }
+
+/** Midnight in New York, as a moment in time: the daily practice limit resets then. */
+export function startOfEasternDay(now: Date = new Date()): Date {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(now)
+      .map((p) => [p.type, p.value]),
+  );
+  const wall = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  const offset = wall - Math.floor(now.getTime() / 1000) * 1000;
+  return new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day) - offset);
+}
+
+export function modeLabel(mode: string): string {
+  return MODES.find((m) => m.value === mode)?.label ?? "Practice";
+}

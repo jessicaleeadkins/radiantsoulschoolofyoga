@@ -8,6 +8,7 @@ import {
   parseCoachReply,
   parseSequence,
   practiceMinutes,
+  startOfEasternDay,
 } from "@/lib/coach";
 
 describe("languageCheck", () => {
@@ -129,5 +130,12 @@ describe("parseCoachReply", () => {
     expect(parseCoachReply("Sorry, I can't help.", { mode: "cue", depth: "200", style: "Hatha" })).toBeNull();
     expect(parseCoachReply('{"answer":""}', { mode: "ask", depth: "200", style: "Hatha" })).toBeNull();
     expect(parseCoachReply('{"answer":"Try grounding first."}', { mode: "ask", depth: "200", style: "Hatha" })).toEqual({ answer: "Try grounding first.", example_cue: "" });
+  });
+});
+
+describe("startOfEasternDay", () => {
+  it("resets the daily limit at midnight in New York", () => {
+    expect(startOfEasternDay(new Date("2027-01-16T03:00:00Z")).toISOString()).toBe("2027-01-15T05:00:00.000Z");
+    expect(startOfEasternDay(new Date("2027-07-16T12:00:00Z")).toISOString()).toBe("2027-07-16T04:00:00.000Z");
   });
 });

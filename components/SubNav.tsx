@@ -27,6 +27,7 @@ export function SubNav({ label, items, current }: { label: string; items: { href
 export const REVIEW_PAGES = [
   { href: "/teach/review", label: "Work" },
   { href: "/teach/hours", label: "Hours" },
+  { href: "/teach/coach", label: "Cue Coach" },
 ];
 export const CLASS_PAGES = [
   { href: "/teach/classes", label: "Live classes" },

@@ -687,6 +687,58 @@ export type Database = {
         }
         Relationships: []
       }
+      coach_sessions: {
+        Row: {
+          id: string
+          user_id: string
+          mode: string
+          style: string
+          class_level: string
+          depth: string
+          pose: string | null
+          input: string
+          status: string
+          result: Json | null
+          score: number | null
+          minutes: number | null
+          practice_log_id: string | null
+          teacher_note: string | null
+          teacher_note_by: string | null
+          teacher_note_at: string | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          user_id: string
+          mode: string
+          style: string
+          class_level: string
+          depth: string
+          pose?: string | null
+          input: string
+          status?: string
+          result?: Json | null
+          score?: number | null
+          minutes?: number | null
+          practice_log_id?: string | null
+          teacher_note?: string | null
+          teacher_note_by?: string | null
+          teacher_note_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          status?: string
+          result?: Json | null
+          score?: number | null
+          minutes?: number | null
+          practice_log_id?: string | null
+          teacher_note?: string | null
+          teacher_note_by?: string | null
+          teacher_note_at?: string | null
+        }
+        Relationships: []
+      }
       section_access: {
         Row: { role_key: string; section: string }
         ComputedFields: never

@@ -22,14 +22,14 @@ select throws_ok($$ update public.profiles set custom_role = 'trainee' where id 
   '42501', null, 'or give themselves one');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select is(public.my_sections(), array['classes','community','hours','library','training'], 'trainees see their training, hours and the library');
+select is(public.my_sections(), array['classes','coach','community','hours','library','training'], 'trainees see their training, hours, the library and the Cue Coach');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select ok('teach_curriculum' = any(public.my_sections()) and 'library' = any(public.my_sections()), 'teachers see their teaching sections and the library');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 delete from public.section_access where role_key = 'admin';
-select is(array_length(public.my_sections(), 1), 8, 'admins always see everything');
+select is(array_length(public.my_sections(), 1), 9, 'admins always see everything');
 insert into public.access_roles (key, name) values ('c_assist', 'Assistant teacher');
 insert into public.section_access (role_key, section) values ('c_assist', 'teach_review'), ('c_assist', 'community');
 update public.profiles set custom_role = 'c_assist' where id = '00000000-0000-0000-0000-0000000000c1';
