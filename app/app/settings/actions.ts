@@ -78,7 +78,7 @@ export async function setPassword(password: string, confirm: string): Promise<Re
 }
 
 const MENU_KEYS = {
-  app: ["training", "hours", "coach", "classes", "library", "community"],
+  app: ["training", "hours", "reading", "coach", "classes", "library", "community"],
   teach: ["review", "curriculum", "classes", "people"],
 } as const;
 

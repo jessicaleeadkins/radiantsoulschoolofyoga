@@ -13,7 +13,7 @@ export const HELP_TOPICS = [
   "Training",
   "Hours",
   "Cue Coach",
-  "Classes and the Library",
+  "Classes and the Video library",
   "Community",
   "Membership and payments",
   "Teaching",
@@ -87,7 +87,7 @@ export const HELP: HelpTopic[] = [
     topic: "Notifications",
     q: "What shows up in the bell?",
     a: [
-      "Trainees: modules opening, returned work, announcements, replies, new Library classes, classes starting within the hour, and updates about your enrolment and payments.",
+      "Trainees: modules opening, returned work, announcements, replies, new Video library classes, classes starting within the hour, and updates about your enrolment and payments.",
       "Teachers: work and hours to review, new posts and replies, sign-ups, enrolment requests and payments.",
       "Tap a notification to go straight there; it's then marked read. Tap the × to remove one, or Clear all.",
     ],
@@ -97,7 +97,7 @@ export const HELP: HelpTopic[] = [
     id: "bell-settings",
     topic: "Notifications",
     q: "How do I choose what I'm notified about?",
-    a: ["Tap More, then Settings, then Notifications. Turn training, community, and classes and the Library on or off, then tap Save."],
+    a: ["Tap More, then Settings, then Notifications. Turn training, community, and classes and the Video library on or off, then tap Save."],
     for: ALL,
     href: "/app/settings#notifications-card",
     link: "Open Notifications",
@@ -132,6 +132,18 @@ export const HELP: HelpTopic[] = [
     for: STUDENTS,
     href: "/app/assignments",
     link: "See my readings and reflections",
+  },
+  {
+    id: "reading-library",
+    topic: "Training",
+    q: "Where is the student manual?",
+    a: [
+      "Tap Training, then Reading library. Your student manual comes first, then required and recommended books. Tap Open to read one in a new tab.",
+      "A reading your teachers set for a module also shows at the end of that module. 300-hour students see the 200-hour readings too, and graduates keep their readings.",
+    ],
+    for: STUDENTS,
+    href: "/app/reading",
+    link: "Open the Reading library",
   },
   {
     id: "returned",
@@ -225,7 +237,7 @@ export const HELP: HelpTopic[] = [
   },
   {
     id: "classes-join",
-    topic: "Classes and the Library",
+    topic: "Classes and the Video library",
     q: "How do I join a live class?",
     a: [
       "Tap Classes. For in person, tap Save me a spot in person. For the live stream, the link appears on the class when it's time.",
@@ -237,16 +249,16 @@ export const HELP: HelpTopic[] = [
   },
   {
     id: "library",
-    topic: "Classes and the Library",
-    q: "Where is the Library?",
-    a: ["Tap Classes, then Library. Members, trainees and graduates watch the whole library; free accounts can buy single classes."],
+    topic: "Classes and the Video library",
+    q: "Where is the Video library?",
+    a: ["Tap Classes, then Video library. Members, trainees and graduates watch the whole video library; free accounts can buy single classes."],
     for: ALL,
     href: "/app/library",
-    link: "Open the Library",
+    link: "Open the Video library",
   },
   {
     id: "free-class",
-    topic: "Classes and the Library",
+    topic: "Classes and the Video library",
     q: "What is the free community class?",
     a: ["Each month the school chooses one live class that's free for everyone, in person or on the live stream. Look for Free community class on the class in Classes."],
     for: ALL,
@@ -255,7 +267,7 @@ export const HELP: HelpTopic[] = [
   },
   {
     id: "streak",
-    topic: "Classes and the Library",
+    topic: "Classes and the Video library",
     q: "How does my class streak work?",
     a: [
       "Your streak counts the weeks in a row you've taken at least one live class, on the live stream or in person. Join the stream with Join live stream, or save your spot in person, and it counts.",
@@ -265,9 +277,9 @@ export const HELP: HelpTopic[] = [
   },
   {
     id: "favorites",
-    topic: "Classes and the Library",
+    topic: "Classes and the Video library",
     q: "How do I save favorite classes?",
-    a: ["In the Library, tap the heart on any class. Favorites, at the top of the Library, shows the ones you've saved."],
+    a: ["In the Video library, tap the heart on any class. Favorites, at the top of the Video library, shows the ones you've saved."],
     for: ALL,
     href: "/app/library?favorites=1",
     link: "Your favorites",
@@ -292,6 +304,18 @@ export const HELP: HelpTopic[] = [
     for: ["member"],
     href: "/app/enrol",
     link: "See the trainings",
+  },
+  {
+    id: "teach-reading",
+    topic: "Teaching",
+    q: "How do I add the student manual or a book?",
+    a: [
+      "Go to Teach, then Curriculum, then Reading library. Add a title and a link (a Google Drive file, a PDF or where to buy the book), choose the training, and tap Add reading.",
+      "Choose a module to show it at the end of that module too. Tap Hide to take a reading down without deleting it.",
+    ],
+    for: TEACHERS,
+    href: "/teach/reading",
+    link: "Open the Reading library",
   },
   {
     id: "teach-interest",

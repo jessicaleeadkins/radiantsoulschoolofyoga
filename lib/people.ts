@@ -48,7 +48,7 @@ export const PURCHASE_LABEL: Record<string, string> = {
   membership: "Membership",
   class: "Class",
   workshop: "Workshop",
-  library: "Library video",
+  library: "Video library class",
   ytt_full: "Tuition, in full",
   ytt_deposit: "Tuition deposit",
   ytt_plan: "Tuition, monthly payment",

@@ -32,5 +32,5 @@ export const REVIEW_PAGES = [
 ];
 export const CLASS_PAGES = [
   { href: "/teach/classes", label: "Live classes" },
-  { href: "/teach/library", label: "Library" },
+  { href: "/teach/library", label: "Video library" },
 ];

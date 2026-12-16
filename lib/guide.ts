@@ -164,11 +164,11 @@ const TRAINEE: GuideItem[] = [
   {
     key: "library",
     section: "library",
-    title: "Watch a class in the Library",
+    title: "Watch a class in the Video library",
     why: "On-demand classes for your own practice, any time.",
-    steps: ["Tap Classes, then Library.", "Pick a class and press play. New classes show up in your bell."],
+    steps: ["Tap Classes, then Video library.", "Pick a class and press play. New classes show up in your bell."],
     href: "/app/library",
-    cta: "Open the Library",
+    cta: "Open the Video library",
   },
 ];
 
@@ -288,11 +288,11 @@ const MEMBER: GuideItem[] = [
   {
     key: "library",
     section: "library",
-    title: "Watch a class in the Library",
+    title: "Watch a class in the Video library",
     why: "On-demand classes for your own practice, any time.",
-    steps: ["Tap Classes, then Library.", "Members watch the full library. On a free account, you can buy single classes."],
+    steps: ["Tap Classes, then Video library.", "Members watch the full video library. On a free account, you can buy single classes."],
     href: "/app/library",
-    cta: "Open the Library",
+    cta: "Open the Video library",
   },
   {
     key: "community",
@@ -307,7 +307,7 @@ const MEMBER: GuideItem[] = [
     key: "membership",
     freeOnly: true,
     title: "Explore membership",
-    why: "Members join live-stream classes free, watch the whole library, and support the scholarship fund.",
+    why: "Members join live-stream classes free, watch the whole video library, and support the scholarship fund.",
     steps: ["Tap More, then Settings, then Your plan.", "Choose monthly or yearly."],
     href: "/app/settings#membership",
     cta: "See membership",
@@ -347,7 +347,7 @@ export const TIPS: Record<Audience, string[]> = {
     "Help, under More, answers the most common questions.",
   ],
   member: [
-    "Check your bell for class reminders and new Library classes.",
+    "Check your bell for class reminders and new Video library classes.",
     "On a phone, add the app to your home screen from your browser's share menu, so it opens like an app.",
     "Help, under More, answers the most common questions.",
   ],
@@ -360,10 +360,10 @@ export function tourSteps(audience: Audience, name: string | null): TourStep[] {
   const hello = name ? `Welcome, ${name.split(" ")[0]}` : "Welcome";
   const menu =
     audience === "trainee"
-      ? "Your main places. Training holds your modules and hours; Classes holds live classes and the Library."
+      ? "Your main places. Training holds your modules and hours; Classes holds live classes and the Video library."
       : audience === "teacher"
         ? "Your main places. Teach, at the top, switches to your teaching tabs; Student view switches back."
-        : "Your main places. Classes holds live classes and the Library.";
+        : "Your main places. Classes holds live classes and the Video library.";
   return [
     { title: `${hello} to Radiant Soul`, body: "Here's a one-minute tour of where things are. You can replay it from More → Getting started." },
     { target: "menu", title: "Your menu", body: menu },
@@ -390,9 +390,9 @@ export function whatsNewSteps(audience: Audience, hasCoach: boolean): TourStep[]
       title: "What's new: a simpler menu",
       body:
         audience === "trainee"
-          ? "Five places now. Hours is inside Training, and the Library is inside Classes."
+          ? "Five places now. Hours is inside Training, and the Video library is inside Classes."
           : audience === "member"
-            ? "A shorter menu. The Library is now inside Classes."
+            ? "A shorter menu. The Video library is now inside Classes."
             : "A shorter menu. In Teach mode your tabs stay the same, and you can reorder them.",
     },
     { target: "more", title: "Make it yours", body: "Choose and order your own menu in More → Settings → Your menu. Help and Getting started are under More too." },

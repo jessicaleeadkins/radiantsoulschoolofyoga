@@ -76,7 +76,7 @@ export default async function TeachLiveClassesPage() {
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Past classes</h2>
-        <p className={muted}>Paste a recording and it goes into the Class Library with the same title and access.</p>
+        <p className={muted}>Paste a recording and it goes into the Video library with the same title and access.</p>
         <LiveClassList classes={rows.filter((r) => r.past).reverse().slice(0, SHOW_UPCOMING)} />
       </section>
     </div>

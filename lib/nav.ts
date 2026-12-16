@@ -2,7 +2,8 @@
 import type { IconName } from "@/components/Icon";
 
 /** `also`: other paths this tab holds, so it stays lit on them. */
-export type Tab = { label: string; href: string; icon: IconName; also?: string[] };
+/** `short`: a shorter name for the phone's bottom bar, where space is tight. */
+export type Tab = { label: string; href: string; icon: IconName; also?: string[]; short?: string };
 
 const HOME: Tab = { label: "Home", href: "/app", icon: "home" };
 
@@ -12,23 +13,27 @@ export type Choice = { key: string; section: string; tab: Tab; about: string };
 export const APP_CHOICES: Choice[] = [
   { key: "training", section: "training", about: "Modules, readings and essays", tab: { label: "Training", href: "/app/training", icon: "book" } },
   { key: "hours", section: "hours", about: "Log and track your hours", tab: { label: "Hours", href: "/app/hours", icon: "clock" } },
+  { key: "reading", section: "training", about: "The student manual and your books", tab: { label: "Reading library", short: "Reading", href: "/app/reading", icon: "reading" } },
   { key: "coach", section: "coach", about: "Practice cues, challenges and Sanskrit", tab: { label: "Coach", href: "/app/coach", icon: "mic" } },
   { key: "classes", section: "classes", about: "Live classes, with the library inside", tab: { label: "Classes", href: "/app/classes", icon: "video" } },
-  { key: "library", section: "library", about: "On-demand classes", tab: { label: "Library", href: "/app/library", icon: "play" } },
+  { key: "library", section: "library", about: "On-demand video classes", tab: { label: "Video library", short: "Videos", href: "/app/library", icon: "play" } },
   { key: "community", section: "community", about: "Posts and replies", tab: { label: "Community", href: "/app/community", icon: "users" } },
 ];
 
 /** Home is always first; up to four places follow it, so the phone menu never passes five. */
 export const MAX_PICKS = 4;
 
-/** The usual menu: Training holds Hours, and Classes holds the Library. */
+/** The usual menu: Training holds Hours and Reading, and Classes holds the Video library. */
 const APP_DEFAULT = ["training", "coach", "classes", "community"];
 // When a role has the inside page but not the outer one, the inside page takes its spot.
 const STANDS_IN: Record<string, string> = { training: "hours", classes: "library" };
 // The pages a tab also holds while they have no tab of their own.
-const HOLDS: Record<string, { key: string; paths: string[] }> = {
-  training: { key: "hours", paths: ["/app/hours", "/app/log"] },
-  classes: { key: "library", paths: ["/app/library"] },
+const HOLDS: Record<string, { key: string; paths: string[] }[]> = {
+  training: [
+    { key: "hours", paths: ["/app/hours", "/app/log"] },
+    { key: "reading", paths: ["/app/reading"] },
+  ],
+  classes: [{ key: "library", paths: ["/app/library"] }],
 };
 
 function available(choices: Choice[], sections: string[]) {
@@ -58,8 +63,8 @@ export function tabsFor(sections: string[], saved?: string[] | null): Tab[] {
     HOME,
     ...picks.map((key) => {
       const tab = APP_CHOICES.find((c) => c.key === key)!.tab;
-      const held = HOLDS[key];
-      const also = [...(key === "training" ? ["/app/assignments"] : []), ...(held && !picks.includes(held.key) ? held.paths : [])];
+      const held = (HOLDS[key] ?? []).filter((h) => !picks.includes(h.key)).flatMap((h) => h.paths);
+      const also = [...(key === "training" ? ["/app/assignments"] : []), ...held];
       return also.length ? { ...tab, also } : tab;
     }),
   ];
@@ -77,6 +82,7 @@ export function moreFor(sections: string[], saved?: string[] | null): Tab[] {
 const SECTION_PATHS: [string, string][] = [
   ["/app/training", "training"],
   ["/app/assignments", "training"],
+  ["/app/reading", "training"],
   ["/app/coach", "coach"],
   ["/app/hours", "hours"],
   ["/app/log", "hours"],
@@ -90,6 +96,7 @@ const SECTION_PATHS: [string, string][] = [
   ["/teach/modules", "teach_curriculum"],
   ["/teach/cohorts", "teach_curriculum"],
   ["/teach/students", "teach_curriculum"],
+  ["/teach/reading", "teach_curriculum"],
   ["/teach/classes", "teach_classes"],
   ["/teach/library", "teach_classes"],
 ];
@@ -117,7 +124,7 @@ export const TEACH_CHOICES: Choice[] = [
     key: "curriculum",
     section: "teach_curriculum",
     about: "Modules, cohorts and students",
-    tab: { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students"] },
+    tab: { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students", "/teach/reading"] },
   },
   {
     key: "classes",

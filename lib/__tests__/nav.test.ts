@@ -9,16 +9,19 @@ describe("tabsFor", () => {
     expect(tabActive("/app/hours", tabs[1])).toBe(true);
     expect(tabActive("/app/log", tabs[1])).toBe(true);
     expect(tabActive("/app/assignments", tabs[1])).toBe(true);
+    expect(tabActive("/app/reading", tabs[1])).toBe(true);
+    expect(tabs.at(3)?.short).toBeUndefined();
+    expect(tabsFor(TRAINEE, ["library"]).at(1)).toMatchObject({ label: "Video library", short: "Videos" });
     expect(tabActive("/app/library/abc", tabs[3])).toBe(true);
   });
   it("gives free accounts and members Home, Classes and Community", () => {
     expect(tabsFor(["community", "library", "classes"]).map((t) => t.label)).toEqual(["Home", "Classes", "Community"]);
   });
   it("puts the inside page in its outer page's spot when the role only has the inside one", () => {
-    expect(tabsFor(["library", "hours"]).map((t) => t.label)).toEqual(["Home", "Hours", "Library"]);
+    expect(tabsFor(["library", "hours"]).map((t) => t.label)).toEqual(["Home", "Hours", "Video library"]);
   });
   it("follows a saved menu, in its order, leaving out what the role can't open", () => {
-    expect(tabsFor(TRAINEE, ["community", "hours", "library"]).map((t) => t.label)).toEqual(["Home", "Community", "Hours", "Library"]);
+    expect(tabsFor(TRAINEE, ["community", "hours", "library"]).map((t) => t.label)).toEqual(["Home", "Community", "Hours", "Video library"]);
     expect(tabsFor(["classes", "community"], ["training", "community"]).map((t) => t.label)).toEqual(["Home", "Community"]);
     expect(tabsFor(TRAINEE, []).map((t) => t.label)).toEqual(["Home"]);
   });
@@ -27,7 +30,7 @@ describe("tabsFor", () => {
       "Home",
       "Coach",
       "Hours",
-      "Library",
+      "Video library",
       "Training",
     ]);
   });
@@ -43,8 +46,8 @@ describe("tabsFor", () => {
 
 describe("moreFor and appChoices", () => {
   it("lists what's left out of the menu, for the More list", () => {
-    expect(moreFor(TRAINEE).map((t) => t.label)).toEqual(["Hours", "Library"]);
-    expect(moreFor(TRAINEE, ["coach"]).map((t) => t.label)).toEqual(["Training", "Hours", "Classes", "Library", "Community"]);
+    expect(moreFor(TRAINEE).map((t) => t.label)).toEqual(["Hours", "Reading library", "Video library"]);
+    expect(moreFor(TRAINEE, ["coach"]).map((t) => t.label)).toEqual(["Training", "Hours", "Reading library", "Classes", "Video library", "Community"]);
   });
   it("offers only the places the role opens", () => {
     expect(appChoices(["classes", "community"]).map((c) => c.key)).toEqual(["classes", "community"]);

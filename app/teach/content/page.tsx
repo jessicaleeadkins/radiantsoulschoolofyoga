@@ -36,9 +36,14 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={pageTitle}>Curriculum</h1>
-        <Link href={`/teach/content/add`} className={mainButton}>
-          Add content
-        </Link>
+        <span className="flex flex-wrap gap-2">
+          <Link href="/teach/reading" className={secondaryButton}>
+            Reading library
+          </Link>
+          <Link href={`/teach/content/add`} className={mainButton}>
+            Add content
+          </Link>
+        </span>
       </div>
 
       <nav aria-label="Program">
