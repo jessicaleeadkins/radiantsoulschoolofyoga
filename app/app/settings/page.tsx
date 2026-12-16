@@ -139,10 +139,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <h2 id="certificate-title" className={sectionTitle}>
             Your certificate
           </h2>
-          <p className={muted}>Your certificate of completion, ready to print or save as a PDF.</p>
-          <Link href="/app/certificate" className={`${secondaryButton} self-start`}>
-            Open my certificate
-          </Link>
+          <p className={muted}>Your certificate of completion will be here once the school adds it. We&rsquo;ll let you know when it&rsquo;s ready.</p>
         </section>
       )}
 

@@ -76,11 +76,11 @@ export const HELP: HelpTopic[] = [
     topic: "Your account",
     q: "Where is my certificate of completion?",
     a: [
-      "Once you graduate, open More, then Settings, then Your certificate. Tap Print or save as PDF to keep a copy.",
+      "Once you graduate, the school adds your certificate to More → Settings → Your certificate, and lets you know when it's ready.",
     ],
     for: STUDENTS,
-    href: "/app/certificate",
-    link: "Open my certificate",
+    href: "/app/settings#certificate",
+    link: "Open Your certificate",
   },
   {
     id: "bell",
