@@ -6,7 +6,7 @@ type Subscription = {
   id: string;
   customer: string;
   status: string;
-  metadata?: { user_id?: string; kind?: string };
+  metadata?: { user_id?: string; kind?: string; plan?: string };
   current_period_end?: number;
   items?: { data?: { current_period_end?: number }[] };
 };
