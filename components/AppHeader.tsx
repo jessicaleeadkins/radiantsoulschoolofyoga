@@ -43,7 +43,7 @@ export function AppHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-sand-light bg-cream/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-20 print:hidden border-b border-sand-light bg-cream/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/app" aria-label="Home">
             <Wordmark />
@@ -84,7 +84,7 @@ export function AppHeader({
       <nav
         aria-label={inTeach ? "Teaching" : "Main"}
         data-tour="menu"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-sand-light bg-white pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:hidden"
+        className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t border-sand-light bg-white pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:hidden"
       >
         <ul className="mx-auto flex max-w-md justify-around">
           {tabs.map((t) => {

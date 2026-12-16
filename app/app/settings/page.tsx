@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getSections, isStaffRole, requireProfile } from "@/lib/auth";
 import { appChoices, appPicks, teachChoices, teachPicks, type Choice } from "@/lib/nav";
 import { MenuPicker } from "./MenuPicker";
@@ -51,6 +52,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // A change waiting for confirmation shows until the link in the email is used.
   const pendingEmail = auth.user?.new_email ?? null;
   const isStudent = profile.level === "trainee" || profile.level === "alumni";
+  const alumni = profile.level === "alumni";
   const sections = await getSections();
   const staff = isStaffRole(profile.role);
   const asChoices = (list: Choice[]) => list.map((c) => ({ key: c.key, label: c.tab.label, icon: c.tab.icon, about: c.about }));
@@ -58,24 +60,91 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-6">
       <h1 className={pageTitle}>Settings</h1>
+      <nav aria-label="Settings sections" className="-mt-2 flex flex-wrap gap-2 text-sm">
+        {[
+          ["#account-card", "Account"],
+          ["#membership", "Your plan"],
+          ...(alumni ? [["#certificate", "Certificate"]] : []),
+          ["#menu", "Your menu"],
+          ["#notifications-card", "Notifications"],
+        ].map(([href, label]) => (
+          <a key={href} href={href} className="rounded-full bg-sand-light px-3 py-1.5 text-brand hover:bg-sand">
+            {label}
+          </a>
+        ))}
+      </nav>
 
-      <section className={`${card} flex flex-col gap-4`} aria-labelledby="account">
+      <section id="account-card" className={`${card} flex scroll-mt-24 flex-col gap-4`} aria-labelledby="account">
         <h2 id="account" className={sectionTitle}>
           Account
         </h2>
+        <p className={muted}>Your name and the email you sign in with.</p>
         <NameForm name={profile.full_name ?? ""} />
         <EmailForm email={email} pendingEmail={pendingEmail} />
       </section>
 
       <section id="password" className={`${card} flex flex-col gap-3 scroll-mt-24`} aria-labelledby="password-title">
         <h2 id="password-title" className={sectionTitle}>
-          Password
+          Sign-in password
         </h2>
         <p className={muted}>
           {reset ? "Choose your new password below." : "Optional. With a password you can sign in without waiting for an email. Emailed links keep working too."}
         </p>
         <PasswordForm />
       </section>
+
+      <section id="membership" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="plan">
+        <h2 id="plan" className={sectionTitle}>
+          Your plan
+        </h2>
+        {joined && (
+          <p role="status" className="rounded-xl bg-sand-light p-3 text-teal">
+            Welcome! You&rsquo;re a member now. Thank you for supporting the scholarship fund.
+          </p>
+        )}
+        <p className="text-lg text-brand">
+          {PLAN_LABEL[profile.level] ?? "Free account"}
+          {isStudent && profile.program ? ` · ${PROGRAM_LABEL[profile.program] ?? profile.program}` : ""}
+          {memberLive && profile.level !== "member" ? " · Membership" : ""}
+        </p>
+        {memberLive ? (
+          <>
+            <p className={muted}>
+              {membership?.status === "past_due"
+                ? "Your last payment didn't go through. Update your card to keep your membership."
+                : renews
+                  ? `Your membership renews on ${renews}.`
+                  : "Your membership is active."}
+            </p>
+            <ManageButton />
+          </>
+        ) : profile.level === "free" && stripeReady() && prices?.membership_monthly_cents ? (
+          <>
+            <p className={muted}>Members join live-stream classes, watch the full class library, and take part in Community. Every membership supports the scholarship fund.</p>
+            <JoinButtons
+              monthly={dollars(prices.membership_monthly_cents)}
+              yearly={prices.membership_yearly_cents ? dollars(prices.membership_yearly_cents) : null}
+            />
+          </>
+        ) : null}
+        {(profile.level === "free" || profile.level === "member") && (
+          <a href="/app/enrol" className="self-start font-medium text-brand underline underline-offset-4">
+            Join a teacher training
+          </a>
+        )}
+      </section>
+
+      {alumni && (
+        <section id="certificate" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="certificate-title">
+          <h2 id="certificate-title" className={sectionTitle}>
+            Your certificate
+          </h2>
+          <p className={muted}>Your certificate of completion, ready to print or save as a PDF.</p>
+          <Link href="/app/certificate" className={`${secondaryButton} self-start`}>
+            Open my certificate
+          </Link>
+        </section>
+      )}
 
       <section id="menu" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="menu-title">
         <h2 id="menu-title" className={sectionTitle}>
@@ -122,46 +191,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         />
       </section>
 
-      <section id="membership" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="plan">
-        <h2 id="plan" className={sectionTitle}>
-          Your plan
-        </h2>
-        {joined && (
-          <p role="status" className="rounded-xl bg-sand-light p-3 text-teal">
-            Welcome! You&rsquo;re a member now. Thank you for supporting the scholarship fund.
-          </p>
-        )}
-        <p className="text-lg text-brand">
-          {PLAN_LABEL[profile.level] ?? "Free account"}
-          {isStudent && profile.program ? ` · ${PROGRAM_LABEL[profile.program] ?? profile.program}` : ""}
-          {memberLive && profile.level !== "member" ? " · Membership" : ""}
-        </p>
-        {memberLive ? (
-          <>
-            <p className={muted}>
-              {membership?.status === "past_due"
-                ? "Your last payment didn't go through. Update your card to keep your membership."
-                : renews
-                  ? `Your membership renews on ${renews}.`
-                  : "Your membership is active."}
-            </p>
-            <ManageButton />
-          </>
-        ) : profile.level === "free" && stripeReady() && prices?.membership_monthly_cents ? (
-          <>
-            <p className={muted}>Members join live-stream classes, watch the full class library, and take part in Community. Every membership supports the scholarship fund.</p>
-            <JoinButtons
-              monthly={dollars(prices.membership_monthly_cents)}
-              yearly={prices.membership_yearly_cents ? dollars(prices.membership_yearly_cents) : null}
-            />
-          </>
-        ) : null}
-        {(profile.level === "free" || profile.level === "member") && (
-          <a href="/app/enrol" className="self-start font-medium text-brand underline underline-offset-4">
-            Join a teacher training
-          </a>
-        )}
-      </section>
+      <p className="text-sm text-ink/70">
+        Need a hand?{" "}
+        <Link href="/app/help" className="font-medium text-brand underline underline-offset-4">
+          Help
+        </Link>{" "}
+        ·{" "}
+        <Link href="/app/guide" className="font-medium text-brand underline underline-offset-4">
+          Getting started
+        </Link>
+      </p>
 
       <form action="/auth/signout" method="post">
         <button type="submit" className={`${secondaryButton} w-full sm:w-auto`}>
