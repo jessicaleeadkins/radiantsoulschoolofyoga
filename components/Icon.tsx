@@ -17,6 +17,8 @@ const PATHS: Record<string, string> = {
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   check: "M5 12.5l4.5 4.5L19 7",
   pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
+  x: "M6 6l12 12M18 6L6 18",
 };
 
 export type IconName = keyof typeof PATHS;

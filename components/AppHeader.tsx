@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { Icon } from "@/components/Icon";
-import { badgeFor, tabActive, tabsFor, teachTabs } from "@/lib/nav";
-import { loadBadges } from "@/app/app/_actions/badges";
+import { NotificationBell } from "@/components/NotificationBell";
+import { tabActive, tabsFor, teachTabs } from "@/lib/nav";
 
 /**
  * Slim top bar everywhere. On phones the main places sit in a bottom tab bar, one tap away;
@@ -16,13 +16,14 @@ export function AppHeader({
   showTeach,
   role,
   sections,
-  badges: initialBadges = {},
+  unread = 0,
 }: {
   showTeach: boolean;
   role: string;
   /** What this person's role sees (Teach → People → Roles). */
   sections: string[];
-  badges?: Record<string, number>;
+  /** Unread notifications for the bell. */
+  unread?: number;
 }) {
   const pathname = usePathname() ?? "/app";
   const inTeach = pathname.startsWith("/teach");
@@ -31,16 +32,7 @@ export function AppHeader({
   // Light up the tapped tab straight away, before the next page has loaded.
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useEffect(() => setPendingHref(null), [pathname]);
-  // Visiting a tab clears its number on the server; ask again after each page change.
-  const [badges, setBadges] = useState(initialBadges);
-  const counted = !pathname.startsWith("/teach") && Object.keys(initialBadges).length > 0;
-  useEffect(() => {
-    if (!counted) return;
-    let live = true;
-    loadBadges()
-      .then((b) => live && setBadges(b))
-      .catch(() => {});
-    return () => {
+  return () => {
       live = false;
     };
   }, [pathname, counted]);
@@ -63,12 +55,12 @@ export function AppHeader({
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${on ? "bg-brand text-white" : "text-brand hover:bg-sand-light"}`}
                 >
                   {t.label}
-                  <Badge value={badgeFor(t.href, badges, pathname)} />
                 </Link>
               );
             })}
           </nav>
-          <div className="flex items-center gap-3 text-sm text-brand">
+          <div className="flex items-center gap-2 text-sm text-brand sm:gap-3">
+            <NotificationBell initialUnread={unread} />
             {showTeach && (
               <Link
                 href={inTeach ? "/app" : "/teach"}
@@ -105,7 +97,6 @@ export function AppHeader({
                 >
                   <span className="relative">
                     <Icon name={t.icon} className={`h-6 w-6 ${on ? "stroke-[2.25]" : ""} ${loading ? "animate-pulse" : ""}`} />
-                    <Badge value={badgeFor(t.href, badges, pathname)} floating />
                   </span>
                   {t.label}
                 </Link>
@@ -115,18 +106,5 @@ export function AppHeader({
         </ul>
       </nav>
     </>
-  );
-}
-
-/** A small count on a tab; screen readers hear it as "N new". */
-function Badge({ value, floating = false }: { value: string | null; floating?: boolean }) {
-  if (!value) return null;
-  return (
-    <span
-      className={`inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[0.7rem] font-semibold leading-5 text-white ${floating ? "absolute -right-3 -top-1.5" : ""}`}
-    >
-      {value}
-      <span className="sr-only"> new</span>
-    </span>
   );
 }
