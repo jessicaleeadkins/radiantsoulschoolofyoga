@@ -192,10 +192,12 @@ export type Criterion = { key: string; label: string };
 export function criteriaFor(mode: Mode, depth: Depth, style: string, opts: { challenge?: boolean } = {}): Criterion[] {
   const nidra = style === "Yoga Nidra";
   const subtle = depth === "300" ? [{ key: "subtle_anatomy", label: "Subtle anatomy and meridians" }] : [];
-  // Theme and Sanskrit go with every practice that's spoken in class; a challenge adds how well it was met.
+  // Theme goes with every practice spoken in class; Sanskrit is coached at the 300-hour level only.
+  // A challenge adds how well it was met.
+  const sanskrit = depth === "300" ? [{ key: "sanskrit", label: "Sanskrit" }] : [];
   const tail: Criterion[] = [
     { key: "theme", label: "Weaving the theme" },
-    { key: "sanskrit", label: "Sanskrit" },
+    ...sanskrit,
     ...(opts.challenge ? [{ key: "challenge", label: "Meets the challenge" }] : []),
   ];
   if (mode === "dharma") {
@@ -206,7 +208,7 @@ export function criteriaFor(mode: Mode, depth: Depth, style: string, opts: { cha
       { key: "voice", label: "Authentic personal voice" },
       { key: "accuracy", label: "Accurate to its sources" },
       { key: "pacing", label: "Length and pacing" },
-      { key: "sanskrit", label: "Sanskrit" },
+      ...sanskrit,
       ...(opts.challenge ? [{ key: "challenge", label: "Meets the challenge" }] : []),
     ];
   }
@@ -367,6 +369,8 @@ export function buildMessages(r: CoachRequest): { role: "system" | "user"; conte
   ]
     .filter(Boolean)
     .join("\n");
+  const sanskritRules = r.depth === "300" ? SANSKRIT_RULES : "Don't comment on Sanskrit at this level.";
+  const sanskritShape = r.depth === "300" ? `\n  ${SANSKRIT_SHAPE},` : "";
   const stats = speakingStats(r.text, r.seconds);
   const timing = stats.seconds
     ? `They spoke ${stats.words} words in ${Math.floor(stats.seconds / 60)}m ${stats.seconds % 60}s (about ${stats.wpm} words a minute).`
@@ -380,12 +384,11 @@ export function buildMessages(r: CoachRequest): { role: "system" | "user"; conte
 """${r.text}"""
 
 ${context}
-${SANSKRIT_RULES}
+${sanskritRules}
 
 Score it against the standards. ${JSON_RULES}
 {
-  ${scoreShape},
-  ${SANSKRIT_SHAPE},
+  ${scoreShape},${sanskritShape}
   "strengths": ["2-3 specific things that worked, quoting their words where you can"],
   "improvements": ["2-4 specific, kind suggestions"],
   "rewrites": [{"original": "a phrase they used", "better": "a trauma-informed rewrite"}],
@@ -399,12 +402,11 @@ Score it against the standards. ${JSON_RULES}
 """${r.text}"""
 
 ${context}
-${SANSKRIT_RULES}
+${sanskritRules}
 
 Review the order of poses, how each transition flows into the next, the arc of the class, counterposes and safety for the level. If cues are included, also judge their language; if not, give trauma_informed a null score. ${JSON_RULES}
 {
-  ${scoreShape},
-  ${SANSKRIT_SHAPE},
+  ${scoreShape},${sanskritShape}
   "strengths": ["2-3 specific things that work"],
   "improvements": ["2-4 specific suggestions"],
   "transitions": [{"from": "pose", "to": "next pose", "verdict": "smooth" or "rough", "why": "short reason, only for rough ones", "try": "a better transition or bridging pose, only for rough ones"}],
@@ -428,12 +430,11 @@ Offer 3-5 creative transitions that are safe for the level, unusual but flowing 
 ${timing}
 For yoga instruction, roughly 90-130 words a minute suits active flow, slower (60-100) suits holds, Yin, restorative and relaxation, and silence for breath is part of good pacing. Judge pacing, space for breath and stillness, how the sequence flows, and the cueing standards.
 ${context}
-${SANSKRIT_RULES}
+${sanskritRules}
 
 ${JSON_RULES}
 {
-  ${scoreShape},
-  ${SANSKRIT_SHAPE},
+  ${scoreShape},${sanskritShape}
   "pacing": {"verdict": "rushed" or "steady" or "slow", "notes": ["2-4 specific notes on timing: where to slow down, pause for breath, or move on"]},
   "strengths": ["2-3 specific things that worked"],
   "improvements": ["2-4 specific suggestions"],
@@ -448,12 +449,11 @@ ${timing}
 A dharma talk usually lands best at 1-3 minutes (roughly 120-400 spoken words), with one clear message, a personal and relatable entry point, an invitation (not instruction) for how students might carry it into the practice, inclusive and non-dogmatic language that respects every belief and background, and accurate attribution if it draws on texts such as the Yoga Sutras or the Bhagavad Gita.
 ${r.theme ? `Their intended theme: "${r.theme}".` : ""}
 ${r.challenge ? `Their teacher set this challenge, "${r.challenge.title}": ${r.challenge.prompt}\nScore "challenge" on how fully they met it.` : ""}
-${SANSKRIT_RULES}
+${sanskritRules}
 
 ${JSON_RULES}
 {
-  ${scoreShape},
-  ${SANSKRIT_SHAPE},
+  ${scoreShape},${sanskritShape}
   "strengths": ["2-3 specific things that worked"],
   "improvements": ["2-4 specific suggestions"],
   "threads": ["3 short ways to weave this theme through the class: one for the opening, one at the peak, one in savasana"],
@@ -528,7 +528,7 @@ export function parseCoachReply(raw: string, r: Pick<CoachRequest, "mode" | "dep
     out.overall = overallScore(out.scores);
     out.strengths = strs(data.strengths, 4);
     out.improvements = strs(data.improvements, 5);
-    out.sanskrit_used = (Array.isArray(data.sanskrit_used) ? data.sanskrit_used : [])
+    out.sanskrit_used = (r.depth === "300" && Array.isArray(data.sanskrit_used) ? data.sanskrit_used : [])
       .map((x: Record<string, unknown>) => ({ term: str(x?.term, 80), ok: x?.ok !== false, note: str(x?.note, 300) }))
       .filter((x: { term: string }) => x.term)
       .slice(0, 12);

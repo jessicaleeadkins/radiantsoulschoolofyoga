@@ -48,7 +48,6 @@ describe("levels and limits", () => {
       "clarity",
       "style_fit",
       "theme",
-      "sanskrit",
     ]);
     expect(criteriaFor("cue", "300", "Hatha").map((c) => c.key)).toContain("adjustments");
     expect(criteriaFor("cue", "300", "Hatha").map((c) => c.key)).toContain("subtle_anatomy");
@@ -125,7 +124,6 @@ describe("parseCoachReply", () => {
       ["clarity", null],
       ["style_fit", null],
       ["theme", null],
-      ["sanskrit", null],
     ]);
     expect(r.overall).toBe(80);
     expect(r.rewrites).toEqual([{ original: "you must", better: "you might" }]);
@@ -153,15 +151,18 @@ describe("startOfEasternDay", () => {
 });
 
 describe("themes, Sanskrit, pacing and Dharma talks", () => {
-  it("scores the theme and Sanskrit on every spoken practice, and a challenge when there is one", () => {
-    expect(criteriaFor("sequence", "200", "Vinyasa").map((c) => c.key)).toEqual(expect.arrayContaining(["theme", "sanskrit"]));
+  it("scores the theme on every spoken practice, Sanskrit at 300 hours only, and a challenge when there is one", () => {
+    expect(criteriaFor("sequence", "300", "Vinyasa").map((c) => c.key)).toEqual(expect.arrayContaining(["theme", "sanskrit"]));
+    expect(criteriaFor("sequence", "200", "Vinyasa").map((c) => c.key)).not.toContain("sanskrit");
+    expect(criteriaFor("cue", "200", "Hatha").map((c) => c.key)).not.toContain("sanskrit");
     expect(criteriaFor("cue", "200", "Hatha", { challenge: true }).map((c) => c.key)).toContain("challenge");
   });
   it("judges a taught class on pacing and space for breath", () => {
     expect(criteriaFor("class", "200", "Vinyasa").map((c) => c.key)).toEqual(expect.arrayContaining(["pacing", "space", "flow", "trauma_informed"]));
   });
   it("judges a Dharma talk on its message, inclusiveness and sources", () => {
-    expect(criteriaFor("dharma", "200", "Hatha").map((c) => c.key)).toEqual(["message", "connection", "inclusive", "voice", "accuracy", "pacing", "sanskrit"]);
+    expect(criteriaFor("dharma", "200", "Hatha").map((c) => c.key)).toEqual(["message", "connection", "inclusive", "voice", "accuracy", "pacing"]);
+    expect(criteriaFor("dharma", "300", "Hatha").map((c) => c.key)).toContain("sanskrit");
   });
   it("works out words a minute from the time spoken", () => {
     expect(speakingStats("one two three four five six", 12)).toEqual({ words: 6, seconds: 12, wpm: 30 });
@@ -190,7 +191,7 @@ describe("themes, Sanskrit, pacing and Dharma talks", () => {
   it("reads pacing, Sanskrit and a tightened talk", () => {
     const c = parseCoachReply(
       '{"scores":[{"key":"pacing","score":3}],"pacing":{"verdict":"rushed","notes":["Pause after each exhale"]},"sanskrit_used":[{"term":"Tadasana","ok":true,"note":"Mountain"}]}',
-      { mode: "class", depth: "200", style: "Vinyasa" },
+      { mode: "class", depth: "300", style: "Vinyasa" },
     )!;
     expect(c.pacing).toEqual({ verdict: "rushed", notes: ["Pause after each exhale"] });
     expect(c.sanskrit_used).toEqual([{ term: "Tadasana", ok: true, note: "Mountain" }]);
@@ -201,5 +202,19 @@ describe("themes, Sanskrit, pacing and Dharma talks", () => {
     })!;
     expect(d.tightened).toBe("Shorter talk.");
     expect(d.threads).toEqual(["Open with it"]);
+  });
+});
+
+describe("Sanskrit coaching", () => {
+  it("is asked for at 300 hours and left out at 200", () => {
+    const at300 = buildMessages({ mode: "cue", style: "Hatha", classLevel: "all", depth: "300", text: "Tadasana." })[1].content;
+    const at200 = buildMessages({ mode: "cue", style: "Hatha", classLevel: "all", depth: "200", text: "Tadasana." })[1].content;
+    expect(at300).toContain('"sanskrit_used"');
+    expect(at200).not.toContain('"sanskrit_used"');
+    expect(at200).toContain("Don't comment on Sanskrit");
+  });
+  it("ignores Sanskrit notes in a 200-hour reply", () => {
+    const r = parseCoachReply('{"scores":[{"key":"alignment","score":4}],"sanskrit_used":[{"term":"Tadasana"}]}', { mode: "cue", depth: "200", style: "Hatha" })!;
+    expect(r.sanskrit_used).toEqual([]);
   });
 });
