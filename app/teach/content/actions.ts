@@ -3,108 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
-import { isCanvaShortlink, toEmbedUrl } from "@/lib/embeds";
+import { contentSchema as schema, lessonUrl, optionalInt, type ContentInput } from "@/lib/content-input";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 import { movedOrder, movedToPosition } from "@/lib/training";
 
 export type Result = { ok: true } | { ok: false; error: string };
-
-const base = {
-  // An elective pathway inside the module (e.g. "Kundalini"); students who chose another track don't see it.
-  track: z
-    .string()
-    .trim()
-    .max(60, "Please keep the track name under 60 characters.")
-    .optional()
-    .transform((v) => v || null),
-  // Only this student sees the item (an extra or make-up). Set when adding; it doesn't change on edit.
-  onlyFor: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()).transform((v) => v ?? null),
-  // No length limit: teachers write as much as the lesson needs. The module page shows the first two lines.
-  summary: z
-    .string()
-    .trim()
-    .optional()
-    .transform((v) => v || null),
-  moduleId: z.string().uuid("Pick a module."),
-  title: z.string().trim().min(1, "Add a title.").max(200, "Please keep the title under 200 characters."),
-  contentNote: z
-    .string()
-    .trim()
-    .max(500)
-    .optional()
-    .transform((v) => v || null),
-};
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** A whole number from a form field; blank means "not set". */
-function optionalInt(min: number, max: number) {
-  return z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
-    z.number({ invalid_type_error: "Please enter a whole number." }).int("Please enter a whole number.").min(min).max(max).optional(),
-  );
-}
-
-const schema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("youtube"), url: z.string().trim(), ...base }),
-  z.object({ type: z.literal("canva"), url: z.string().trim(), ...base }),
-  z.object({ type: z.literal("link"), url: z.string().trim().url("That doesn't look like a web link."), ...base }),
-  z.object({ type: z.literal("reading"), body: z.string().trim().min(1, "Add the reading text.").max(50000), ...base }),
-  z.object({
-    type: z.literal("assignment"),
-    assignmentKind: z.enum(["essay", "reading"]).default("essay"),
-    instructions: z.string().trim().max(10000).default(""),
-    dueOn: z
-      .string()
-      .optional()
-      .transform((v) => (v && DATE.test(v) ? v : null)),
-    minWords: optionalInt(1, 5000),
-    maxWords: optionalInt(1, 20000),
-    creditMinutes: optionalInt(0, 600),
-    categoryId: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()),
-    ...base,
-  }),
-]);
-
-/** canva.link short links redirect to the design; follow one hop and keep the clean view link. */
-async function resolveCanva(url: string): Promise<string> {
-  let target = url;
-  if (isCanvaShortlink(url)) {
-    try {
-      const res = await fetch(url, { redirect: "manual" });
-      target = res.headers.get("location") ?? url;
-    } catch {
-      return url;
-    }
-  }
-  try {
-    const u = new URL(target);
-    return `${u.origin}${u.pathname}`;
-  } catch {
-    return target;
-  }
-}
-
-type Parsed = z.infer<typeof schema>;
-
-/** The link a lesson stores, checked the same way whether it is added or edited. */
-async function lessonUrl(v: Parsed): Promise<{ ok: true; url: string | null } | { ok: false; error: string }> {
-  if (v.type === "youtube") {
-    if (!toEmbedUrl("youtube", v.url)) return { ok: false, error: "That doesn't look like a YouTube link." };
-    return { ok: true, url: v.url };
-  }
-  if (v.type === "canva") {
-    const url = await resolveCanva(v.url);
-    if (!toEmbedUrl("canva", url)) {
-      return {
-        ok: false,
-        error: "That Canva link can't be shown here. In Canva choose Share, set it to anyone with the link can view, and copy that link.",
-      };
-    }
-    return { ok: true, url };
-  }
-  if (v.type === "link") return { ok: true, url: v.url };
-  return { ok: true, url: null };
-}
 
 const TRACKS_300_ONLY = "Elective tracks are only for the 300HR program.";
 
@@ -115,6 +18,54 @@ async function trackAllowed(supabase: Awaited<ReturnType<typeof createServerClie
   return mod?.program === "300HR";
 }
 
+const addTargets = z.object({
+  // Every module the new item goes into. Empty saves it to the content bank only.
+  moduleIds: z.array(z.string().uuid()).max(60).default([]),
+  // Each training has its own hours categories, so an assignment placed in both picks one for each.
+  categoryId200: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()),
+  categoryId300: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()),
+});
+
+type Supabase = Awaited<ReturnType<typeof createServerClient>>;
+
+/** The bank row for a new item: what students read, the same in every module it is placed in. */
+function bankRow(v: ContentInput, url: string | null, me: string) {
+  if (v.type === "assignment") {
+    return {
+      item_type: "assignment",
+      title: v.title,
+      assignment_kind: v.assignmentKind,
+      instructions: v.instructions,
+      min_words: v.minWords ?? null,
+      max_words: v.maxWords ?? null,
+      credit_minutes: v.creditMinutes ?? 0,
+      content_note: v.contentNote,
+      created_by: me,
+    };
+  }
+  return {
+    item_type: "lesson",
+    title: v.title,
+    lesson_kind: v.type,
+    url,
+    body: v.type === "reading" ? v.body : null,
+    summary: v.summary,
+    content_note: v.contentNote,
+    created_by: me,
+  };
+}
+
+/** Next free step number in each module, so new items go at the end. */
+async function nextSorts(supabase: Supabase, moduleIds: string[]) {
+  const out = new Map<string, number>();
+  for (const id of moduleIds) out.set(id, await nextSort(supabase, id));
+  return out;
+}
+
+/**
+ * Add a lesson or assignment. Written once into the content bank and placed in every module picked
+ * (or none, to place it later). Extra work for one student goes straight into one module, outside the bank.
+ */
 export async function addContent(input: unknown): Promise<Result> {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
@@ -123,52 +74,121 @@ export async function addContent(input: unknown): Promise<Result> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
-  if (!(await trackAllowed(supabase, v.moduleId, v.track))) return { ok: false, error: TRACKS_300_ONLY };
+  const targets = addTargets.safeParse(input);
+  if (!targets.success) return { ok: false, error: "Pick the modules again and try once more." };
+  const moduleIds = [...new Set(targets.data.moduleIds.length ? targets.data.moduleIds : v.moduleId ? [v.moduleId] : [])];
 
-  if (v.type === "assignment") {
-    if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
-      return { ok: false, error: "The minimum words can't be more than the maximum." };
-    }
-    const { error } = await supabase.from("assignments").insert({
-      module_id: v.moduleId,
-      title: v.title,
-      kind: v.assignmentKind,
-      instructions: v.instructions,
-      due_on: v.dueOn,
-      min_words: v.minWords ?? null,
-      max_words: v.maxWords ?? null,
-      credit_minutes: v.creditMinutes ?? 0,
-      category_id: v.categoryId ?? null,
-      content_note: v.contentNote,
-      track: v.track,
-      only_for: v.onlyFor,
-      sort: await nextSort(supabase, v.moduleId),
-    });
-    if (error) return failed(error);
-    revalidatePath("/teach/content");
-    return { ok: true };
+  if (v.type === "assignment" && v.minWords && v.maxWords && v.minWords > v.maxWords) {
+    return { ok: false, error: "The minimum words can't be more than the maximum." };
   }
-
   const checked = await lessonUrl(v);
   if (!checked.ok) return checked;
-  const url = checked.url;
 
-  const { error } = await supabase.from("lessons").insert({
-    module_id: v.moduleId,
-    title: v.title,
-    kind: v.type,
-    url,
-    body: v.type === "reading" ? v.body : null,
-    content_note: v.contentNote,
-    summary: v.summary,
-    track: v.track,
-    only_for: v.onlyFor,
-    sort: await nextSort(supabase, v.moduleId),
-    created_by: me!.id,
-  });
-  if (error) return failed(error);
+  if (v.onlyFor) {
+    if (moduleIds.length !== 1) return { ok: false, error: "Pick one module for this student's extra work." };
+    return addOneOff(supabase, v, moduleIds[0], checked.url, me!.id);
+  }
 
+  const { data: mods } = moduleIds.length
+    ? await supabase.from("modules").select("id, program").in("id", moduleIds)
+    : { data: [] as { id: string; program: string }[] };
+  if ((mods ?? []).length !== moduleIds.length) return { ok: false, error: "One of those modules couldn't be found. Refresh and try again." };
+  const programOf = new Map((mods ?? []).map((m) => [m.id, m.program]));
+  if (v.track && ![...programOf.values()].includes("300HR")) return { ok: false, error: TRACKS_300_ONLY };
+  const legacyCategory = v.type === "assignment" ? (v.categoryId ?? null) : null;
+  // One category per training; a single-module form may still send the older single "categoryId".
+  const categoryFor = (program: string | undefined) =>
+    (program === "300HR" ? targets.data.categoryId300 : targets.data.categoryId200) ?? (moduleIds.length === 1 ? legacyCategory : null) ?? null;
+
+  const { data: bank, error: bankError } = await supabase.from("content_bank").insert(bankRow(v, checked.url, me!.id) as never).select("id").single();
+  if (bankError || !bank) return failed(bankError ?? { message: "no bank row", code: "" });
+
+  if (moduleIds.length > 0) {
+    const sorts = await nextSorts(supabase, moduleIds);
+    // One insert for every module, so the item lands everywhere or nowhere.
+    const { error } =
+      v.type === "assignment"
+        ? await supabase.from("assignments").insert(
+            moduleIds.map((id) => ({
+              module_id: id,
+              bank_id: bank.id,
+              title: v.title,
+              kind: v.assignmentKind,
+              instructions: v.instructions,
+              due_on: v.dueOn,
+              min_words: v.minWords ?? null,
+              max_words: v.maxWords ?? null,
+              credit_minutes: v.creditMinutes ?? 0,
+              category_id: categoryFor(programOf.get(id)),
+              content_note: v.contentNote,
+              // Elective tracks are a 300HR thing; 200HR placements ignore it.
+              track: programOf.get(id) === "300HR" ? v.track : null,
+              sort: sorts.get(id)!,
+            })) as never,
+          )
+        : await supabase.from("lessons").insert(
+            moduleIds.map((id) => ({
+              module_id: id,
+              bank_id: bank.id,
+              title: v.title,
+              kind: v.type,
+              url: checked.url,
+              body: v.type === "reading" ? v.body : null,
+              content_note: v.contentNote,
+              summary: v.summary,
+              track: programOf.get(id) === "300HR" ? v.track : null,
+              sort: sorts.get(id)!,
+              created_by: me!.id,
+            })) as never,
+          );
+    if (error) {
+      await supabase.from("content_bank").delete().eq("id", bank.id);
+      return failed(error);
+    }
+  }
   revalidatePath("/teach/content");
+  revalidatePath("/teach/bank");
+  revalidatePath("/app/training", "layout");
+  return { ok: true };
+}
+
+/** Extra work for one student: one module, not shared through the bank. */
+async function addOneOff(supabase: Supabase, v: ContentInput, moduleId: string, url: string | null, me: string): Promise<Result> {
+  if (!(await trackAllowed(supabase, moduleId, v.track))) return { ok: false, error: TRACKS_300_ONLY };
+  const sort = await nextSort(supabase, moduleId);
+  const { error } =
+    v.type === "assignment"
+      ? await supabase.from("assignments").insert({
+          module_id: moduleId,
+          title: v.title,
+          kind: v.assignmentKind,
+          instructions: v.instructions,
+          due_on: v.dueOn,
+          min_words: v.minWords ?? null,
+          max_words: v.maxWords ?? null,
+          credit_minutes: v.creditMinutes ?? 0,
+          category_id: v.categoryId ?? null,
+          content_note: v.contentNote,
+          track: v.track,
+          only_for: v.onlyFor,
+          sort,
+        })
+      : await supabase.from("lessons").insert({
+          module_id: moduleId,
+          title: v.title,
+          kind: v.type,
+          url,
+          body: v.type === "reading" ? v.body : null,
+          content_note: v.contentNote,
+          summary: v.summary,
+          track: v.track,
+          only_for: v.onlyFor,
+          sort,
+          created_by: me,
+        });
+  if (error) return failed(error);
+  revalidatePath("/teach/content");
+  revalidatePath("/app/training", "layout");
   return { ok: true };
 }
 
@@ -180,8 +200,10 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const v = parsed.data;
+  if (!v.moduleId) return { ok: false, error: "Pick a module." };
   if (!(await trackAllowed(supabase, v.moduleId, v.track))) return { ok: false, error: TRACKS_300_ONLY };
 
+  // A placement from the content bank: the database passes what students read on to the bank and its other modules.
   if (v.type === "assignment") {
     if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
       return { ok: false, error: "The minimum words can't be more than the maximum." };
@@ -222,6 +244,8 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
     if (error) return failed(error);
   }
   revalidatePath("/teach/content");
+  revalidatePath("/teach/bank");
+  revalidatePath("/teach/modules", "layout");
   revalidatePath("/app/training", "layout");
   return { ok: true };
 }
@@ -287,6 +311,20 @@ export async function saveQuiz(lessonId: string, input: QuizQuestionInput[]): Pr
       return { ok: false, error: `Question ${n}: pick which answer is right.` };
     }
     clean.push({ id: crypto.randomUUID(), prompt, options, correct, explanation: String(raw?.explanation ?? "").trim() || null, sort: n });
+  }
+
+  // A lecture from the content bank: save the quiz there and copy it to every module it is placed in.
+  const { data: lesson } = await supabase.from("lessons").select("bank_id").eq("id", String(lessonId)).maybeSingle();
+  if (lesson?.bank_id) {
+    const quiz = clean.map((c) => ({ prompt: c.prompt, options: c.options, correct: c.correct, explanation: c.explanation }));
+    const up = await supabase.from("content_bank").update({ quiz, updated_at: new Date().toISOString() } as never).eq("id", lesson.bank_id);
+    if (up.error) return failed(up.error);
+    const sync = await supabase.rpc("sync_bank_quiz" as never, { p_bank: lesson.bank_id } as never);
+    if (sync.error) return failed(sync.error);
+    revalidatePath("/teach/content");
+    revalidatePath("/teach/modules", "layout");
+    revalidatePath("/app/training", "layout");
+    return { ok: true };
   }
 
   const del = await supabase.from("lesson_quiz_questions").delete().eq("lesson_id", lessonId);

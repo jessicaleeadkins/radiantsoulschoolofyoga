@@ -6,6 +6,7 @@ import { modulePath } from "@/lib/training";
 import { EditAssignment, EditLesson, ItemRow } from "@/app/teach/content/ContentManager";
 import { ModuleDetailsForm } from "./ModuleDetailsForm";
 import { QuizBuilder, type QuizDraft } from "./QuizBuilder";
+import { SharedNote } from "@/app/teach/bank/SharedNote";
 import { card, secondaryButton } from "@/components/ui";
 
 /** One module's editor: its details, its steps in order with up/down arrows, and each lecture's quiz. */
@@ -18,10 +19,10 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   if (!mod) notFound();
 
   const [{ data: lessons }, { data: assignments }, { data: categories }, { data: questions }, { data: keys }, { data: allModules }] = await Promise.all([
-    supabase.from("lessons").select("id, module_id, title, kind, url, body, content_note, summary, track, only_for, sort, published").eq("module_id", mod.id).order("sort"),
+    supabase.from("lessons").select("id, module_id, bank_id, title, kind, url, body, content_note, summary, track, only_for, sort, published").eq("module_id", mod.id).order("sort"),
     supabase
       .from("assignments")
-      .select("id, module_id, title, kind, instructions, min_words, max_words, credit_minutes, category_id, content_note, due_on, track, only_for, sort, published")
+      .select("id, module_id, bank_id, title, kind, instructions, min_words, max_words, credit_minutes, category_id, content_note, due_on, track, only_for, sort, published")
       .eq("module_id", mod.id)
       .order("sort"),
     supabase.from("ya_categories").select("id, program, name").eq("program", mod.program).order("sort"),
@@ -62,6 +63,22 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
     `${i.track ? ` · Track: ${i.track}` : ""}${i.only_for ? ` · Only for ${forName.get(i.only_for) ?? "one student"}` : ""}`;
   const programName = mod.program === "200HR" ? "Radiance (200HR)" : "Embodiment (300HR)";
 
+  // Steps from the content bank: the other modules each one is in.
+  const lessonBanks = [...new Set((lessons ?? []).map((l) => l.bank_id).filter((x): x is string => Boolean(x)))];
+  const assignmentBanks = [...new Set((assignments ?? []).map((a) => a.bank_id).filter((x): x is string => Boolean(x)))];
+  const [{ data: lessonCopies }, { data: assignmentCopies }] = await Promise.all([
+    lessonBanks.length
+      ? supabase.from("lessons").select("bank_id, module_id").in("bank_id", lessonBanks).neq("module_id", mod.id)
+      : Promise.resolve({ data: [] as { bank_id: string | null; module_id: string }[] }),
+    assignmentBanks.length
+      ? supabase.from("assignments").select("bank_id, module_id").in("bank_id", assignmentBanks).neq("module_id", mod.id)
+      : Promise.resolve({ data: [] as { bank_id: string | null; module_id: string }[] }),
+  ]);
+  const moduleLabel = new Map((allModules ?? []).map((m) => [m.id, `${m.program === "200HR" ? "200-hour" : "300-hour"} Module ${m.number}`]));
+  const elsewhere = (copies: { bank_id: string | null; module_id: string }[] | null, bankId: string) =>
+    [...new Set((copies ?? []).filter((c) => c.bank_id === bankId).map((c) => c.module_id))].map((id) => ({ id, label: moduleLabel.get(id) ?? "another module" }));
+  const sharedTag = (n: number) => (n > 0 ? ` · Shared with ${n} other ${n === 1 ? "module" : "modules"}` : "");
+
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -99,26 +116,30 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
               if (step.type === "lesson") {
                 const l = step.item;
                 const quiz = quizFor(l.id);
-                const label = `${quiz.length > 0 ? `Quiz (${quiz.length})` : ""}${tags(l)}`.replace(/^ · /, "");
+                const others = l.bank_id ? elsewhere(lessonCopies, l.bank_id) : [];
+                const label = `${quiz.length > 0 ? `Quiz (${quiz.length})` : ""}${tags(l)}${sharedTag(others.length)}`.replace(/^ · /, "");
                 return (
                   <ItemRow key={l.id} table="lessons" id={l.id} kindLabel={label} title={l.title} published={l.published} move={move} kind={l.kind}>
+                    {l.bank_id && <SharedNote table="lessons" itemId={l.id} bankId={l.bank_id} elsewhere={others} />}
                     <EditLesson l={l} tracks={tracks} />
                     {l.kind === "canva" && <QuizBuilder lessonId={l.id} initial={quiz} />}
                   </ItemRow>
                 );
               }
               const a = step.item;
+              const others = a.bank_id ? elsewhere(assignmentCopies, a.bank_id) : [];
               return (
                 <ItemRow
                   key={a.id}
                   table="assignments"
                   id={a.id}
-                  kindLabel={tags(a).replace(/^ · /, "")}
+                  kindLabel={`${tags(a)}${sharedTag(others.length)}`.replace(/^ · /, "")}
                   kind={a.kind}
                   title={a.title}
                   published={a.published}
                   move={move}
                 >
+                  {a.bank_id && <SharedNote table="assignments" itemId={a.id} bankId={a.bank_id} elsewhere={others} />}
                   <EditAssignment a={a} categories={categories ?? []} tracks={tracks} />
                 </ItemRow>
               );

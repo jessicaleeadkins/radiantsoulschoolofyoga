@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { addContent } from "@/app/teach/content/actions";
 import { TrackField } from "@/app/teach/content/ContentManager";
+import { CategoryPicks, ModulePicker } from "@/app/teach/content/ModulePicker";
 import { card, field, mainButton } from "@/components/ui";
 
 type ModuleOption = { id: string; program: string; number: number; title: string };
@@ -39,19 +40,33 @@ export function AddContentForm({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [formKey, setFormKey] = useState(0);
-  const [moduleId, setModuleId] = useState(modules.some((m) => m.id === initialModuleId) ? initialModuleId : "");
+  const start = modules.some((m) => m.id === initialModuleId) ? initialModuleId : "";
+  // Extra work for one student goes into one module; everything else can go into several, or none yet.
+  const [moduleId, setModuleId] = useState(start);
+  const [moduleIds, setModuleIds] = useState<string[]>(start ? [start] : []);
   const [assignmentKind, setAssignmentKind] = useState<"essay" | "reading">("essay");
   const program = modules.find((m) => m.id === moduleId)?.program;
+  const chosen = onlyFor ? (moduleId ? [moduleId] : []) : moduleIds;
+  const programs = [...new Set(modules.filter((m) => chosen.includes(m.id)).map((m) => m.program))];
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     setMessage(null);
     startTransition(async () => {
-      const result = await addContent({ ...data, type, assignmentKind });
+      const result = await addContent({ ...data, type, assignmentKind, ...(onlyFor ? {} : { moduleIds }) });
       if (result.ok) {
-        setMessage({ ok: true, text: "Published. Students see it once its module is open." });
+        setMessage({
+          ok: true,
+          text:
+            chosen.length === 0
+              ? "Saved to the content bank. Place it in modules from Teach → Curriculum → Content bank."
+              : chosen.length === 1
+                ? "Published. Students see it once its module is open."
+                : `Published in ${chosen.length} modules. Students see it once each module is open.`,
+        });
         setFormKey((k) => k + 1);
+        setModuleIds(start ? [start] : []);
         router.refresh();
       } else setMessage({ ok: false, text: result.error });
     });
@@ -66,6 +81,15 @@ export function AddContentForm({
           Extra work for <strong>{onlyFor.name}</strong>. Only they will see it, in the module you pick.
         </p>
       )}
+      {!onlyFor && (
+        <ModulePicker
+          modules={modules}
+          selected={moduleIds}
+          onChange={setModuleIds}
+          hint="Tick every module this goes into, in either training. Write it once: edits later update every module. Leave all empty to save it to the content bank for later."
+        />
+      )}
+      {onlyFor && (
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Module</span>
         <select name="moduleId" required className={field} value={moduleId} onChange={(e) => setModuleId(e.target.value)}>
@@ -85,6 +109,7 @@ export function AddContentForm({
           ))}
         </select>
       </label>
+      )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium text-brand">What are you adding?</legend>
@@ -163,20 +188,24 @@ export function AddContentForm({
               <input name="creditMinutes" type="number" min={0} max={600} defaultValue={assignmentKind === "essay" ? 60 : 90} className={field} />
             </label>
           </div>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium text-brand">Counts toward</span>
-            <select name="categoryId" className={field} defaultValue="">
-              <option value="">No hours</option>
-              {categories
-                .filter((c) => c.program === program)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
-            {!program && <span className="text-sm text-ink/70">Pick a module first to see its categories.</span>}
-          </label>
+          {onlyFor ? (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-brand">Counts toward</span>
+              <select name="categoryId" className={field} defaultValue="">
+                <option value="">No hours</option>
+                {categories
+                  .filter((c) => c.program === program)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+              {!program && <span className="text-sm text-ink/70">Pick a module first to see its categories.</span>}
+            </label>
+          ) : (
+            <CategoryPicks programs={programs} categories={categories} />
+          )}
           <label className="flex flex-col gap-1">
             <span className="font-medium text-brand">Due date (optional)</span>
             <input name="dueOn" type="date" className={field} />
@@ -184,7 +213,7 @@ export function AddContentForm({
         </>
       )}
 
-      {modules.find((m) => m.id === moduleId)?.program === "300HR" && <TrackField value="" tracks={tracks} id="new-item-track" />}
+      {programs.includes("300HR") && <TrackField value="" tracks={tracks} id="new-item-track" />}
       {onlyFor && <input type="hidden" name="onlyFor" value={onlyFor.id} />}
 
       <label className="flex flex-col gap-1">
@@ -199,7 +228,7 @@ export function AddContentForm({
         </p>
       )}
       <button type="submit" disabled={pending} className={mainButton}>
-        {pending ? "Publishing…" : "Publish"}
+        {pending ? "Saving…" : chosen.length === 0 ? "Save to the content bank" : chosen.length > 1 ? `Publish in ${chosen.length} modules` : "Publish"}
       </button>
     </form>
   );

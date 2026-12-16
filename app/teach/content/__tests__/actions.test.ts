@@ -15,15 +15,22 @@ function setup(role: "teacher" | "student") {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** The lesson or assignment addContent put in a module (it writes the content bank row first). */
+function placed(f: { calls: { insert: { table: string; row: unknown }[] } }) {
+  const c = f.calls.insert.find((x) => x.table === "lessons" || x.table === "assignments")!;
+  return { table: c.table, row: (Array.isArray(c.row) ? c.row[0] : c.row) as Record<string, unknown> };
+}
+
 describe("addContent", () => {
   it("adds a YouTube lesson at the end of the module", async () => {
     const f = setup("teacher");
     expect(
       await addContent({ type: "youtube", moduleId: MOD, title: "Sun A", url: "https://youtu.be/dQw4w9WgXcQ", contentNote: "" }),
     ).toEqual({ ok: true });
-    const row = f.calls.insert[0];
+    expect(f.calls.insert[0]).toMatchObject({ table: "content_bank", row: { item_type: "lesson", lesson_kind: "youtube", title: "Sun A" } });
+    const row = placed(f);
     expect(row.table).toBe("lessons");
-    expect(row.row).toMatchObject({ module_id: MOD, title: "Sun A", kind: "youtube", sort: 2, created_by: "me", content_note: null });
+    expect(row.row).toMatchObject({ module_id: MOD, title: "Sun A", kind: "youtube", sort: 2, created_by: "me", content_note: null, bank_id: "row-1" });
   });
 
   it('rejects a link that is not YouTube with "That doesn\'t look like a YouTube link."', async () => {
@@ -45,7 +52,7 @@ describe("addContent", () => {
       ),
     );
     expect(await addContent({ type: "canva", moduleId: MOD, title: "Ethics", url: "https://canva.link/ewa1dm75f7fp9d4" })).toEqual({ ok: true });
-    expect(f.calls.insert[0].row).toMatchObject({
+    expect(placed(f).row).toMatchObject({
       kind: "canva",
       url: "https://www.canva.com/design/DAGplWtaPAg/jbGxhUXqYDeN6ZmbvSwRlQ/view",
     });
@@ -56,7 +63,7 @@ describe("addContent", () => {
     expect(
       await addContent({ type: "assignment", moduleId: MOD, title: "Reflection", instructions: "Write 300 words.", dueOn: "2027-01-10" }),
     ).toEqual({ ok: true });
-    expect(f.calls.insert[0]).toMatchObject({
+    expect(placed(f)).toMatchObject({
       table: "assignments",
       row: { module_id: MOD, title: "Reflection", kind: "essay", instructions: "Write 300 words.", due_on: "2027-01-10", credit_minutes: 0 },
     });
@@ -79,7 +86,7 @@ describe("addContent", () => {
         contentNote: "Touches on childhood memories",
       }),
     ).toEqual({ ok: true });
-    expect(f.calls.insert[0].row).toMatchObject({
+    expect(placed(f).row).toMatchObject({
       kind: "essay",
       min_words: 300,
       max_words: 500,
@@ -112,6 +119,62 @@ describe("addContent", () => {
       error: "Only teachers can do that.",
     });
     expect(f.calls.insert).toHaveLength(0);
+  });
+});
+
+describe("addContent: write once, place in many modules", () => {
+  const M200 = "44444444-4444-4444-8444-444444444201";
+  const M300 = "44444444-4444-4444-8444-444444444301";
+  const C200 = "88888888-8888-4888-8888-888888888200";
+  const C300 = "88888888-8888-4888-8888-888888888300";
+  function many() {
+    return useFake({
+      user: { id: "me" },
+      tables: {
+        profiles: [{ id: "me", role: "teacher" }],
+        modules: [{ id: M200, program: "200HR" }, { id: M300, program: "300HR" }],
+        assignments: [{ id: "a1", module_id: M300, sort: 5 }],
+      },
+    });
+  }
+
+  it("places one reflection in a 200-hour and a 300-hour module, each with its own hours category", async () => {
+    const f = many();
+    expect(
+      await addContent({
+        type: "assignment",
+        assignmentKind: "reading",
+        title: "Svadhyaya reflection",
+        instructions: "Write about self-study.",
+        creditMinutes: "30",
+        moduleIds: [M200, M300],
+        categoryId200: C200,
+        categoryId300: C300,
+        track: "Kundalini",
+      }),
+    ).toEqual({ ok: true });
+    expect(f.calls.insert[0]).toMatchObject({ table: "content_bank", row: { item_type: "assignment", assignment_kind: "reading", credit_minutes: 30 } });
+    const rows = f.calls.insert[1].row as unknown as Record<string, unknown>[];
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => [r.module_id, r.category_id, r.track, r.sort, r.bank_id])).toEqual([
+      [M200, C200, null, 1, "row-1"],
+      [M300, C300, "Kundalini", 6, "row-1"],
+    ]);
+  });
+
+  it("with no modules ticked, saves to the content bank only", async () => {
+    const f = many();
+    expect(await addContent({ type: "reading", title: "Ahimsa", body: "Non-harming.", moduleIds: [] })).toEqual({ ok: true });
+    expect(f.calls.insert.map((c) => c.table)).toEqual(["content_bank"]);
+  });
+
+  it("extra work for one student goes into one module, outside the bank", async () => {
+    const STUDENT = "99999999-9999-4999-8999-999999999999";
+    const f = many();
+    expect(await addContent({ type: "assignment", moduleId: M200, title: "Make-up essay", onlyFor: STUDENT })).toEqual({ ok: true });
+    expect(f.calls.insert.map((c) => c.table)).toEqual(["assignments"]);
+    expect(f.calls.insert[0].row).toMatchObject({ only_for: STUDENT, module_id: M200 });
+    expect(f.calls.insert[0].row).not.toHaveProperty("bank_id");
   });
 });
 
@@ -248,6 +311,20 @@ describe("saveQuiz", () => {
     expect(keys[0]).toEqual({ question_id: questions[0].id, correct_index: 1, explanation: "From yuj." });
   });
 
+  it("a lecture from the content bank saves its quiz there and copies it to every module", async () => {
+    const f = useFake({
+      user: { id: "me" },
+      tables: { profiles: [{ id: "me", role: "teacher" }], lessons: [{ id: "l9", module_id: MOD, sort: 1, bank_id: "b1" }], content_bank: [{ id: "b1" }] },
+    });
+    expect(await saveQuiz("l9", [q])).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({
+      table: "content_bank",
+      values: { quiz: [{ prompt: "Yoga means", options: ["To stretch", "To yoke"], correct: 1, explanation: "From yuj." }] },
+    });
+    expect(f.calls.rpc).toEqual([{ fn: "sync_bank_quiz", args: { p_bank: "b1" } }]);
+    expect(f.calls.delete).toHaveLength(0);
+  });
+
   it("an empty list removes the quiz", async () => {
     const f = setup("teacher");
     expect(await saveQuiz("l0", [])).toEqual({ ok: true });
@@ -283,7 +360,7 @@ describe("one path per module", () => {
   it("adds a new assignment after the last lesson or assignment", async () => {
     const f = pathSetup();
     await addContent({ type: "assignment", moduleId: MOD, title: "Reflection", instructions: "Write." });
-    expect(f.calls.insert[0].row).toMatchObject({ sort: 4 });
+    expect(placed(f).row).toMatchObject({ sort: 4 });
   });
 
   it("moves an assignment above the lesson before it, renumbering both tables", async () => {
@@ -378,7 +455,8 @@ describe("tracks and extras", () => {
   it("leaves both empty by default", async () => {
     const f = setup("teacher");
     await addContent({ type: "assignment", moduleId: MOD, title: "Essay", instructions: "Write." });
-    expect(f.calls.insert[0].row).toMatchObject({ track: null, only_for: null });
+    expect(placed(f).row).toMatchObject({ track: null });
+    expect(placed(f).row.only_for ?? null).toBeNull();
   });
 });
 

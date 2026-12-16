@@ -18,6 +18,7 @@ export type Database = {
     Tables: {
       assignments: {
         Row: {
+          bank_id: string | null
           category_id: string | null
           content_note: string | null
           credit_minutes: number
@@ -37,6 +38,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bank_id?: string | null
           category_id?: string | null
           content_note?: string | null
           credit_minutes?: number
@@ -55,6 +57,7 @@ export type Database = {
           only_for?: string | null
         }
         Update: {
+          bank_id?: string | null
           category_id?: string | null
           content_note?: string | null
           credit_minutes?: number
@@ -431,6 +434,7 @@ export type Database = {
       }
       lessons: {
         Row: {
+          bank_id: string | null
           body: string | null
           content_note: string | null
           created_at: string
@@ -448,6 +452,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bank_id?: string | null
           body?: string | null
           content_note?: string | null
           created_at?: string
@@ -464,6 +469,7 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          bank_id?: string | null
           body?: string | null
           content_note?: string | null
           created_at?: string
@@ -653,6 +659,63 @@ export type Database = {
         ComputedFields: never
         Insert: { class_id: string; user_id: string; created_at?: string }
         Update: { class_id?: string; user_id?: string; created_at?: string }
+        Relationships: []
+      }
+      content_bank: {
+        Row: {
+          id: string
+          item_type: string
+          title: string
+          lesson_kind: Database["public"]["Enums"]["lesson_kind"] | null
+          assignment_kind: Database["public"]["Enums"]["assignment_kind"] | null
+          url: string | null
+          body: string | null
+          summary: string | null
+          instructions: string
+          min_words: number | null
+          max_words: number | null
+          credit_minutes: number
+          content_note: string | null
+          quiz: Json
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          item_type: string
+          title: string
+          lesson_kind?: Database["public"]["Enums"]["lesson_kind"] | null
+          assignment_kind?: Database["public"]["Enums"]["assignment_kind"] | null
+          url?: string | null
+          body?: string | null
+          summary?: string | null
+          instructions?: string
+          min_words?: number | null
+          max_words?: number | null
+          credit_minutes?: number
+          content_note?: string | null
+          quiz?: Json
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          title?: string
+          lesson_kind?: Database["public"]["Enums"]["lesson_kind"] | null
+          assignment_kind?: Database["public"]["Enums"]["assignment_kind"] | null
+          url?: string | null
+          body?: string | null
+          summary?: string | null
+          instructions?: string
+          min_words?: number | null
+          max_words?: number | null
+          credit_minutes?: number
+          content_note?: string | null
+          quiz?: Json
+          updated_at?: string
+        }
         Relationships: []
       }
       readings: {
@@ -1368,6 +1431,7 @@ export type Database = {
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_reading_programs: { Args: Record<PropertyKey, never>; Returns: string[] }
+      sync_bank_quiz: { Args: { p_bank: string }; Returns: undefined }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
