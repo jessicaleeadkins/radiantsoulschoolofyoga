@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/SectionTabs";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { ClassCard } from "@/components/ClassCard";
@@ -47,6 +48,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-5">
+      <SectionTabs group="classes" current="/app/library" />
       <div>
         <h1 className={pageTitle}>Class library</h1>
         <p className={muted}>Recorded classes to practice with, any time.</p>

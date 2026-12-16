@@ -2,20 +2,26 @@ import { getSections, requireProfile, isStaffRole } from "@/lib/auth";
 import { AppHeader } from "@/components/AppHeader";
 import { createServerClient } from "@/lib/supabase/server";
 import { page } from "@/components/ui";
+import { Tour } from "@/components/Tour";
+import { tourFor } from "@/lib/guide";
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
   // Unread notifications for the bell.
   const supabase = await createServerClient();
   const [{ data: unread }, sections] = await Promise.all([supabase.rpc("sync_my_notifications"), getSections()]);
+  const tour = tourFor(profile, sections);
   return (
     <>
       <AppHeader
         showTeach={isStaffRole(profile.role)}
         role={profile.role}
         sections={sections}
+        menu={profile.menu_tabs}
+        teachMenu={profile.teach_menu_tabs}
         unread={(unread as number | null) ?? 0}
       />
+      {tour && <Tour key={tour.kind} kind={tour.kind} steps={tour.steps} />}
       <main className={page}>{children}</main>
     </>
   );

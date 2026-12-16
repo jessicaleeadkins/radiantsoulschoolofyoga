@@ -1122,11 +1122,17 @@ export type Database = {
           disabled_at: string | null
           email: string | null
           full_name: string | null
+          guide_done: string[]
+          guide_hidden: boolean
           id: string
           level: Database["public"]["Enums"]["account_level"]
+          menu_tabs: string[] | null
           modules_paused: boolean
           program: Database["public"]["Enums"]["program_code"] | null
           role: Database["public"]["Enums"]["user_role"]
+          teach_menu_tabs: string[] | null
+          welcome_seen_at: string | null
+          whats_new_seen: string | null
           custom_role: string | null
         }
         ComputedFields: never
@@ -1136,11 +1142,17 @@ export type Database = {
           disabled_at?: string | null
           email?: string | null
           full_name?: string | null
+          guide_done?: string[]
+          guide_hidden?: boolean
           id: string
           level?: Database["public"]["Enums"]["account_level"]
+          menu_tabs?: string[] | null
           modules_paused?: boolean
           program?: Database["public"]["Enums"]["program_code"] | null
           role?: Database["public"]["Enums"]["user_role"]
+          teach_menu_tabs?: string[] | null
+          welcome_seen_at?: string | null
+          whats_new_seen?: string | null
           custom_role?: string | null
         }
         Update: {
@@ -1149,11 +1161,17 @@ export type Database = {
           disabled_at?: string | null
           email?: string | null
           full_name?: string | null
+          guide_done?: string[]
+          guide_hidden?: boolean
           id?: string
           level?: Database["public"]["Enums"]["account_level"]
+          menu_tabs?: string[] | null
           modules_paused?: boolean
           program?: Database["public"]["Enums"]["program_code"] | null
           role?: Database["public"]["Enums"]["user_role"]
+          teach_menu_tabs?: string[] | null
+          welcome_seen_at?: string | null
+          whats_new_seen?: string | null
           custom_role?: string | null
         }
         Relationships: [

@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/SectionTabs";
 import Link from "next/link";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -19,6 +20,7 @@ export default async function HoursPage() {
   if (!profile.program && isStaffRole(profile.role)) {
     return (
       <div className="flex flex-col gap-5">
+        <SectionTabs group="training" current="/app/hours" />
         <div>
           <h1 className="text-2xl font-medium text-brand">My hours</h1>
           <p className="text-sm text-ink/70">
@@ -43,6 +45,7 @@ export default async function HoursPage() {
   if (!profile.program) {
     return (
       <div className="flex flex-col gap-6">
+        <SectionTabs group="training" current="/app/hours" />
         <h1 className="text-2xl font-medium text-brand">My Hours</h1>
         <p>Your hours show here once a teacher adds you to a training program.</p>
         <Link href="/app" className={mainButton}>
@@ -74,6 +77,7 @@ export default async function HoursPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <SectionTabs group="training" current="/app/hours" />
       <section aria-labelledby="hours-heading" className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <h1 id="hours-heading" className="text-2xl font-medium text-brand">

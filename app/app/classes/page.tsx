@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/SectionTabs";
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -54,6 +55,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
 
   return (
     <div className="flex flex-col gap-6">
+      <SectionTabs group="classes" current="/app/classes" />
       <div>
         <h1 className="text-2xl font-medium text-brand">Live Classes</h1>
         <p className="text-ink/70">

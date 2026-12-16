@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { dailyLimit, depthFor, modeLabel, startOfEasternDay } from "@/lib/coach";
+import { MODE_INFO, dailyLimit, depthFor, isMode, modeLabel, startOfEasternDay, type Mode } from "@/lib/coach";
 import { CoachStudio } from "./CoachStudio";
-import { SubNav, COACH_PAGES } from "@/components/SubNav";
-import { cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
+import { Icon, type IconName } from "@/components/Icon";
+import { card, cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
 
 export const metadata = { title: "Cue Coach" };
 
-/** Practice cueing with the AI coach, and see past practices. */
-export default async function CoachPage({ searchParams }: { searchParams: Promise<{ challenge?: string }> }) {
+const MORE: Mode[] = ["sequence", "creative", "ask"];
+
+/** The Coach home: cue a pose straight away, or pick another kind of practice. Each kind opens on its own screen. */
+export default async function CoachPage({ searchParams }: { searchParams: Promise<{ challenge?: string; mode?: string }> }) {
   const me = await requireProfile();
-  const { challenge: challengeId } = await searchParams;
+  const { challenge: challengeId, mode: asked } = await searchParams;
   const supabase = await createServerClient();
   const { data: challenge } = challengeId
     ? await supabase
@@ -22,7 +24,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     : { data: null };
   const staff = me.role === "teacher" || me.role === "admin";
   const depth = depthFor(me.program);
-  const [{ data: today }, { data: history }] = await Promise.all([
+  const [{ data: today }, { data: history }, { data: challenges }, { data: tried }] = await Promise.all([
     supabase.from("coach_sessions").select("id, status").eq("user_id", me.id).gte("created_at", startOfEasternDay().toISOString()),
     supabase
       .from("coach_sessions")
@@ -31,25 +33,80 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       .eq("status", "done")
       .order("created_at", { ascending: false })
       .limit(20),
+    supabase.from("coach_challenges").select("id").eq("published", true).limit(50),
+    supabase.from("coach_sessions").select("challenge_id").eq("user_id", me.id).eq("status", "done").not("challenge_id", "is", null),
   ]);
   const used = (today ?? []).filter((s) => s.status !== "failed").length;
   const remaining = Math.max(0, dailyLimit(me.role) - used);
+  const triedIds = new Set((tried ?? []).map((t) => t.challenge_id));
+  const toDo = (challenges ?? []).filter((c) => !triedIds.has(c.id)).length;
+
+  // One kind of practice, or a teacher's challenge, on its own screen.
+  const mode: Mode | null = challenge && isMode(challenge.mode) ? challenge.mode : isMode(asked) ? asked : null;
+  if (mode) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Link href={challenge ? "/app/coach/challenges" : "/app/coach"} className="self-start text-sm text-brand underline underline-offset-4">
+          ← {challenge ? "Challenges" : "Coach"}
+        </Link>
+        <h1 className={pageTitle}>{MODE_INFO[mode].title}</h1>
+        <CoachStudio key={challenge?.id ?? mode} mode={mode} staff={staff} depth={depth} remaining={remaining} challenge={challenge} />
+      </div>
+    );
+  }
+
+  const tile = (href: string, icon: IconName, title: string, note: string, badge?: string) => (
+    <Link href={href} className={`${card} flex min-h-28 flex-col gap-1 hover:ring-brand`}>
+      <span className="flex items-center justify-between">
+        <Icon name={icon} className="h-6 w-6 text-brand" />
+        {badge && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">{badge}</span>}
+      </span>
+      <span className="font-medium text-ink">{title}</span>
+      <span className="text-sm text-ink/60">{note}</span>
+    </Link>
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <SubNav label="Cue Coach" items={COACH_PAGES} current="/app/coach" />
       <div>
         <p className={eyebrow}>{staff ? "Teacher view" : depth === "300" ? "300-hour coaching" : "200-hour coaching"}</p>
         <h1 className={pageTitle}>Cue Coach</h1>
-        <p className={muted}>
-          Practice cues, whole classes and Dharma talks out loud, and get a scorecard on trauma-informed language, alignment, breath, body, theme,
-          Sanskrit and pacing
-          {depth === "300" || staff ? ", plus meridians and hands-on adjustments at the 300-hour level" : ""}. Scored practices count toward your
-          Professional Essentials hours once your teacher approves them.
-        </p>
+        <p className={muted}>Scored practices count toward your Professional Essentials hours once your teacher approves them.</p>
       </div>
 
-      <CoachStudio key={challenge?.id ?? "free"} staff={staff} depth={depth} remaining={remaining} challenge={challenge} />
+      <section className={`${card} flex flex-col gap-3`} aria-labelledby="cue-title">
+        <h2 id="cue-title" className={sectionTitle}>
+          {MODE_INFO.cue.title}
+        </h2>
+        <CoachStudio mode="cue" staff={staff} depth={depth} remaining={remaining} />
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        {tile("/app/coach?mode=class", "users", MODE_INFO.class.title, "Timed for pacing")}
+        {tile("/app/coach?mode=dharma", "quote", MODE_INFO.dharma.title, "Your theme talk")}
+        {tile("/app/coach/challenges", "flag", "Challenges", toDo ? `${toDo} to do` : "From your teachers", toDo ? String(toDo) : undefined)}
+        {tile("/app/coach/sanskrit", "cards", "Sanskrit", "Flashcards, free")}
+      </div>
+
+      <section className="flex flex-col gap-2" aria-labelledby="more-title">
+        <h2 id="more-title" className={sectionTitle}>
+          More ways to practice
+        </h2>
+        <ul className={`${cardFlush} divide-y divide-sand-light`}>
+          {MORE.map((m) => (
+            <li key={m}>
+              <Link href={`/app/coach?mode=${m}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-sand-light">
+                <Icon name={MODE_INFO[m].icon} className="h-5 w-5 text-brand" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{MODE_INFO[m].title}</span>
+                  <span className="block text-sm text-ink/60">{MODE_INFO[m].blurb}</span>
+                </span>
+                <Icon name="chevron" className="h-4 w-4 text-ink/40" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className={sectionTitle}>Your practices</h2>
@@ -57,7 +114,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           <p className={muted}>Your scorecards will appear here.</p>
         ) : (
           <ul className={`${cardFlush} divide-y divide-sand-light`}>
-            {(history ?? []).map((s) => (
+            {(history ?? []).slice(0, 5).map((s) => (
               <li key={s.id}>
                 <Link href={`/app/coach/${s.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sand-light">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sand-light font-semibold text-brand">
@@ -66,7 +123,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{s.pose || modeLabel(s.mode)}</span>
                     <span className="block text-sm text-ink/60">
-                      {modeLabel(s.mode)} · {s.style} ·{" "}
+                      {modeLabel(s.mode)} ·{" "}
                       {new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}
                       {s.teacher_note ? " · teacher note" : ""}
                     </span>

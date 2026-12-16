@@ -1,8 +1,8 @@
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { DECK, deckStats, dueCards } from "@/lib/sanskrit";
 import { easternToday } from "@/lib/pricing";
-import { SubNav, COACH_PAGES } from "@/components/SubNav";
 import { Flashcards } from "./Flashcards";
 import { muted, pageTitle } from "@/components/ui";
 
@@ -18,7 +18,9 @@ export default async function SanskritPage() {
   const cards = dueCards(DECK, progress ?? [], today, DECK.length);
   return (
     <div className="flex flex-col gap-6">
-      <SubNav label="Cue Coach" items={COACH_PAGES} current="/app/coach/sanskrit" />
+      <Link href="/app/coach" className="self-start text-sm text-brand underline underline-offset-4">
+        ← Coach
+      </Link>
       <div>
         <h1 className={pageTitle}>Sanskrit flashcards</h1>
         <p className={muted}>

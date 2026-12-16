@@ -30,11 +30,6 @@ export const REVIEW_PAGES = [
   { href: "/teach/coach", label: "Cue Coach" },
   { href: "/teach/coach/challenges", label: "Challenges" },
 ];
-export const COACH_PAGES = [
-  { href: "/app/coach", label: "Practice" },
-  { href: "/app/coach/challenges", label: "Challenges" },
-  { href: "/app/coach/sanskrit", label: "Sanskrit" },
-];
 export const CLASS_PAGES = [
   { href: "/teach/classes", label: "Live classes" },
   { href: "/teach/library", label: "Library" },

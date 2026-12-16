@@ -1,4 +1,7 @@
-import { requireProfile } from "@/lib/auth";
+import Link from "next/link";
+import { getSections, isStaffRole, requireProfile } from "@/lib/auth";
+import { appChoices, appPicks, teachChoices, teachPicks, type Choice } from "@/lib/nav";
+import { MenuPicker } from "./MenuPicker";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, pageTitle, sectionTitle, muted, secondaryButton } from "@/components/ui";
 import { EmailForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
@@ -49,42 +52,45 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // A change waiting for confirmation shows until the link in the email is used.
   const pendingEmail = auth.user?.new_email ?? null;
   const isStudent = profile.level === "trainee" || profile.level === "alumni";
+  const alumni = profile.level === "alumni";
+  const sections = await getSections();
+  const staff = isStaffRole(profile.role);
+  const asChoices = (list: Choice[]) => list.map((c) => ({ key: c.key, label: c.tab.label, icon: c.tab.icon, about: c.about }));
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className={pageTitle}>Settings</h1>
+      <nav aria-label="Settings sections" className="-mt-2 flex flex-wrap gap-2 text-sm">
+        {[
+          ["#account-card", "Account"],
+          ["#membership", "Your plan"],
+          ...(alumni ? [["#certificate", "Certificate"]] : []),
+          ["#menu", "Your menu"],
+          ["#notifications-card", "Notifications"],
+        ].map(([href, label]) => (
+          <a key={href} href={href} className="rounded-full bg-sand-light px-3 py-1.5 text-brand hover:bg-sand">
+            {label}
+          </a>
+        ))}
+      </nav>
 
-      <section className={`${card} flex flex-col gap-4`} aria-labelledby="account">
+      <section id="account-card" className={`${card} flex scroll-mt-24 flex-col gap-4`} aria-labelledby="account">
         <h2 id="account" className={sectionTitle}>
           Account
         </h2>
+        <p className={muted}>Your name and the email you sign in with.</p>
         <NameForm name={profile.full_name ?? ""} />
         <EmailForm email={email} pendingEmail={pendingEmail} />
       </section>
 
       <section id="password" className={`${card} flex flex-col gap-3 scroll-mt-24`} aria-labelledby="password-title">
         <h2 id="password-title" className={sectionTitle}>
-          Password
+          Sign-in password
         </h2>
         <p className={muted}>
           {reset ? "Choose your new password below." : "Optional. With a password you can sign in without waiting for an email. Emailed links keep working too."}
         </p>
         <PasswordForm />
-      </section>
-
-      <section className={`${card} flex flex-col gap-3`} aria-labelledby="notifications">
-        <h2 id="notifications" className={sectionTitle}>
-          Notifications
-        </h2>
-        <NotificationForm
-          isStudent={isStudent}
-          initial={{
-            training: settings?.training ?? true,
-            library: settings?.library ?? true,
-            community: settings?.community ?? true,
-            emailMode: settings?.email_mode ?? "daily",
-          }}
-        />
       </section>
 
       <section id="membership" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="plan">
@@ -127,6 +133,71 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </a>
         )}
       </section>
+
+      {alumni && (
+        <section id="certificate" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="certificate-title">
+          <h2 id="certificate-title" className={sectionTitle}>
+            Your certificate
+          </h2>
+          <p className={muted}>Your certificate of completion will be here once the school adds it. We&rsquo;ll let you know when it&rsquo;s ready.</p>
+        </section>
+      )}
+
+      <section id="menu" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="menu-title">
+        <h2 id="menu-title" className={sectionTitle}>
+          Your menu
+        </h2>
+        <p className={muted}>Choose the places you use most and their order. Everything else is one tap away under More, at the top of the screen.</p>
+        <MenuPicker
+          kind="app"
+          first="Home"
+          choices={asChoices(appChoices(sections))}
+          initial={appPicks(sections, profile.menu_tabs)}
+          usual={appPicks(sections)}
+        />
+      </section>
+
+      {staff && (
+        <section className={`${card} flex flex-col gap-3`} aria-labelledby="teach-menu-title">
+          <h2 id="teach-menu-title" className={sectionTitle}>
+            Your teaching menu
+          </h2>
+          <p className={muted}>The tabs you see in Teach mode, after Today.</p>
+          <MenuPicker
+            kind="teach"
+            first="Today"
+            choices={asChoices(teachChoices(profile.role, sections))}
+            initial={teachPicks(profile.role, sections, profile.teach_menu_tabs)}
+            usual={teachPicks(profile.role, sections)}
+          />
+        </section>
+      )}
+
+      <section id="notifications-card" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="notifications">
+        <h2 id="notifications" className={sectionTitle}>
+          Notifications
+        </h2>
+        <NotificationForm
+          isStudent={isStudent}
+          initial={{
+            training: settings?.training ?? true,
+            library: settings?.library ?? true,
+            community: settings?.community ?? true,
+            emailMode: settings?.email_mode ?? "daily",
+          }}
+        />
+      </section>
+
+      <p className="text-sm text-ink/70">
+        Need a hand?{" "}
+        <Link href="/app/help" className="font-medium text-brand underline underline-offset-4">
+          Help
+        </Link>{" "}
+        ·{" "}
+        <Link href="/app/guide" className="font-medium text-brand underline underline-offset-4">
+          Getting started
+        </Link>
+      </p>
 
       <form action="/auth/signout" method="post">
         <button type="submit" className={`${secondaryButton} w-full sm:w-auto`}>

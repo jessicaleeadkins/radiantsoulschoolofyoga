@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import type { CoachResult, LanguageCheck } from "@/lib/coach";
 
 function band(score: number) {
@@ -7,9 +10,46 @@ function band(score: number) {
   return { label: "Keep practicing", tone: "text-accent" };
 }
 
-/** The coach's feedback: score, each criterion, what worked, what to try, and the extras for each mode. */
-export function Scorecard({ result, language }: { result: CoachResult; language?: LanguageCheck | null }) {
+/**
+ * The coach's feedback. Brief: the score, one thing that worked and one to try, with the full breakdown a tap away.
+ * Otherwise every criterion, what worked, what to try, and the extras for each mode.
+ */
+export function Scorecard({ result, language, brief = false }: { result: CoachResult; language?: LanguageCheck | null; brief?: boolean }) {
+  const [open, setOpen] = useState(!brief);
   const overall = result.overall;
+  if (!open && typeof overall === "number") {
+    const worked = result.strengths?.[0];
+    const next = result.improvements?.[0];
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-4">
+          <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full bg-brand text-white">
+            <span className="text-2xl font-semibold leading-none">{overall}</span>
+            <span className="text-[0.65rem] uppercase tracking-wider">of 100</span>
+          </div>
+          <p className={`text-lg font-medium ${band(overall).tone}`}>{band(overall).label}</p>
+        </div>
+        {worked && (
+          <p>
+            <span className="font-medium text-teal">What worked: </span>
+            {worked}
+          </p>
+        )}
+        {next && (
+          <p>
+            <span className="font-medium text-accent">Try next: </span>
+            {next}
+          </p>
+        )}
+        {result.example_cue && (
+          <p className="rounded-xl bg-sand-light p-3 italic">&ldquo;{result.example_cue}&rdquo;</p>
+        )}
+        <button type="button" onClick={() => setOpen(true)} className="self-start font-medium text-brand underline underline-offset-4">
+          See full breakdown
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-5">
       {typeof overall === "number" && (

@@ -7,6 +7,7 @@ import { todayInSchoolTz } from "@/lib/practice";
 import { nextLesson, summarizeAssignments } from "@/lib/training";
 import { classTimeLabel } from "@/lib/live";
 import { HomeDashboard } from "@/components/HomeDashboard";
+import { GuideCard } from "@/components/GuideCard";
 
 export default async function StudentHome() {
   const profile = await requireProfile();
@@ -61,15 +62,18 @@ export default async function StudentHome() {
   }
 
   return (
-    <HomeDashboard
-      level={profile.level}
-      firstName={profile.full_name?.split(" ")[0] ?? null}
-      announcement={announcement.data}
-      nextClass={nextLive.data ? { title: nextLive.data.title, when: classTimeLabel(nextLive.data.starts_at) } : null}
-      continueLesson={continueLesson}
-      hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}
-      assignments={assignments}
-      recentClasses={recent.data ?? []}
-    />
+    <div className="flex flex-col gap-6">
+      <GuideCard />
+      <HomeDashboard
+        level={profile.level}
+        firstName={profile.full_name?.split(" ")[0] ?? null}
+        announcement={announcement.data}
+        nextClass={nextLive.data ? { title: nextLive.data.title, when: classTimeLabel(nextLive.data.starts_at) } : null}
+        continueLesson={continueLesson}
+        hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}
+        assignments={assignments}
+        recentClasses={recent.data ?? []}
+      />
+    </div>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { runCoach } from "./actions";
 import { Scorecard } from "./Scorecard";
 import { Icon } from "@/components/Icon";
-import { CLASS_LEVELS, MODES, POSES, STYLES, languageCheck, parseSequence, type CoachResult, type LanguageCheck, type Mode } from "@/lib/coach";
+import { CLASS_LEVELS, POSES, STYLES, languageCheck, parseSequence, type CoachResult, type LanguageCheck, type Mode } from "@/lib/coach";
 import { card, field, mainButton, secondaryButton } from "@/components/ui";
 
 // The browser's own speech-to-text, where it has one (Chrome, Edge, Safari).
@@ -41,28 +41,25 @@ export type ChallengeBrief = {
 const SPOKEN: Mode[] = ["cue", "ask", "class", "dharma"];
 const THEMED: Mode[] = ["cue", "sequence", "class", "dharma"];
 
-const HINTS: Record<Mode, string> = {
-  cue: "Choose a pose, then tap the mic and cue it out loud as if you're teaching. Tap again to stop.",
-  ask: "Ask anything about cueing: a pose, a phrase, an adjustment, a style.",
-  sequence: "Build your sequence pose by pose, or paste one in. Add cues or timings if you like.",
-  creative: "Pick where you're starting and where you want to land, and get unusual ways to get there.",
-  class: "Teach a stretch of class out loud, as if your students are in front of you. Tap Speak to start and stop; we time it for pacing.",
-  dharma: "Practice the theme talk you'd open or close class with. Aim for one to three minutes; tap Speak to start and stop.",
-};
 
-/** Speak or type a cue, ask a question, or review a sequence, and get the coach's scorecard. */
+const SETTINGS_KEY = "coach-settings";
+// The modes where speaking is the main way in, with one big mic button.
+const MIC_FIRST: Mode[] = ["cue", "class", "dharma"];
+
+/** One kind of practice: speak or type, then get the coach's scorecard. */
 export function CoachStudio({
+  mode,
   staff,
   depth,
   remaining: initialRemaining,
   challenge = null,
 }: {
+  mode: Mode;
   staff: boolean;
   depth: "200" | "300";
   remaining: number;
   challenge?: ChallengeBrief | null;
 }) {
-  const [mode, setMode] = useState<Mode>((challenge?.mode as Mode) ?? "cue");
   const [style, setStyle] = useState<string>(challenge?.style ?? "Hatha");
   const [classLevel, setClassLevel] = useState<string>(challenge?.class_level ?? "all");
   const [level, setLevel] = useState<"200" | "300">(depth);
@@ -92,6 +89,29 @@ export function CoachStudio({
   const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setCanListen(makeRecognition() !== null), []);
+  // Style, class level and depth carry over from last time, unless a challenge sets them.
+  const [showSettings, setShowSettings] = useState(false);
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (challenge) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as { style?: string; classLevel?: string; level?: string } | null;
+      if (saved?.style && (STYLES as readonly string[]).includes(saved.style)) setStyle(saved.style);
+      if (saved?.classLevel && CLASS_LEVELS.some((l) => l.value === saved.classLevel)) setClassLevel(saved.classLevel);
+      if (staff && (saved?.level === "200" || saved?.level === "300")) setLevel(saved.level);
+    } catch {
+      // Storage can be off; the defaults are fine.
+    }
+    loaded.current = true;
+  }, [challenge, staff]);
+  useEffect(() => {
+    if (challenge || !loaded.current) return;
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ style, classLevel, level }));
+    } catch {
+      // Storage can be off.
+    }
+  }, [style, classLevel, level, challenge]);
   useEffect(() => {
     if (!listening) return;
     const t = setInterval(() => setTick((n) => n + 1), 1000);
@@ -213,6 +233,25 @@ export function CoachStudio({
   }
 
   const out = remaining <= 0;
+  const micFirst = MIC_FIRST.includes(mode) && canListen;
+  const levelLabel = CLASS_LEVELS.find((l) => l.value === classLevel)?.label ?? "All levels";
+  const themeInPanel = THEMED.includes(mode) && mode !== "dharma";
+  const summary = [style, levelLabel, staff ? `${level}-hour level` : null, themeInPanel ? (theme ? `Theme: ${theme}` : "No theme") : null]
+    .filter(Boolean)
+    .join(" · ");
+  const textLabel =
+    mode === "cue"
+      ? "Your cue"
+      : mode === "ask"
+        ? "Your question"
+        : mode === "sequence"
+          ? "Your sequence"
+          : mode === "class"
+            ? "What you said"
+            : mode === "dharma"
+              ? "Your Dharma talk"
+              : "Anything else (optional)";
+
   return (
     <div className="flex flex-col gap-5">
       {challenge && (
@@ -225,75 +264,29 @@ export function CoachStudio({
               Due {new Date(`${challenge.due_on}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
             </p>
           )}
-          <Link href="/app/coach" className="mt-2 inline-block text-sm text-brand underline underline-offset-4">
-            Practice something else
-          </Link>
         </div>
       )}
-      <div role="tablist" aria-label="What to practice" className={`-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 ${challenge ? "hidden" : ""}`}>
-        {MODES.map((m) => (
-          <button
-            key={m.value}
-            type="button"
-            role="tab"
-            aria-selected={mode === m.value}
-            onClick={() => {
-              setMode(m.value);
-              setResult(null);
-              setError(null);
-            }}
-            className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium ${
-              mode === m.value ? "border-brand bg-brand text-white" : "border-sand bg-white text-ink"
-            }`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
 
-      <form onSubmit={onSubmit} className={`${card} flex flex-col gap-4`}>
-        <p className="text-ink/70">{HINTS[mode]}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {(mode === "cue" || mode === "ask") && (
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-brand">Style</span>
-            <select value={style} onChange={(e) => setStyle(e.target.value)} disabled={Boolean(challenge)} className={field}>
-              {STYLES.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            <span className="text-sm font-medium text-brand">{mode === "cue" ? "Pose" : "Pose (optional)"}</span>
+            <input
+              value={pose}
+              onChange={(e) => setPose(e.target.value)}
+              list="coach-poses"
+              placeholder="Warrior II"
+              disabled={Boolean(challenge?.pose)}
+              className={field}
+            />
           </label>
+        )}
+        {mode === "dharma" && (
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-brand">Class level</span>
-            <select value={classLevel} onChange={(e) => setClassLevel(e.target.value)} disabled={Boolean(challenge)} className={field}>
-              {CLASS_LEVELS.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
+            <span className="text-sm font-medium text-brand">Theme</span>
+            <input value={theme} onChange={(e) => setTheme(e.target.value)} maxLength={200} placeholder="Steadiness (sthira)" className={field} />
           </label>
-          {staff && (
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-brand">Coach at</span>
-              <select value={level} onChange={(e) => setLevel(e.target.value as "200" | "300")} className={field}>
-                <option value="200">200-hour level</option>
-                <option value="300">300-hour level (adjustments, meridians)</option>
-              </select>
-            </label>
-          )}
-          {(mode === "cue" || mode === "ask") && (
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-brand">{mode === "cue" ? "Pose" : "Pose (optional)"}</span>
-              <input value={pose} onChange={(e) => setPose(e.target.value)} list="coach-poses" placeholder="e.g. Warrior II" className={field} />
-            </label>
-          )}
-          {THEMED.includes(mode) && (
-            <label className={`flex flex-col gap-1 ${mode === "sequence" || mode === "class" || mode === "dharma" ? "sm:col-span-2" : ""}`}>
-              <span className="text-sm font-medium text-brand">{mode === "dharma" ? "Theme" : "Class theme or intention (optional)"}</span>
-              <input value={theme} onChange={(e) => setTheme(e.target.value)} maxLength={200} placeholder="e.g. Steadiness (sthira)" className={field} />
-            </label>
-          )}
-        </div>
+        )}
         <datalist id="coach-poses">
           {POSES.map((p) => (
             <option key={p} value={p} />
@@ -356,79 +349,140 @@ export function CoachStudio({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="text-sm font-medium text-brand">From</span>
-              <input value={from} onChange={(e) => (touch(), setFrom(e.target.value))} list="coach-poses" placeholder="e.g. Downward-Facing Dog" className={field} />
+              <input value={from} onChange={(e) => (touch(), setFrom(e.target.value))} list="coach-poses" placeholder="Downward-Facing Dog" className={field} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-sm font-medium text-brand">To</span>
-              <input value={to} onChange={(e) => (touch(), setTo(e.target.value))} list="coach-poses" placeholder="e.g. Pigeon Pose" className={field} />
+              <input value={to} onChange={(e) => (touch(), setTo(e.target.value))} list="coach-poses" placeholder="Pigeon Pose" className={field} />
             </label>
+          </div>
+        )}
+
+        {micFirst && (
+          <div className="flex flex-col items-center gap-2 py-2">
+            <button
+              type="button"
+              onClick={toggleMic}
+              aria-pressed={listening}
+              aria-label={listening ? "Stop speaking" : "Start speaking"}
+              className={`flex h-24 w-24 items-center justify-center rounded-full ${listening ? "animate-pulse bg-accent text-white" : "bg-brand text-white hover:bg-brand-dark"}`}
+            >
+              <Icon name="mic" className="h-10 w-10" />
+            </button>
+            <p className="text-sm text-ink/70" aria-live="polite">
+              {listening
+                ? "Listening… tap to stop"
+                : mode === "cue"
+                  ? "Tap and cue it out loud, as if you're teaching"
+                  : mode === "class"
+                    ? "Tap and teach out loud; we time your pacing"
+                    : "Tap and give your talk; aim for one to three minutes"}
+            </p>
+            {(mode === "class" || mode === "dharma") && liveSeconds > 0 && (
+              <p className="text-sm font-medium text-brand">
+                {Math.floor(liveSeconds / 60)}:{String(liveSeconds % 60).padStart(2, "0")} spoken
+              </p>
+            )}
           </div>
         )}
 
         {(mode !== "sequence" || pasting) && (
           <div className="flex flex-col gap-2">
             <label htmlFor="coach-text" className="text-sm font-medium text-brand">
-              {mode === "cue"
-                ? "Your cue"
-                : mode === "ask"
-                  ? "Your question"
-                  : mode === "sequence"
-                    ? "Your sequence"
-                    : mode === "class"
-                      ? "What you said (fills in as you speak)"
-                      : mode === "dharma"
-                        ? "Your Dharma talk"
-                        : "Anything else (optional)"}
+              {textLabel}
+              {micFirst && <span className="font-normal text-ink/60"> · fills in as you speak, and you can type or edit</span>}
             </label>
             <textarea
               id="coach-text"
               value={text}
               onChange={(e) => (touch(), setText(e.target.value))}
-              rows={mode === "sequence" || mode === "class" ? 10 : mode === "dharma" ? 8 : 6}
+              rows={mode === "sequence" || mode === "class" ? 8 : mode === "dharma" ? 6 : 4}
               placeholder={mode === "sequence" ? "One pose per line, with cues or timings if you like" : undefined}
               className={`${field} py-3`}
             />
-            {SPOKEN.includes(mode) && (
-              <div className="flex flex-wrap items-center gap-3">
-                {canListen ? (
-                  <button
-                    type="button"
-                    onClick={toggleMic}
-                    aria-pressed={listening}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 font-medium ${listening ? "animate-pulse bg-accent text-white" : "bg-sand-light text-brand"}`}
-                  >
-                    <Icon name="mic" className="h-5 w-5" />
-                    {listening ? "Listening… tap to stop" : "Speak"}
-                  </button>
-                ) : (
-                  <p className="text-sm text-ink/60">Tip: use the microphone on your keyboard to speak instead of typing.</p>
-                )}
-                {(mode === "class" || mode === "dharma") && liveSeconds > 0 && (
-                  <span className="text-sm text-ink/70" aria-live="off">
-                    {Math.floor(liveSeconds / 60)}:{String(liveSeconds % 60).padStart(2, "0")} spoken
-                  </span>
-                )}
-                {text && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setText("");
-                      setSpoken(0);
-                    }}
-                    className="text-sm text-ink/60 underline underline-offset-4"
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-            )}
-            {mode === "sequence" && (
-              <button type="button" onClick={() => setPasting(false)} className="self-start text-sm text-brand underline underline-offset-4">
-                Build it pose by pose instead
+            <div className="flex flex-wrap items-center gap-3">
+              {SPOKEN.includes(mode) && !micFirst && canListen && (
+                <button
+                  type="button"
+                  onClick={toggleMic}
+                  aria-pressed={listening}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 font-medium ${listening ? "animate-pulse bg-accent text-white" : "bg-sand-light text-brand"}`}
+                >
+                  <Icon name="mic" className="h-5 w-5" />
+                  {listening ? "Listening… tap to stop" : "Speak"}
+                </button>
+              )}
+              {SPOKEN.includes(mode) && !canListen && (
+                <p className="text-sm text-ink/60">Tip: use the microphone on your keyboard to speak instead of typing.</p>
+              )}
+              {text && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setText("");
+                    setSpoken(0);
+                  }}
+                  className="text-sm text-ink/60 underline underline-offset-4"
+                >
+                  Clear
+                </button>
+              )}
+              {mode === "sequence" && (
+                <button type="button" onClick={() => setPasting(false)} className="text-sm text-brand underline underline-offset-4">
+                  Build it pose by pose instead
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-xl bg-sand-light px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-ink/80">{summary}</span>
+            {!challenge && (
+              <button type="button" onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings} className="font-medium text-brand underline underline-offset-4">
+                {showSettings ? "Done" : "Change"}
               </button>
             )}
           </div>
-        )}
+          {showSettings && !challenge && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-brand">Style</span>
+                <select value={style} onChange={(e) => setStyle(e.target.value)} className={field}>
+                  {STYLES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-brand">Class level</span>
+                <select value={classLevel} onChange={(e) => setClassLevel(e.target.value)} className={field}>
+                  {CLASS_LEVELS.map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {staff && (
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-brand">Coach at</span>
+                  <select value={level} onChange={(e) => setLevel(e.target.value as "200" | "300")} className={field}>
+                    <option value="200">200-hour level</option>
+                    <option value="300">300-hour level (adjustments, meridians, Sanskrit)</option>
+                  </select>
+                </label>
+              )}
+              {themeInPanel && (
+                <label className="flex flex-col gap-1 sm:col-span-2">
+                  <span className="font-medium text-brand">Class theme or intention (optional)</span>
+                  <input value={theme} onChange={(e) => setTheme(e.target.value)} maxLength={200} placeholder="Steadiness (sthira)" className={field} />
+                </label>
+              )}
+            </div>
+          )}
+        </div>
 
         {error && (
           <p role="alert" className="text-red-800">
@@ -453,7 +507,7 @@ export function CoachStudio({
 
       {result && (
         <section ref={resultRef} className={`${card} flex flex-col gap-4`} aria-label="The coach's feedback">
-          <Scorecard result={result} language={language} />
+          <Scorecard result={result} language={language} brief />
           {logged && <p className="text-sm text-teal">{logged} minutes added to your hours log, waiting for your teacher&rsquo;s approval.</p>}
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={again} className={secondaryButton}>

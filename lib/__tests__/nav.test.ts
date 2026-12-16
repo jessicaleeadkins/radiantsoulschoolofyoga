@@ -1,14 +1,54 @@
-import { badgeFor, isActive, sectionForPath, tabActive, tabsFor, teachTabs } from "@/lib/nav";
+import { appChoices, appPicks, badgeFor, isActive, moreFor, sectionForPath, tabActive, tabsFor, teachChoices, teachMore, teachTabs } from "@/lib/nav";
 
 const TRAINEE = ["classes", "coach", "community", "hours", "library", "training"];
 
 describe("tabsFor", () => {
-  it("shows Home, then each section the role sees, in the same order", () => {
-    expect(tabsFor(TRAINEE).map((t) => t.label)).toEqual(["Home", "Training", "Coach", "Hours", "Classes", "Library", "Community"]);
-    expect(tabsFor(["community", "library", "classes"]).map((t) => t.label)).toEqual(["Home", "Classes", "Library", "Community"]);
+  it("gives trainees five tabs: Training holds Hours, Classes holds the Library", () => {
+    const tabs = tabsFor(TRAINEE);
+    expect(tabs.map((t) => t.label)).toEqual(["Home", "Training", "Coach", "Classes", "Community"]);
+    expect(tabActive("/app/hours", tabs[1])).toBe(true);
+    expect(tabActive("/app/log", tabs[1])).toBe(true);
+    expect(tabActive("/app/assignments", tabs[1])).toBe(true);
+    expect(tabActive("/app/library/abc", tabs[3])).toBe(true);
+  });
+  it("gives free accounts and members Home, Classes and Community", () => {
+    expect(tabsFor(["community", "library", "classes"]).map((t) => t.label)).toEqual(["Home", "Classes", "Community"]);
+  });
+  it("puts the inside page in its outer page's spot when the role only has the inside one", () => {
+    expect(tabsFor(["library", "hours"]).map((t) => t.label)).toEqual(["Home", "Hours", "Library"]);
+  });
+  it("follows a saved menu, in its order, leaving out what the role can't open", () => {
+    expect(tabsFor(TRAINEE, ["community", "hours", "library"]).map((t) => t.label)).toEqual(["Home", "Community", "Hours", "Library"]);
+    expect(tabsFor(["classes", "community"], ["training", "community"]).map((t) => t.label)).toEqual(["Home", "Community"]);
+    expect(tabsFor(TRAINEE, []).map((t) => t.label)).toEqual(["Home"]);
+  });
+  it("never passes five tabs, and skips repeats", () => {
+    expect(tabsFor(TRAINEE, ["coach", "coach", "hours", "library", "training", "community"]).map((t) => t.label)).toEqual([
+      "Home",
+      "Coach",
+      "Hours",
+      "Library",
+      "Training",
+    ]);
+  });
+  it("lights Hours on its own tab once it has one, not Training", () => {
+    const tabs = tabsFor(TRAINEE, ["training", "hours"]);
+    expect(tabActive("/app/hours", tabs[1])).toBe(false);
+    expect(tabActive("/app/hours", tabs[2])).toBe(true);
   });
   it("leaves out teaching sections and anything unknown", () => {
     expect(tabsFor(["teach_review", "nope"]).map((t) => t.label)).toEqual(["Home"]);
+  });
+});
+
+describe("moreFor and appChoices", () => {
+  it("lists what's left out of the menu, for the More list", () => {
+    expect(moreFor(TRAINEE).map((t) => t.label)).toEqual(["Hours", "Library"]);
+    expect(moreFor(TRAINEE, ["coach"]).map((t) => t.label)).toEqual(["Training", "Hours", "Classes", "Library", "Community"]);
+  });
+  it("offers only the places the role opens", () => {
+    expect(appChoices(["classes", "community"]).map((c) => c.key)).toEqual(["classes", "community"]);
+    expect(appPicks(TRAINEE)).toEqual(["training", "coach", "classes", "community"]);
   });
 });
 
@@ -46,6 +86,12 @@ describe("teachTabs", () => {
     expect(teachTabs("teacher", TEACHER).map((t) => t.label)).toEqual(["Today", "Review", "Curriculum", "Classes"]);
     expect(teachTabs("admin", TEACHER).map((t) => t.label)).toEqual(["Today", "Review", "Curriculum", "Classes", "People"]);
     expect(teachTabs("teacher", ["teach_review"]).map((t) => t.label)).toEqual(["Today", "Review"]);
+  });
+  it("follows a saved teaching menu, and never gives People to a teacher", () => {
+    expect(teachTabs("admin", [], ["people", "review"]).map((t) => t.label)).toEqual(["Today", "People", "Review"]);
+    expect(teachTabs("teacher", TEACHER, ["people", "classes"]).map((t) => t.label)).toEqual(["Today", "Classes"]);
+    expect(teachMore("admin", [], ["people", "review"]).map((t) => t.label)).toEqual(["Curriculum", "Classes"]);
+    expect(teachChoices("teacher", TEACHER).map((c) => c.key)).toEqual(["review", "curriculum", "classes"]);
   });
   it("lights a tab for every page it holds", () => {
     const [today, review, curriculum, classes] = teachTabs("teacher", TEACHER);
