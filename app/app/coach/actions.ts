@@ -104,7 +104,8 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   const text = String(input.text ?? "").trim();
   if (!text) return { ok: false, error: mode === "sequence" ? "Add your sequence first." : "Say or type something first." };
   if (text.length > MAX_TEXT[mode]) return { ok: false, error: "That's a little long for one practice. Please trim it." };
-  const pose = String(input.pose ?? challenge?.pose ?? "").trim().slice(0, 120) || null;
+  // A challenge's pose is the one practiced.
+  const pose = String(challenge?.pose || input.pose || "").trim().slice(0, 120) || null;
   const depth: Depth = staff && (input.depth === "200" || input.depth === "300") ? input.depth : depthFor(me.program);
 
   // The daily limit counts practices that got an answer.
