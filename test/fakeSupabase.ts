@@ -38,6 +38,10 @@ export function fakeSupabase(opts: {
       select: () => builder,
       order: () => builder,
       limit: () => builder,
+      is: (col: string, val: unknown) => {
+        filters.push([col, val]);
+        return builder;
+      },
       in: (col: string, vals: unknown[]) => {
         inFilters.push([col, vals]);
         return builder;

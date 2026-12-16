@@ -128,7 +128,7 @@ export function NotificationForm({ initial, isStudent }: { initial: Prefs; isStu
   const [pending, start] = useTransition();
   const topics = [
     ...(isStudent ? [{ key: "training" as const, label: "Training", hint: "A module opens, or your teacher returns your work" }] : []),
-    { key: "library" as const, label: "Library", hint: "New classes in the video library" },
+    { key: "library" as const, label: "Classes and library", hint: "New videos in the library, and live classes starting soon" },
     { key: "community" as const, label: "Community", hint: "Announcements, and replies to your posts" },
   ];
   function onSubmit(e: FormEvent) {
@@ -142,7 +142,7 @@ export function NotificationForm({ initial, isStudent }: { initial: Prefs; isStu
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm text-ink/70">Show a number on the tab when there&rsquo;s something new in:</legend>
+        <legend className="mb-1 text-sm text-ink/70">Notify me in the bell about:</legend>
         {topics.map((t) => (
           <label key={t.key} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-sand bg-white p-3 has-[:checked]:border-brand">
             <input

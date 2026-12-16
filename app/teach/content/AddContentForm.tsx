@@ -156,7 +156,7 @@ export function AddContentForm({
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-medium text-brand">Max words</span>
-              <input name="maxWords" type="number" min={1} defaultValue={assignmentKind === "essay" ? 500 : ""} className={field} />
+              <input name="maxWords" type="number" min={1} max={20000} defaultValue={assignmentKind === "essay" ? 3000 : ""} className={field} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-medium text-brand">Credit (minutes)</span>

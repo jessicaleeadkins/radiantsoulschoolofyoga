@@ -655,6 +655,38 @@ export type Database = {
         Update: { class_id?: string; user_id?: string; created_at?: string }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          kind: string
+          title: string
+          body: string | null
+          href: string
+          dedupe_key: string
+          read_at: string | null
+          dismissed_at: string | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          user_id: string
+          kind: string
+          title: string
+          body?: string | null
+          href?: string
+          dedupe_key: string
+          read_at?: string | null
+          dismissed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          read_at?: string | null
+          dismissed_at?: string | null
+        }
+        Relationships: []
+      }
       section_access: {
         Row: { role_key: string; section: string }
         ComputedFields: never
@@ -1129,6 +1161,7 @@ export type Database = {
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }

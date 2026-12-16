@@ -58,7 +58,7 @@ const schema = z.discriminatedUnion("type", [
       .optional()
       .transform((v) => (v && DATE.test(v) ? v : null)),
     minWords: optionalInt(1, 5000),
-    maxWords: optionalInt(1, 5000),
+    maxWords: optionalInt(1, 20000),
     creditMinutes: optionalInt(0, 600),
     categoryId: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()),
     ...base,

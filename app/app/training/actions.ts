@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { latestByAssignment } from "@/lib/training";
-import { countWords, wordLimitError } from "@/lib/words";
+import { countWords, DEFAULT_ESSAY_MAX_WORDS, wordLimitError } from "@/lib/words";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -48,7 +48,7 @@ export async function submitQuiz(lessonId: string, answers: number[]): Promise<Q
 
 const submissionSchema = z.object({
   assignmentId: z.string().uuid(),
-  body: z.string().trim().min(1, "Write something before you send it.").max(20000, "That's a little long. Please trim it."),
+  body: z.string().trim().min(1, "Write something before you send it.").max(200000, "That's a little long. Please trim it."),
   requestId: z.string().uuid("Something went wrong. Please reload the page and try again."),
 });
 
@@ -69,10 +69,11 @@ export async function submitAssignment(input: unknown): Promise<Result> {
 
   const { data: assignment } = await supabase
     .from("assignments")
-    .select("min_words, max_words")
+    .select("kind, min_words, max_words")
     .eq("id", v.assignmentId)
     .maybeSingle();
-  const tooShort = wordLimitError(countWords(v.body), assignment?.min_words ?? null, assignment?.max_words ?? null);
+  const maxWords = assignment?.max_words ?? (assignment?.kind === "essay" ? DEFAULT_ESSAY_MAX_WORDS : null);
+  const tooShort = wordLimitError(countWords(v.body), assignment?.min_words ?? null, maxWords);
   if (tooShort) return { ok: false, error: tooShort };
 
   const { data: mine } = await supabase
