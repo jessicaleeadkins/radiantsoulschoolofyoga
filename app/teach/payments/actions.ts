@@ -58,11 +58,18 @@ export async function savePrices(input: Record<string, unknown>): Promise<Result
   const specialClasses = isOn(input.specialClasses);
   if (specialOn && !percent) return { ok: false, error: "Please set the special's percent off, from 1 to 90." };
   if (specialOn && !specialTuition && !specialClasses) return { ok: false, error: "Please choose what the special applies to." };
+  const memberTyped = String(input.memberYttPercent ?? "").trim();
+  const memberPercent = memberTyped ? Number(memberTyped) : null;
+  if (memberPercent !== null && !(Number.isInteger(memberPercent) && memberPercent >= 1 && memberPercent <= 50)) {
+    return { ok: false, error: "Please set the members' tuition discount from 1 to 50 percent, or leave it empty." };
+  }
   const { error } = await supabase
     .from("payment_settings")
     .update({
       membership_monthly_cents: monthly,
       membership_yearly_cents: c("membershipYearly"),
+      teacher_monthly_cents: c("teacherMonthly"),
+      member_ytt_percent: memberPercent,
       class_cents: classPrice,
       workshop_cents: workshopPrice,
       ytt200_full_cents: c("ytt200Full"),

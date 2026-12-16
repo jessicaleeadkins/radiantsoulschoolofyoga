@@ -7,9 +7,10 @@ import { GuideCard } from "@/components/GuideCard";
 export default async function TeachToday() {
   await requireStaff();
   const supabase = await createServerClient();
-  const [hours, work] = await Promise.all([
+  const [hours, work, interest] = await Promise.all([
     supabase.from("practice_logs").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("submissions").select("id", { count: "exact", head: true }).eq("status", "submitted"),
+    supabase.from("ytt_interest").select("user_id", { count: "exact", head: true }).is("contacted_at", null),
   ]);
   const toReview = work.count ?? 0;
   const toConfirm = hours.count ?? 0;
@@ -24,6 +25,9 @@ export default async function TeachToday() {
         </Link>
         <Link href="/teach/hours" className={secondaryButton}>
           Hours to confirm ({toConfirm})
+        </Link>
+        <Link href="/teach/interest" className={secondaryButton}>
+          Interested in training ({interest.count ?? 0})
         </Link>
       </section>
       <section className="flex flex-col gap-3">

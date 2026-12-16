@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { MODE_INFO, dailyLimit, depthFor, isMode, modeLabel, startOfEasternDay, type Mode } from "@/lib/coach";
+import { COACH_TRIAL, MODE_INFO, coachAccess, depthFor, isMode, modeLabel, type Mode } from "@/lib/coach";
+import { practicesLeft } from "./actions";
 import { CoachStudio } from "./CoachStudio";
 import { Icon, type IconName } from "@/components/Icon";
 import { card, cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
@@ -24,8 +25,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     : { data: null };
   const staff = me.role === "teacher" || me.role === "admin";
   const depth = depthFor(me.program);
-  const [{ data: today }, { data: history }, { data: challenges }, { data: tried }] = await Promise.all([
-    supabase.from("coach_sessions").select("id, status").eq("user_id", me.id).gte("created_at", startOfEasternDay().toISOString()),
+  const [{ data: membership }, { data: history }, { data: challenges }, { data: tried }, remaining] = await Promise.all([
+    supabase.from("memberships").select("plan, status").eq("user_id", me.id).maybeSingle(),
     supabase
       .from("coach_sessions")
       .select("id, mode, style, pose, score, created_at, teacher_note")
@@ -35,9 +36,10 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       .limit(20),
     supabase.from("coach_challenges").select("id").eq("published", true).limit(50),
     supabase.from("coach_sessions").select("challenge_id").eq("user_id", me.id).eq("status", "done").not("challenge_id", "is", null),
+    practicesLeft(),
   ]);
-  const used = (today ?? []).filter((s) => s.status !== "failed").length;
-  const remaining = Math.max(0, dailyLimit(me.role) - used);
+  const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
+  const trial = coachAccess(me, teacherPlan).kind === "trial";
   const triedIds = new Set((tried ?? []).map((t) => t.challenge_id));
   const toDo = (challenges ?? []).filter((c) => !triedIds.has(c.id)).length;
 
@@ -71,8 +73,30 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       <div>
         <p className={eyebrow}>{staff ? "Teacher view" : depth === "300" ? "300-hour coaching" : "200-hour coaching"}</p>
         <h1 className={pageTitle}>Cue Coach</h1>
-        <p className={muted}>Scored practices count toward your Professional Essentials hours once your teacher approves them.</p>
+        {me.level === "trainee" && (
+          <p className={muted}>Scored practices count toward your Professional Essentials hours once your teacher approves them.</p>
+        )}
       </div>
+
+      {trial && (
+        <section className="flex flex-col gap-2 rounded-2xl bg-teal/10 p-4" aria-label="Your free trial">
+          <p className="font-medium text-brand">
+            {remaining > 0 ? `Free trial: ${remaining} of ${COACH_TRIAL} practices left` : "You've used your free practices"}
+          </p>
+          <p className="text-ink/80">
+            The Teacher membership gives certified teachers up to 10 practices a day. Teacher training includes the Coach too, with practices that
+            count toward your hours.
+          </p>
+          <div className="flex flex-wrap gap-4 text-sm font-medium">
+            <Link href="/app/settings#membership" className="text-brand underline underline-offset-4">
+              See the Teacher membership
+            </Link>
+            <Link href="/app/enrol" className="text-brand underline underline-offset-4">
+              Explore teacher training
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className={`${card} flex flex-col gap-3`} aria-labelledby="cue-title">
         <h2 id="cue-title" className={sectionTitle}>

@@ -8,6 +8,9 @@ import { nextLesson, summarizeAssignments } from "@/lib/training";
 import { classTimeLabel } from "@/lib/live";
 import { HomeDashboard } from "@/components/HomeDashboard";
 import { GuideCard } from "@/components/GuideCard";
+import { PracticeCard } from "@/components/PracticeCard";
+import { LearnMoreCard } from "@/components/LearnMoreCard";
+import { classesIncluded } from "@/lib/levels";
 
 export default async function StudentHome() {
   const profile = await requireProfile();
@@ -64,6 +67,7 @@ export default async function StudentHome() {
   return (
     <div className="flex flex-col gap-6">
       <GuideCard />
+      {classesIncluded(profile) && profile.level !== "trainee" && <PracticeCard />}
       <HomeDashboard
         level={profile.level}
         firstName={profile.full_name?.split(" ")[0] ?? null}
@@ -74,6 +78,7 @@ export default async function StudentHome() {
         assignments={assignments}
         recentClasses={recent.data ?? []}
       />
+      <LearnMoreCard />
     </div>
   );
 }

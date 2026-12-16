@@ -6,7 +6,7 @@ export const AUDIENCE_LABEL: Record<string, string> = {
 };
 
 export const ACCESS_LABEL: Record<string, string> = {
-  free: "Free for everyone",
+  free: "Free community class: everyone joins free",
   members: "Members, trainees and alumni",
 };
 

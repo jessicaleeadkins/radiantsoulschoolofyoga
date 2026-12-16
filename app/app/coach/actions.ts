@@ -7,7 +7,7 @@ import { chat, gatewayToken } from "@/lib/ai";
 import {
   buildMessages,
   CLASS_LEVELS,
-  dailyLimit,
+  coachAccess,
   depthFor,
   MODES,
   modeLabel,
@@ -47,21 +47,34 @@ export type CoachOutcome =
 
 const MAX_TEXT: Record<Mode, number> = { cue: 4000, ask: 2000, sequence: 8000, creative: 2000, class: 20000, dharma: 6000 };
 
-/** How many practices are left today. */
+type Client = Awaited<ReturnType<typeof createServerClient>>;
+
+/**
+ * What this person's plan allows and how much is used: today's practices for a daily allowance, every practice
+ * for the members' trial. Only practices that got an answer count.
+ */
+async function allowance(supabase: Client, me: { id: string; role: string; level: string }) {
+  const { data: membership } = await supabase.from("memberships").select("plan, status").eq("user_id", me.id).maybeSingle();
+  const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
+  const access = coachAccess(me, teacherPlan);
+  if (access.kind === "none") return { access, used: 0, remaining: 0 };
+  let query = supabase.from("coach_sessions").select("id, status").eq("user_id", me.id);
+  if (access.kind === "daily") query = query.gte("created_at", startOfEasternDay().toISOString());
+  const { data: sessions } = await query;
+  const used = (sessions ?? []).filter((s) => s.status !== "failed").length;
+  return { access, used, remaining: Math.max(0, access.limit - used) };
+}
+
+/** How many practices are left: today's, or what's left of the members' trial. */
 export async function practicesLeft(): Promise<number> {
   const supabase = await createServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return 0;
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const { data: today } = await supabase
-    .from("coach_sessions")
-    .select("id, status")
-    .eq("user_id", user.id)
-    .gte("created_at", startOfEasternDay().toISOString());
-  const used = (today ?? []).filter((s) => s.status !== "failed").length;
-  return Math.max(0, dailyLimit(me?.role ?? "student") - used);
+  const { data: me } = await supabase.from("profiles").select("id, role, level").eq("id", user.id).maybeSingle();
+  if (!me) return 0;
+  return (await allowance(supabase, me)).remaining;
 }
 
 /** Run one practice with the coach: check access and the daily limit, ask the AI, save the scorecard, log hours. */
@@ -77,8 +90,17 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   const { data: sections } = await supabase.rpc("my_sections");
   const staff = me.role === "teacher" || me.role === "admin";
   if (!staff && !((sections as string[] | null) ?? []).includes("coach")) {
-    return { ok: false, error: "The Cue Coach is part of teacher training." };
+    return { ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." };
   }
+  const plan = await allowance(supabase, me);
+  if (plan.access.kind === "none") return { ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." };
+  if (plan.remaining <= 0) {
+    return plan.access.kind === "trial"
+      ? { ok: false, error: `You've used your ${plan.access.limit} free practices. The Teacher membership or teacher training gives you more.`, remaining: 0 }
+      : { ok: false, error: `You've used all ${plan.access.limit} practices for today. They refresh at midnight.`, remaining: 0 };
+  }
+  const { limit } = plan.access;
+  const { used } = plan;
 
   // A challenge sets what's practiced.
   let challenge: { id: string; title: string; prompt: string; mode: string; style: string; class_level: string; pose: string | null; theme: string | null } | null =
@@ -107,18 +129,6 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   // A challenge's pose is the one practiced.
   const pose = String(challenge?.pose || input.pose || "").trim().slice(0, 120) || null;
   const depth: Depth = staff && (input.depth === "200" || input.depth === "300") ? input.depth : depthFor(me.program);
-
-  // The daily limit counts practices that got an answer.
-  const limit = dailyLimit(me.role);
-  const { data: today } = await supabase
-    .from("coach_sessions")
-    .select("id, status")
-    .eq("user_id", me.id)
-    .gte("created_at", startOfEasternDay().toISOString());
-  const used = (today ?? []).filter((s) => s.status !== "failed").length;
-  if (used >= limit) {
-    return { ok: false, error: `You've used all ${limit} practices for today. They refresh at midnight.`, remaining: 0 };
-  }
 
   const id = crypto.randomUUID();
   const started = await supabase

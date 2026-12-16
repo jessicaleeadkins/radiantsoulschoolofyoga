@@ -22,6 +22,8 @@ export type PricingSettings = {
   special_until: string | null;
   special_tuition: boolean;
   special_classes: boolean;
+  /** Members' tuition discount, in percent, or null when off. */
+  member_ytt_percent?: number | null;
 };
 
 export type Discount = { label: string; cents: number; until: string | null };
@@ -46,7 +48,7 @@ export function classSale(list: number, s: PricingSettings | null, today: string
 }
 
 /** What a training costs for one way of paying, with today's discounts. Null while enrolment is closed. */
-export function tuitionQuote(s: PricingSettings, program: string, plan: string, today: string) {
+export function tuitionQuote(s: PricingSettings, program: string, plan: string, today: string, member = false) {
   const p = program === "300HR" ? "300" : "200";
   const full = s[`ytt${p}_full_cents`];
   if (!full) return null;
@@ -55,10 +57,13 @@ export function tuitionQuote(s: PricingSettings, program: string, plan: string, 
   const sp = s.special_tuition ? activeSpecial(s, today) : null;
   const special = sp ? Math.round((full * sp.percent) / 100) : 0;
   const pif = plan === "full" ? (s[`ytt${p}_pif_off_cents`] ?? 0) : 0;
+  const forMembers = member && s.member_ytt_percent ? Math.round((full * s.member_ytt_percent) / 100) : 0;
 
+  // Early bird, a special and the members' discount don't add up: the biggest applies.
   const discounts: Discount[] = [];
-  if (early > 0 && early >= special) discounts.push({ label: "Early bird", cents: early, until: s[`ytt${p}_early_until`] });
-  else if (special > 0 && sp) discounts.push({ label: sp.name, cents: special, until: sp.until });
+  if (early > 0 && early >= special && early >= forMembers) discounts.push({ label: "Early bird", cents: early, until: s[`ytt${p}_early_until`] });
+  else if (special > 0 && sp && special >= forMembers) discounts.push({ label: sp.name, cents: special, until: sp.until });
+  else if (forMembers > 0) discounts.push({ label: "Members' discount", cents: forMembers, until: null });
   if (pif > 0) discounts.push({ label: "Paying in full", cents: pif, until: null });
 
   const total = Math.max(full - discounts.reduce((sum, d) => sum + d.cents, 0), 0);

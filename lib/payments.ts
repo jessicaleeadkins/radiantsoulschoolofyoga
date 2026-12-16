@@ -6,7 +6,7 @@ type Subscription = {
   id: string;
   customer: string;
   status: string;
-  metadata?: { user_id?: string; kind?: string };
+  metadata?: { user_id?: string; kind?: string; plan?: string };
   current_period_end?: number;
   items?: { data?: { current_period_end?: number }[] };
 };
@@ -37,6 +37,7 @@ export async function syncSubscription(sub: Subscription, userId = sub.metadata?
     p_subscription: sub.id,
     p_status: sub.status,
     p_period_end: periodEnd(sub),
+    p_plan: sub.metadata?.plan === "teacher" ? "teacher" : "member",
   });
   if (error) throw new Error(`stripe_sync_membership: ${error.message}`);
 }

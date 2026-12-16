@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InterestButton } from "@/components/InterestButton";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { fulfillCheckout } from "@/lib/payments";
@@ -27,11 +28,15 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  const [{ data: settings }, { data: cohorts }, { data: mine }] = await Promise.all([
+  const [{ data: settings }, { data: cohorts }, { data: mine }, { data: membership }] = await Promise.all([
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("cohorts").select("id, name, program, starts_on").order("starts_on", { ascending: false }),
     supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note, cohort_id, created_at").eq("user_id", profile.id).order("created_at"),
+    supabase.from("memberships").select("status").eq("user_id", profile.id).maybeSingle(),
   ]);
+  const { data: interest } = await supabase.from("ytt_interest").select("program").eq("user_id", profile.id).maybeSingle();
+  // Members get the members' tuition discount, when one is set.
+  const member = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
   const cohortName = new Map((cohorts ?? []).map((c) => [c.id, c.name]));
   const today = easternToday();
   const pricing = settings as PricingSettings | null;
@@ -41,7 +46,7 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
     if (!pricing) return [];
     const out: { value: string; label: string; was: number | null; note: string | null }[] = [];
     for (const plan of ["full", "deposit", "plan"] as const) {
-      const q = tuitionQuote(pricing, program, plan, today);
+      const q = tuitionQuote(pricing, program, plan, today, member);
       if (!q) continue;
       const saved = q.full - q.total;
       const note = q.discounts.length
@@ -135,6 +140,19 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
       ) : (mine ?? []).length === 0 ? (
         <p className={card}>Enrolment opens soon. Please check back, or reach out to the school.</p>
       ) : null}
+
+      {profile.level !== "trainee" && (
+        <section className={`${card} flex flex-col gap-3`} aria-labelledby="curious">
+          <h2 id="curious" className={sectionTitle}>
+            Not ready to ask yet?
+          </h2>
+          <p>
+            A teacher will reach out to answer your questions and invite you to the next info session. Scholarships are available, funded by every
+            class and membership.
+          </p>
+          <InterestButton program={profile.level === "alumni" ? "300HR" : "200HR"} already={Boolean(interest)} />
+        </section>
+      )}
     </div>
   );
 }

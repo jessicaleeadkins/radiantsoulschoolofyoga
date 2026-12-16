@@ -10,6 +10,7 @@ import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { BuyPanel } from "@/components/BuyPanel";
 import { buyLiveClass } from "./actions";
 import { SpotButton } from "./SpotButton";
+import { PracticeCard } from "@/components/PracticeCard";
 import { classesIncluded } from "@/lib/levels";
 import { card, mainButton } from "@/components/ui";
 
@@ -63,6 +64,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
           {included ? " Live classes and workshops are included for you, live stream or in person." : ""}
         </p>
       </div>
+      {included && <PracticeCard />}
       {bought && (
         <p role="status" className="rounded-xl bg-sand-light p-4 text-teal">
           You&rsquo;re in! Thank you for supporting the scholarship fund. Your class is below.
@@ -83,6 +85,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                   <p className="text-sm font-medium text-accent">
                     {classTimeLabel(c.starts_at)} · {c.duration_minutes} min
                     {c.kind === "workshop" ? " · Workshop" : ""}
+                    {c.access === "free" ? " · Free community class" : ""}
                     {c.in_person ? " · In person or live stream" : ""}
                   </p>
                   <h2 className="text-lg font-medium text-brand">{c.title}</h2>
@@ -91,11 +94,11 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                 </div>
                 {spot === "in_person" && <p className="font-medium text-teal">You have a spot in person. See you there!</p>}
                 {url ? (
-                  <a href={url} className={`${mainButton} self-start`}>
+                  <a href={`/app/classes/${c.id}/join`} className={`${mainButton} self-start`}>
                     Join live stream
                   </a>
                 ) : null}
-                {included ? (
+                {included || c.access === "free" ? (
                   c.in_person && spot !== "in_person" ? <SpotButton classId={c.id} reserved={freeSpots.has(c.id)} /> : null
                 ) : canSell && !spot && (!url || c.in_person) ? (
                   <BuyPanel

@@ -8,9 +8,10 @@ import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { LockedClass } from "./LockedClass";
+import { FavoriteButton } from "./FavoriteButton";
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
-  const { checkout } = await searchParams;
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ checkout?: string; favorites?: string }> }) {
+  const { checkout, favorites: onlyFavorites } = await searchParams;
   const profile = await requireProfile();
   const supabase = await createServerClient();
   let bought = false;
@@ -31,7 +32,10 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     .order("created_at", { ascending: false });
 
   const fullAccess = isStaffRole(profile.role) || ["member", "trainee", "alumni"].includes(profile.level);
-  const list = classes ?? [];
+  const { data: faves } = await supabase.from("library_favorites").select("class_id").eq("user_id", profile.id);
+  const favorite = new Set((faves ?? []).map((f) => f.class_id));
+  const showFavorites = Boolean(onlyFavorites) && fullAccess;
+  const list = (classes ?? []).filter((c) => !showFavorites || favorite.has(c.id));
   // What isn't unlocked yet, to buy one at a time.
   let locked: { id: string; title: string; duration_minutes: number | null; style: string | null }[] = [];
   let classPrice = 0;
@@ -66,14 +70,32 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </Link>
         </p>
       )}
+      {fullAccess && (
+        <nav aria-label="Show" className="flex gap-1 self-start rounded-full bg-sand-light p-1 text-sm">
+          {[
+            ["/app/library", "All classes", !showFavorites],
+            ["/app/library?favorites=1", `Favorites (${favorite.size})`, showFavorites],
+          ].map(([href, label, on]) => (
+            <Link
+              key={String(href)}
+              href={String(href)}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-full px-4 py-2 ${on ? "bg-white font-medium text-brand" : "text-ink/70"}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       {list.length === 0 ? (
-        <p>New classes are on their way.</p>
+        <p>{showFavorites ? "Tap the heart on any class to keep it here." : "New classes are on their way."}</p>
       ) : (
         // Small cards: 2 across on phones, 3 on tablets, 4 on laptops (the grid widens past the reading column there).
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:-mx-32 lg:grid-cols-4">
           {list.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="relative">
               <ClassCard c={c} />
+              {fullAccess && <FavoriteButton classId={c.id} title={c.title} initial={favorite.has(c.id)} />}
             </li>
           ))}
         </ul>

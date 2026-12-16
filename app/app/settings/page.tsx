@@ -5,7 +5,7 @@ import { MenuPicker } from "./MenuPicker";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, pageTitle, sectionTitle, muted, secondaryButton } from "@/components/ui";
 import { EmailForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
-import { JoinButtons, ManageButton } from "./MembershipButtons";
+import { JoinButtons, ManageButton, TeacherJoin } from "./MembershipButtons";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
@@ -41,8 +41,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const [{ data: settings }, { data: auth }, { data: membership }, { data: prices }] = await Promise.all([
     supabase.from("notification_settings").select("training, library, community, email_mode").eq("user_id", profile.id).maybeSingle(),
     supabase.auth.getUser(),
-    supabase.from("memberships").select("status, current_period_end").eq("user_id", profile.id).maybeSingle(),
-    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents").maybeSingle(),
+    supabase.from("memberships").select("status, current_period_end, plan").eq("user_id", profile.id).maybeSingle(),
+    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, teacher_monthly_cents").maybeSingle(),
   ]);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
   const renews = membership?.current_period_end
@@ -105,7 +105,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="text-lg text-brand">
           {PLAN_LABEL[profile.level] ?? "Free account"}
           {isStudent && profile.program ? ` · ${PROGRAM_LABEL[profile.program] ?? profile.program}` : ""}
-          {memberLive && profile.level !== "member" ? " · Membership" : ""}
+          {memberLive && membership?.plan === "teacher" ? " · Teacher membership" : memberLive && profile.level !== "member" ? " · Membership" : ""}
         </p>
         {memberLive ? (
           <>
@@ -127,6 +127,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             />
           </>
         ) : null}
+        {profile.level !== "trainee" && stripeReady() && prices?.teacher_monthly_cents && membership?.plan !== "teacher" && (
+          <div className="flex flex-col gap-2 border-t border-sand-light pt-3">
+            <p className="font-medium text-brand">Teacher membership</p>
+            <p className={muted}>
+              For certified teachers: everything in the membership, plus the Cue Coach for up to 10 practices a day. Every membership supports the
+              scholarship fund.
+            </p>
+            {memberLive ? (
+              <p className={muted}>To switch, cancel your current membership under Manage membership, then join as a teacher.</p>
+            ) : (
+              <TeacherJoin monthly={dollars(prices.teacher_monthly_cents)} />
+            )}
+          </div>
+        )}
         {(profile.level === "free" || profile.level === "member") && (
           <a href="/app/enrol" className="self-start font-medium text-brand underline underline-offset-4">
             Join a teacher training

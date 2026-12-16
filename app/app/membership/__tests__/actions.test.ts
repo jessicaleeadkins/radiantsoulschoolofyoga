@@ -19,7 +19,7 @@ function setup(level = "free", membership: Record<string, unknown> | null = null
     user: { id: "me", email: "ana@example.com" },
     tables: {
       profiles: [{ id: "me", role: "student", level, full_name: "Ana" }],
-      payment_settings: [{ id: true, membership_monthly_cents: 2500, membership_yearly_cents: null, stripe_portal_config: null }],
+      payment_settings: [{ id: true, membership_monthly_cents: 2500, membership_yearly_cents: null, teacher_monthly_cents: 2900, stripe_portal_config: null }],
       memberships: membership ? [{ user_id: "me", ...membership }] : [],
     },
   });
@@ -49,6 +49,19 @@ describe("startMembership", () => {
     });
     expect(params.custom_text.submit.message).toMatch(/scholarship/);
     expect(syncRpc).toHaveBeenCalledWith("stripe_sync_customer", { p_secret: "s", p_user: "me", p_customer: "cus_new" });
+  });
+
+  it("opens the $29 Teacher membership for certified teachers only", async () => {
+    setup();
+    stripe.mockImplementation(async (path: string) => (path === "customers" ? { id: "cus_new" } : { url: "https://checkout.stripe.com/t" }));
+    expect(await startMembership("month", "teacher", false)).toEqual({ ok: false, error: "Please confirm you're a certified yoga teacher." });
+    expect(await startMembership("month", "teacher", true)).toEqual({ ok: true, url: "https://checkout.stripe.com/t" });
+    const [, params] = stripe.mock.calls.find((c) => c[0] === "checkout/sessions")!;
+    expect(params).toMatchObject({
+      line_items: [{ price_data: { unit_amount: 2900, product_data: { name: "Radiant Soul Teacher Membership" } } }],
+      metadata: { plan: "teacher" },
+      subscription_data: { metadata: { user_id: "me", plan: "teacher" } },
+    });
   });
 
   it("reuses their Stripe customer", async () => {

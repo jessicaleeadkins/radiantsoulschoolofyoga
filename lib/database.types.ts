@@ -648,6 +648,27 @@ export type Database = {
         Update: { key?: string; name?: string; built_in?: boolean; sort?: number; created_at?: string }
         Relationships: []
       }
+      class_attendance: {
+        Row: { class_id: string; user_id: string; created_at: string }
+        ComputedFields: never
+        Insert: { class_id: string; user_id: string; created_at?: string }
+        Update: { class_id?: string; user_id?: string; created_at?: string }
+        Relationships: []
+      }
+      library_favorites: {
+        Row: { user_id: string; class_id: string; created_at: string }
+        ComputedFields: never
+        Insert: { user_id: string; class_id: string; created_at?: string }
+        Update: { user_id?: string; class_id?: string; created_at?: string }
+        Relationships: []
+      }
+      ytt_interest: {
+        Row: { user_id: string; program: string; created_at: string; contacted_at: string | null }
+        ComputedFields: never
+        Insert: { user_id: string; program?: string; created_at?: string; contacted_at?: string | null }
+        Update: { program?: string; contacted_at?: string | null }
+        Relationships: []
+      }
       class_reservations: {
         Row: { class_id: string; user_id: string; created_at: string }
         ComputedFields: never
@@ -808,6 +829,8 @@ export type Database = {
         Row: {
           id: boolean
           membership_monthly_cents: number
+          teacher_monthly_cents: number | null
+          member_ytt_percent: number | null
           membership_yearly_cents: number | null
           class_cents: number
           workshop_cents: number
@@ -839,6 +862,8 @@ export type Database = {
         Insert: {
           id?: boolean
           membership_monthly_cents?: number
+          teacher_monthly_cents?: number | null
+          member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
           workshop_cents?: number
@@ -869,6 +894,8 @@ export type Database = {
         Update: {
           id?: boolean
           membership_monthly_cents?: number
+          teacher_monthly_cents?: number | null
+          member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
           workshop_cents?: number
@@ -906,6 +933,8 @@ export type Database = {
           status: string | null
           current_period_end: string | null
           updated_at: string
+          plan: string
+          started_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -915,6 +944,8 @@ export type Database = {
           status?: string | null
           current_period_end?: string | null
           updated_at?: string
+          plan?: string
+          started_at?: string | null
         }
         Update: {
           user_id?: string
@@ -923,6 +954,8 @@ export type Database = {
           status?: string | null
           current_period_end?: string | null
           updated_at?: string
+          plan?: string
+          started_at?: string | null
         }
         Relationships: []
       }
@@ -1264,7 +1297,7 @@ export type Database = {
         }[]
       }
       stripe_sync_membership: {
-        Args: { p_secret: string; p_user: string; p_customer: string; p_subscription: string; p_status: string; p_period_end: string | null }
+        Args: { p_secret: string; p_user: string; p_customer: string; p_subscription: string; p_status: string; p_period_end: string | null; p_plan?: string }
         Returns: undefined
       }
       stripe_sync_customer: { Args: { p_secret: string; p_user: string; p_customer: string }; Returns: undefined }
@@ -1290,6 +1323,7 @@ export type Database = {
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
+      my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }

@@ -93,9 +93,10 @@ export async function reserveSpot(classId: string): Promise<Done> {
   const supabase = await createServerClient();
   const me = await signedIn(supabase);
   if (!me) return { ok: false, error: "Please sign in again." };
-  if (!classesIncluded(me)) return { ok: false, error: "In-person spots are included with membership or teacher training." };
-  const { data: cls } = await supabase.from("live_classes").select("id, in_person").eq("id", classId).eq("published", true).maybeSingle();
+  const { data: cls } = await supabase.from("live_classes").select("id, in_person, access").eq("id", classId).eq("published", true).maybeSingle();
   if (!cls) return { ok: false, error: "We couldn't find that class." };
+  // Free community classes are open to everyone; other classes come with membership or teacher training.
+  if (cls.access !== "free" && !classesIncluded(me)) return { ok: false, error: "In-person spots are included with membership or teacher training." };
   if (!cls.in_person) return { ok: false, error: "This one is live stream only." };
   const { error } = await supabase.from("class_reservations").insert({ class_id: cls.id, user_id: me.id });
   if (error && error.code !== "23505") {

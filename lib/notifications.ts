@@ -24,6 +24,8 @@ export function iconFor(kind: string): IconName {
   if (kind === "forum_reply" || kind === "forum_post") return "chat";
   if (kind === "library_video") return "play";
   if (kind === "class_starting") return "video";
+  if (kind === "ytt_interest" || kind === "ytt_invite" || kind === "invite_300") return "sparkle";
+  if (kind === "membership_invite") return "heart";
   if (kind === "signup_request" || kind === "enrolment_request" || kind === "account_approved" || kind === "enrolment_approved") return "users";
   return "check";
 }
