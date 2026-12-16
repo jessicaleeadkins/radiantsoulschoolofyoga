@@ -32,10 +32,6 @@ export function AppHeader({
   // Light up the tapped tab straight away, before the next page has loaded.
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useEffect(() => setPendingHref(null), [pathname]);
-  return () => {
-      live = false;
-    };
-  }, [pathname, counted]);
 
   return (
     <>
