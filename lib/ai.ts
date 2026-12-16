@@ -6,7 +6,8 @@ const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 export const COACH_MODEL = process.env.AI_GATEWAY_MODEL || "anthropic/claude-sonnet-5.5";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
-export type AiResult = { ok: true; text: string; tokens: number } | { ok: false; error: string; code: string };
+/** `cutOff`: the answer stopped at the token cap, so it may be incomplete. */
+export type AiResult = { ok: true; text: string; tokens: number; cutOff: boolean } | { ok: false; error: string; code: string };
 
 export function gatewayToken(oidcHeader?: string | null): string | null {
   return oidcHeader || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY || null;
@@ -35,10 +36,10 @@ export async function chat(messages: ChatMessage[], opts: { token: string | null
         temperature: 0.4,
         ...(opts.user ? { user: opts.user } : {}),
       }),
-      signal: AbortSignal.timeout(90_000),
+      signal: AbortSignal.timeout(150_000),
     });
     const body = (await res.json().catch(() => null)) as {
-      choices?: { message?: { content?: string } }[];
+      choices?: { message?: { content?: string }; finish_reason?: string }[];
       usage?: { total_tokens?: number };
       error?: { type?: string; message?: string };
     } | null;
@@ -47,8 +48,13 @@ export async function chat(messages: ChatMessage[], opts: { token: string | null
       return { ok: false, ...aiErrorMessage(res.status, body?.error?.type ?? "") };
     }
     const text = body?.choices?.[0]?.message?.content ?? "";
-    if (!text) return { ok: false, ...aiErrorMessage(500, "") };
-    return { ok: true, text, tokens: body?.usage?.total_tokens ?? 0 };
+    const cutOff = body?.choices?.[0]?.finish_reason === "length";
+    if (cutOff) console.warn("AI Gateway answer reached the token cap", opts.maxTokens ?? 2000);
+    if (!text) {
+      console.error("AI Gateway answer was empty", body?.choices?.[0]?.finish_reason);
+      return { ok: false, ...aiErrorMessage(500, "") };
+    }
+    return { ok: true, text, tokens: body?.usage?.total_tokens ?? 0, cutOff };
   } catch (e) {
     console.error("AI Gateway request failed", (e as Error).message);
     return { ok: false, ...aiErrorMessage(500, "") };

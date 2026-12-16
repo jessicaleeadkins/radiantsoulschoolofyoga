@@ -62,6 +62,21 @@ describe("runCoach", () => {
     expect(sent.model).toBe("anthropic/claude-sonnet-5.5");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer oidc-token");
   });
+  it("gives the coach room for a long 300-hour scorecard", async () => {
+    setup({ program: "300HR" });
+    await runCoach(CUE);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).max_tokens).toBe(5000);
+    await runCoach({ ...CUE, mode: "dharma", theme: "Steadiness", text: "Today we explore steadiness." });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).max_tokens).toBe(7000);
+  });
+  it("asks once more when an answer comes back cut off", async () => {
+    setup();
+    fetchMock
+      .mockImplementationOnce(async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: GOOD.slice(0, 120) }, finish_reason: "length" }] }) }))
+      .mockImplementationOnce(async () => reply(GOOD));
+    expect(await runCoach(CUE)).toMatchObject({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
   it("coaches 300HR trainees at the advanced level", async () => {
     const f = setup({ program: "300HR" });
     fetchMock.mockImplementation(async () => reply(GOOD));
