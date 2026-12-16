@@ -35,6 +35,9 @@ function setup(opts: { role?: string; level?: string; program?: string | null; s
       profiles: [{ id: "me", role: opts.role ?? "student", level: opts.level ?? "trainee", program: opts.program === undefined ? "200HR" : opts.program }],
       coach_sessions: Array.from({ length: opts.used ?? 0 }, (_, i) => ({ id: `s${i}`, user_id: "me", status: "done", created_at: today })),
       ya_categories: [{ id: "pe-200", program: "200HR", name: "Professional Essentials" }],
+      coach_challenges: [
+        { id: "ch1", title: "Warrior II with Sanskrit", prompt: "Use one Sanskrit term.", mode: "cue", style: "Vinyasa", class_level: "beginner", pose: "Warrior II (Virabhadrasana II)", theme: null },
+      ],
       practice_logs: [],
     },
     rpc: { my_sections: () => opts.sections ?? ["training", "coach"] },
@@ -103,6 +106,36 @@ describe("runCoach", () => {
     setup();
     expect(await runCoach({ ...CUE, text: "  " })).toEqual({ ok: false, error: "Say or type something first." });
     expect(await runCoach({ ...CUE, style: "Disco" })).toEqual({ ok: false, error: "Please choose a style of yoga." });
+  });
+});
+
+describe("classes, Dharma talks and challenges", () => {
+  it("saves the speaking time and theme, and adds words a minute to the pacing", async () => {
+    const f = setup();
+    fetchMock.mockImplementation(async () =>
+      reply(JSON.stringify({ scores: [{ key: "pacing", score: 3 }], pacing: { verdict: "rushed", notes: ["Pause more"] } })),
+    );
+    const r = await runCoach({ ...CUE, mode: "class", text: Array(300).fill("breathe").join(" "), seconds: 120, theme: "Steadiness" });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.result.pacing).toMatchObject({ verdict: "rushed", wpm: 150, seconds: 120 });
+    expect(f.calls.insert[0].row).toMatchObject({ mode: "class", theme: "Steadiness", seconds: 120 });
+  });
+  it("logs a Dharma talk toward hours", async () => {
+    const f = setup();
+    fetchMock.mockImplementation(async () => reply(JSON.stringify({ scores: [{ key: "message", score: 4 }], tightened: "..." })));
+    await runCoach({ ...CUE, mode: "dharma", text: "Today, an invitation to steadiness." });
+    expect(String(f.calls.insert.find((c) => c.table === "practice_logs")!.row.note)).toContain("Dharma talk");
+  });
+  it("takes a challenge's pose, style and level", async () => {
+    const f = setup();
+    await runCoach({ ...CUE, challengeId: "ch1" });
+    expect(f.calls.insert[0].row).toMatchObject({ challenge_id: "ch1", style: "Vinyasa", class_level: "beginner", pose: "Warrior II (Virabhadrasana II)" });
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sent.messages[1].content).toContain("Use one Sanskrit term.");
+  });
+  it("won't answer a challenge it can't find", async () => {
+    setup();
+    expect(await runCoach({ ...CUE, challengeId: "nope" })).toEqual({ ok: false, error: "We couldn't find that challenge." });
   });
 });
 

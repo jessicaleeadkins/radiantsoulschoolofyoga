@@ -31,6 +31,8 @@ export const MODES = [
   { value: "ask", label: "Ask about a cue", scored: false },
   { value: "sequence", label: "Review a sequence", scored: true },
   { value: "creative", label: "Creative transitions", scored: false },
+  { value: "class", label: "Teach a class (pacing)", scored: true },
+  { value: "dharma", label: "Dharma talk", scored: true },
 ] as const;
 
 export type Mode = (typeof MODES)[number]["value"];
@@ -187,8 +189,39 @@ export function languageCheck(text: string): LanguageCheck {
 
 export type Criterion = { key: string; label: string };
 
-export function criteriaFor(mode: Mode, depth: Depth, style: string): Criterion[] {
+export function criteriaFor(mode: Mode, depth: Depth, style: string, opts: { challenge?: boolean } = {}): Criterion[] {
   const nidra = style === "Yoga Nidra";
+  const subtle = depth === "300" ? [{ key: "subtle_anatomy", label: "Subtle anatomy and meridians" }] : [];
+  // Theme and Sanskrit go with every practice that's spoken in class; a challenge adds how well it was met.
+  const tail: Criterion[] = [
+    { key: "theme", label: "Weaving the theme" },
+    { key: "sanskrit", label: "Sanskrit" },
+    ...(opts.challenge ? [{ key: "challenge", label: "Meets the challenge" }] : []),
+  ];
+  if (mode === "dharma") {
+    return [
+      { key: "message", label: "One clear message" },
+      { key: "connection", label: "Connects to the practice" },
+      { key: "inclusive", label: "Inclusive, non-dogmatic language" },
+      { key: "voice", label: "Authentic personal voice" },
+      { key: "accuracy", label: "Accurate to its sources" },
+      { key: "pacing", label: "Length and pacing" },
+      { key: "sanskrit", label: "Sanskrit" },
+      ...(opts.challenge ? [{ key: "challenge", label: "Meets the challenge" }] : []),
+    ];
+  }
+  if (mode === "class") {
+    return [
+      { key: "pacing", label: "Pacing" },
+      { key: "space", label: "Space for breath and stillness" },
+      { key: "flow", label: "Flow and transitions" },
+      { key: "trauma_informed", label: "Trauma-informed language" },
+      nidra ? { key: "clarity", label: "Clear guidance" } : { key: "alignment", label: "Alignment" },
+      { key: "breath", label: "Connection to breath" },
+      ...subtle,
+      ...tail,
+    ];
+  }
   if (mode === "sequence") {
     return [
       { key: "flow", label: "Flow" },
@@ -198,7 +231,8 @@ export function criteriaFor(mode: Mode, depth: Depth, style: string): Criterion[
       { key: "level_fit", label: "Fits the class level" },
       { key: "style_fit", label: "Fits the style" },
       { key: "trauma_informed", label: "Trauma-informed language" },
-      ...(depth === "300" ? [{ key: "subtle_anatomy", label: "Subtle anatomy and meridians" }] : []),
+      ...subtle,
+      ...tail,
     ];
   }
   return [
@@ -214,7 +248,15 @@ export function criteriaFor(mode: Mode, depth: Depth, style: string): Criterion[
           ...(nidra ? [] : [{ key: "adjustments", label: "Hands-on adjustments (consent-based)" }]),
         ]
       : []),
+    ...tail,
   ];
+}
+
+/** Words and words-per-minute from what was said and how long the speaking took. */
+export function speakingStats(text: string, seconds: number | null | undefined): { words: number; seconds: number | null; wpm: number | null } {
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const secs = typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 5 ? Math.round(seconds) : null;
+  return { words, seconds: secs, wpm: secs ? Math.round((words / secs) * 60) : null };
 }
 
 /** 0–100 from the criteria's 0–5 scores; criteria the coach couldn't judge are left out. */
@@ -239,11 +281,13 @@ export function parseSequence(text: string): string[] {
     .slice(0, 80);
 }
 
-/** Minutes a practice counts toward hours: the real time spent, at most 15 for a cue and 30 for a sequence. */
+/** Minutes a practice counts toward hours: the real time spent, capped (15 a cue or Dharma talk, 30 a sequence, 60 a class). */
+const MINUTE_CAPS: Partial<Record<Mode, number>> = { cue: 15, sequence: 30, class: 60, dharma: 15 };
+
 export function practiceMinutes(mode: Mode, startedAt: number | null, now: number = Date.now()): number | null {
-  if (mode !== "cue" && mode !== "sequence") return null;
+  const cap = MINUTE_CAPS[mode];
+  if (!cap) return null;
   if (!startedAt || !Number.isFinite(startedAt) || startedAt > now) return 1;
-  const cap = mode === "cue" ? 15 : 30;
   return Math.min(Math.max(Math.round((now - startedAt) / 60000), 1), cap);
 }
 
@@ -298,13 +342,35 @@ export type CoachRequest = {
   depth: Depth;
   pose?: string | null;
   text: string;
+  /** The class theme or intention, if they have one. */
+  theme?: string | null;
+  /** A challenge their teacher set, if this practice answers one. */
+  challenge?: { title: string; prompt: string } | null;
+  /** How long they spoke, for pacing (class and Dharma talk). */
+  seconds?: number | null;
 };
 
 const JSON_RULES = `Reply with JSON only (no markdown, no code fences), exactly in this shape.`;
 
+const SANSKRIT_RULES = `Sanskrit: note every Sanskrit term they used, whether it was used and (from the spelling of the transcript) likely pronounced correctly, and whether the English was offered alongside so everyone is included. If they used none, give "sanskrit" a null score and suggest one or two terms that would fit naturally.`;
+
+const SANSKRIT_SHAPE = `"sanskrit_used": [{"term": "the term", "ok": true or false, "note": "meaning, pronunciation hint, or a correction"}]`;
+
 export function buildMessages(r: CoachRequest): { role: "system" | "user"; content: string }[] {
   const system = [VOICE, r.depth === "300" ? DEPTH_300 : DEPTH_200, styleNotes(r.style), levelNote(r.classLevel)].filter(Boolean).join("\n\n");
-  const criteria = criteriaFor(r.mode, r.depth, r.style);
+  const criteria = criteriaFor(r.mode, r.depth, r.style, { challenge: Boolean(r.challenge) });
+  const context = [
+    r.theme
+      ? `Their class theme or intention: "${r.theme}". Judge how naturally and consistently it's woven in ("theme" score).`
+      : `They didn't name a theme. If one comes through anyway, score "theme" on it; otherwise give "theme" a null score.`,
+    r.challenge ? `Their teacher set this challenge, "${r.challenge.title}": ${r.challenge.prompt}\nScore "challenge" on how fully they met it.` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const stats = speakingStats(r.text, r.seconds);
+  const timing = stats.seconds
+    ? `They spoke ${stats.words} words in ${Math.floor(stats.seconds / 60)}m ${stats.seconds % 60}s (about ${stats.wpm} words a minute).`
+    : `Speaking time wasn't measured (they may have typed), so judge pacing from the words, breath counts and holds.`;
   const scoreShape = `"scores": [${criteria.map((c) => `{"key": "${c.key}", "score": 0-5 or null if it can't be judged, "note": "one sentence"}`).join(", ")}]`;
 
   let task: string;
@@ -313,9 +379,13 @@ export function buildMessages(r: CoachRequest): { role: "system" | "user"; conte
 
 """${r.text}"""
 
+${context}
+${SANSKRIT_RULES}
+
 Score it against the standards. ${JSON_RULES}
 {
   ${scoreShape},
+  ${SANSKRIT_SHAPE},
   "strengths": ["2-3 specific things that worked, quoting their words where you can"],
   "improvements": ["2-4 specific, kind suggestions"],
   "rewrites": [{"original": "a phrase they used", "better": "a trauma-informed rewrite"}],
@@ -328,9 +398,13 @@ Score it against the standards. ${JSON_RULES}
 
 """${r.text}"""
 
+${context}
+${SANSKRIT_RULES}
+
 Review the order of poses, how each transition flows into the next, the arc of the class, counterposes and safety for the level. If cues are included, also judge their language; if not, give trauma_informed a null score. ${JSON_RULES}
 {
   ${scoreShape},
+  ${SANSKRIT_SHAPE},
   "strengths": ["2-3 specific things that work"],
   "improvements": ["2-4 specific suggestions"],
   "transitions": [{"from": "pose", "to": "next pose", "verdict": "smooth" or "rough", "why": "short reason, only for rough ones", "try": "a better transition or bridging pose, only for rough ones"}],
@@ -345,6 +419,45 @@ List every consecutive pair in "transitions".`;
 Offer 3-5 creative transitions that are safe for the level, unusual but flowing (spirals, circles, floor-based shifts, wave movements, prop or wall ideas, level changes), each with a short trauma-informed spoken cue and the breath. ${JSON_RULES}
 {
   "ideas": [{"name": "short name", "from": "starting pose", "to": "ending pose", "how": "the movement, step by step in 1-3 sentences", "cue": "the spoken cue", "breath": "inhale/exhale pattern", "watch_for": "one safety note"}]
+}`;
+  } else if (r.mode === "class") {
+    task = `The trainee taught part of a ${r.style} class out loud, as if to real students. This is a speech-to-text transcript; ignore small slips.
+
+"""${r.text}"""
+
+${timing}
+For yoga instruction, roughly 90-130 words a minute suits active flow, slower (60-100) suits holds, Yin, restorative and relaxation, and silence for breath is part of good pacing. Judge pacing, space for breath and stillness, how the sequence flows, and the cueing standards.
+${context}
+${SANSKRIT_RULES}
+
+${JSON_RULES}
+{
+  ${scoreShape},
+  ${SANSKRIT_SHAPE},
+  "pacing": {"verdict": "rushed" or "steady" or "slow", "notes": ["2-4 specific notes on timing: where to slow down, pause for breath, or move on"]},
+  "strengths": ["2-3 specific things that worked"],
+  "improvements": ["2-4 specific suggestions"],
+  "rewrites": [{"original": "a phrase they used", "better": "a trauma-informed rewrite"}]
+}`;
+  } else if (r.mode === "dharma") {
+    task = `The trainee practiced a dharma talk (a short theme talk to open or close a ${r.style} class). This may be a speech-to-text transcript; ignore small slips.
+
+"""${r.text}"""
+
+${timing}
+A dharma talk usually lands best at 1-3 minutes (roughly 120-400 spoken words), with one clear message, a personal and relatable entry point, an invitation (not instruction) for how students might carry it into the practice, inclusive and non-dogmatic language that respects every belief and background, and accurate attribution if it draws on texts such as the Yoga Sutras or the Bhagavad Gita.
+${r.theme ? `Their intended theme: "${r.theme}".` : ""}
+${r.challenge ? `Their teacher set this challenge, "${r.challenge.title}": ${r.challenge.prompt}\nScore "challenge" on how fully they met it.` : ""}
+${SANSKRIT_RULES}
+
+${JSON_RULES}
+{
+  ${scoreShape},
+  ${SANSKRIT_SHAPE},
+  "strengths": ["2-3 specific things that worked"],
+  "improvements": ["2-4 specific suggestions"],
+  "threads": ["3 short ways to weave this theme through the class: one for the opening, one at the peak, one in savasana"],
+  "tightened": "their talk, refined in their own voice and kept to about 60-120 seconds when spoken"
 }`;
   } else {
     task = `The trainee has a question about cueing in a ${r.style} class${r.pose ? `, about ${r.pose}` : ""}:
@@ -381,13 +494,17 @@ export type CoachResult = {
   suggested_sequence?: string[];
   ideas?: { name: string; from: string; to: string; how: string; cue: string; breath: string; watch_for: string }[];
   answer?: string;
+  sanskrit_used?: { term: string; ok: boolean; note: string }[];
+  pacing?: { verdict: "rushed" | "steady" | "slow"; notes: string[]; wpm?: number | null; seconds?: number | null };
+  threads?: string[];
+  tightened?: string;
 };
 
 const str = (v: unknown, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const strs = (v: unknown, n = 8) => (Array.isArray(v) ? v.map((x) => str(x, 600)).filter(Boolean).slice(0, n) : []);
 
 /** Pulls the JSON object out of the reply, keeps only known fields, and clamps scores to 0–5. */
-export function parseCoachReply(raw: string, r: Pick<CoachRequest, "mode" | "depth" | "style">): CoachResult | null {
+export function parseCoachReply(raw: string, r: Pick<CoachRequest, "mode" | "depth" | "style" | "challenge">): CoachResult | null {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -399,9 +516,10 @@ export function parseCoachReply(raw: string, r: Pick<CoachRequest, "mode" | "dep
   }
   const out: CoachResult = {};
 
-  if (r.mode === "cue" || r.mode === "sequence") {
+  const scored = r.mode === "cue" || r.mode === "sequence" || r.mode === "class" || r.mode === "dharma";
+  if (scored) {
     const given = Array.isArray(data.scores) ? (data.scores as Record<string, unknown>[]) : [];
-    out.scores = criteriaFor(r.mode, r.depth, r.style).map((c) => {
+    out.scores = criteriaFor(r.mode, r.depth, r.style, { challenge: Boolean(r.challenge) }).map((c) => {
       const g = given.find((x) => x && x.key === c.key);
       const n = g && typeof g.score === "number" && Number.isFinite(g.score) ? Math.min(Math.max(Math.round(g.score), 0), 5) : null;
       return { ...c, score: n, note: str(g?.note, 400) };
@@ -410,14 +528,27 @@ export function parseCoachReply(raw: string, r: Pick<CoachRequest, "mode" | "dep
     out.overall = overallScore(out.scores);
     out.strengths = strs(data.strengths, 4);
     out.improvements = strs(data.improvements, 5);
+    out.sanskrit_used = (Array.isArray(data.sanskrit_used) ? data.sanskrit_used : [])
+      .map((x: Record<string, unknown>) => ({ term: str(x?.term, 80), ok: x?.ok !== false, note: str(x?.note, 300) }))
+      .filter((x: { term: string }) => x.term)
+      .slice(0, 12);
   }
-  if (r.mode === "cue") {
+  if (r.mode === "class") {
+    const p = (data.pacing ?? {}) as Record<string, unknown>;
+    const verdict = p.verdict === "rushed" || p.verdict === "slow" ? p.verdict : "steady";
+    out.pacing = { verdict, notes: strs(p.notes, 5) };
+  }
+  if (r.mode === "dharma") {
+    out.threads = strs(data.threads, 4);
+    out.tightened = str(data.tightened, 4000);
+  }
+  if (r.mode === "cue" || r.mode === "class") {
     out.rewrites = (Array.isArray(data.rewrites) ? data.rewrites : [])
       .map((x: Record<string, unknown>) => ({ original: str(x?.original, 300), better: str(x?.better, 300) }))
       .filter((x: { original: string; better: string }) => x.original && x.better)
       .slice(0, 6);
-    out.example_cue = str(data.example_cue, 1500);
-    if (r.depth === "300") {
+    if (r.mode === "cue") out.example_cue = str(data.example_cue, 1500);
+    if (r.mode === "cue" && r.depth === "300") {
       out.adjustment = str(data.adjustment, 800);
       out.subtle_anatomy = str(data.subtle_anatomy, 800);
     }

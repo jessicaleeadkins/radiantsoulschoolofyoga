@@ -13,6 +13,7 @@ import {
   modeLabel,
   parseCoachReply,
   practiceMinutes,
+  speakingStats,
   startOfEasternDay,
   STYLES,
   type CoachResult,
@@ -32,13 +33,19 @@ export type CoachInput = {
   startedAt?: number;
   /** Teachers can choose 200 or 300; trainees practice at their program's level. */
   depth?: string;
+  /** The class theme or intention. */
+  theme?: string;
+  /** Seconds spent speaking, for pacing. */
+  seconds?: number;
+  /** A challenge from their teacher that this practice answers. */
+  challengeId?: string;
 };
 
 export type CoachOutcome =
   | { ok: true; id: string; result: CoachResult; remaining: number; loggedMinutes: number | null }
   | { ok: false; error: string; remaining?: number };
 
-const MAX_TEXT: Record<Mode, number> = { cue: 4000, ask: 2000, sequence: 8000, creative: 2000 };
+const MAX_TEXT: Record<Mode, number> = { cue: 4000, ask: 2000, sequence: 8000, creative: 2000, class: 20000, dharma: 6000 };
 
 /** How many practices are left today. */
 export async function practicesLeft(): Promise<number> {
@@ -73,15 +80,31 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
     return { ok: false, error: "The Cue Coach is part of teacher training." };
   }
 
-  const mode = MODES.find((m) => m.value === input.mode)?.value;
+  // A challenge sets what's practiced.
+  let challenge: { id: string; title: string; prompt: string; mode: string; style: string; class_level: string; pose: string | null; theme: string | null } | null =
+    null;
+  if (input.challengeId) {
+    const { data } = await supabase
+      .from("coach_challenges")
+      .select("id, title, prompt, mode, style, class_level, pose, theme")
+      .eq("id", input.challengeId)
+      .maybeSingle();
+    if (!data) return { ok: false, error: "We couldn't find that challenge." };
+    challenge = data;
+  }
+
+  const mode = MODES.find((m) => m.value === (challenge?.mode ?? input.mode))?.value;
   if (!mode) return { ok: false, error: "Please choose what you'd like to practice." };
-  const style = (STYLES as readonly string[]).includes(input.style) ? input.style : null;
+  const style = (STYLES as readonly string[]).includes(challenge?.style ?? input.style) ? (challenge?.style ?? input.style) : null;
   if (!style) return { ok: false, error: "Please choose a style of yoga." };
-  const classLevel = CLASS_LEVELS.find((l) => l.value === input.classLevel)?.value ?? "all";
+  const classLevel = CLASS_LEVELS.find((l) => l.value === (challenge?.class_level ?? input.classLevel))?.value ?? "all";
+  const theme = String(input.theme ?? challenge?.theme ?? "").trim().slice(0, 200) || null;
+  const seconds =
+    typeof input.seconds === "number" && Number.isFinite(input.seconds) && input.seconds >= 1 ? Math.min(Math.round(input.seconds), 7200) : null;
   const text = String(input.text ?? "").trim();
   if (!text) return { ok: false, error: mode === "sequence" ? "Add your sequence first." : "Say or type something first." };
   if (text.length > MAX_TEXT[mode]) return { ok: false, error: "That's a little long for one practice. Please trim it." };
-  const pose = String(input.pose ?? "").trim().slice(0, 120) || null;
+  const pose = String(input.pose ?? challenge?.pose ?? "").trim().slice(0, 120) || null;
   const depth: Depth = staff && (input.depth === "200" || input.depth === "300") ? input.depth : depthFor(me.program);
 
   // The daily limit counts practices that got an answer.
@@ -99,16 +122,26 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   const id = crypto.randomUUID();
   const started = await supabase
     .from("coach_sessions")
-    .insert({ id, user_id: me.id, mode, style, class_level: classLevel, depth, pose, input: text });
+    .insert({ id, user_id: me.id, mode, style, class_level: classLevel, depth, pose, input: text, theme, seconds, challenge_id: challenge?.id ?? null });
   if (started.error) {
     console.error("coach session insert failed", started.error.message);
     return { ok: false, error: "We couldn't start that practice. Please try again." };
   }
 
-  const request = { mode, style, classLevel, depth, pose, text };
+  const request = {
+    mode,
+    style,
+    classLevel,
+    depth,
+    pose,
+    text,
+    theme,
+    seconds,
+    challenge: challenge ? { title: challenge.title, prompt: challenge.prompt } : null,
+  };
   const messages = buildMessages(request);
   const token = gatewayToken((await headers()).get("x-vercel-oidc-token"));
-  const maxTokens = mode === "sequence" ? 3500 : 2000;
+  const maxTokens = mode === "sequence" || mode === "class" || mode === "dharma" ? 3500 : 2000;
   let reply = await chat(messages, { token, maxTokens, user: me.id });
   let result = reply.ok ? parseCoachReply(reply.text, request) : null;
   if (reply.ok && !result) {
@@ -121,6 +154,11 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
     return { ok: false, error: reply.ok ? "The coach's answer didn't come through clearly. Please try again." : reply.error, remaining: limit - used };
   }
 
+  if (result.pacing) {
+    const stats = speakingStats(text, seconds);
+    result.pacing.wpm = stats.wpm;
+    result.pacing.seconds = stats.seconds;
+  }
   const minutes = practiceMinutes(mode, typeof input.startedAt === "number" ? input.startedAt : null);
   const saved = await supabase
     .from("coach_sessions")
@@ -157,6 +195,7 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   }
 
   revalidatePath("/app/coach");
+  if (challenge) revalidatePath("/app/coach/challenges");
   return { ok: true, id, result, remaining: limit - used - 1, loggedMinutes };
 }
 

@@ -8,6 +8,7 @@ import {
   parseCoachReply,
   parseSequence,
   practiceMinutes,
+  speakingStats,
   startOfEasternDay,
 } from "@/lib/coach";
 
@@ -39,7 +40,16 @@ describe("levels and limits", () => {
     expect(dailyLimit("teacher")).toBe(50);
   });
   it("adds meridians and hands-on adjustments at 300 hours", () => {
-    expect(criteriaFor("cue", "200", "Hatha").map((c) => c.key)).toEqual(["trauma_informed", "alignment", "breath", "body", "clarity", "style_fit"]);
+    expect(criteriaFor("cue", "200", "Hatha").map((c) => c.key)).toEqual([
+      "trauma_informed",
+      "alignment",
+      "breath",
+      "body",
+      "clarity",
+      "style_fit",
+      "theme",
+      "sanskrit",
+    ]);
     expect(criteriaFor("cue", "300", "Hatha").map((c) => c.key)).toContain("adjustments");
     expect(criteriaFor("cue", "300", "Hatha").map((c) => c.key)).toContain("subtle_anatomy");
   });
@@ -114,6 +124,8 @@ describe("parseCoachReply", () => {
       ["body", null],
       ["clarity", null],
       ["style_fit", null],
+      ["theme", null],
+      ["sanskrit", null],
     ]);
     expect(r.overall).toBe(80);
     expect(r.rewrites).toEqual([{ original: "you must", better: "you might" }]);
@@ -137,5 +149,57 @@ describe("startOfEasternDay", () => {
   it("resets the daily limit at midnight in New York", () => {
     expect(startOfEasternDay(new Date("2027-01-16T03:00:00Z")).toISOString()).toBe("2027-01-15T05:00:00.000Z");
     expect(startOfEasternDay(new Date("2027-07-16T12:00:00Z")).toISOString()).toBe("2027-07-16T04:00:00.000Z");
+  });
+});
+
+describe("themes, Sanskrit, pacing and Dharma talks", () => {
+  it("scores the theme and Sanskrit on every spoken practice, and a challenge when there is one", () => {
+    expect(criteriaFor("sequence", "200", "Vinyasa").map((c) => c.key)).toEqual(expect.arrayContaining(["theme", "sanskrit"]));
+    expect(criteriaFor("cue", "200", "Hatha", { challenge: true }).map((c) => c.key)).toContain("challenge");
+  });
+  it("judges a taught class on pacing and space for breath", () => {
+    expect(criteriaFor("class", "200", "Vinyasa").map((c) => c.key)).toEqual(expect.arrayContaining(["pacing", "space", "flow", "trauma_informed"]));
+  });
+  it("judges a Dharma talk on its message, inclusiveness and sources", () => {
+    expect(criteriaFor("dharma", "200", "Hatha").map((c) => c.key)).toEqual(["message", "connection", "inclusive", "voice", "accuracy", "pacing", "sanskrit"]);
+  });
+  it("works out words a minute from the time spoken", () => {
+    expect(speakingStats("one two three four five six", 12)).toEqual({ words: 6, seconds: 12, wpm: 30 });
+    expect(speakingStats("typed it", null)).toEqual({ words: 2, seconds: null, wpm: null });
+  });
+  it("tells the coach the pace, the theme and the challenge", () => {
+    const [, user] = buildMessages({
+      mode: "class",
+      style: "Vinyasa",
+      classLevel: "all",
+      depth: "200",
+      text: Array(240).fill("breathe").join(" "),
+      seconds: 120,
+      theme: "Steadiness",
+      challenge: { title: "Slow it down", prompt: "Hold each pose for five breaths." },
+    });
+    expect(user.content).toContain("about 120 words a minute");
+    expect(user.content).toContain("Steadiness");
+    expect(user.content).toContain("Hold each pose for five breaths.");
+  });
+  it("caps class time at an hour and a Dharma talk at 15 minutes", () => {
+    const now = Date.parse("2027-01-15T12:00:00Z");
+    expect(practiceMinutes("class", now - 90 * 60000, now)).toBe(60);
+    expect(practiceMinutes("dharma", now - 90 * 60000, now)).toBe(15);
+  });
+  it("reads pacing, Sanskrit and a tightened talk", () => {
+    const c = parseCoachReply(
+      '{"scores":[{"key":"pacing","score":3}],"pacing":{"verdict":"rushed","notes":["Pause after each exhale"]},"sanskrit_used":[{"term":"Tadasana","ok":true,"note":"Mountain"}]}',
+      { mode: "class", depth: "200", style: "Vinyasa" },
+    )!;
+    expect(c.pacing).toEqual({ verdict: "rushed", notes: ["Pause after each exhale"] });
+    expect(c.sanskrit_used).toEqual([{ term: "Tadasana", ok: true, note: "Mountain" }]);
+    const d = parseCoachReply('{"scores":[{"key":"message","score":4}],"threads":["Open with it"],"tightened":"Shorter talk."}', {
+      mode: "dharma",
+      depth: "200",
+      style: "Hatha",
+    })!;
+    expect(d.tightened).toBe("Shorter talk.");
+    expect(d.threads).toEqual(["Open with it"]);
   });
 });
