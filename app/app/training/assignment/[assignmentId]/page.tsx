@@ -7,7 +7,7 @@ import { canOpenModule, latestByAssignment, lockedLessons, SUBMISSION_LABEL } fr
 import { todayInSchoolTz } from "@/lib/practice";
 import { SubmitForm } from "./SubmitForm";
 import { ContentNoteGate } from "@/components/ContentNoteGate";
-import { wordTarget } from "@/lib/words";
+import { DEFAULT_ESSAY_MAX_WORDS, wordTarget } from "@/lib/words";
 import { formatHours } from "@/lib/hours";
 import { card, secondaryButton } from "@/components/ui";
 
@@ -28,6 +28,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
     .eq("id", assignmentId)
     .maybeSingle();
   if (!assignment) notFound();
+  const maxWords = assignment.max_words ?? (assignment.kind === "essay" ? DEFAULT_ESSAY_MAX_WORDS : null);
   const { data: mod } = await supabase.from("modules").select("id, number, title, opens_on, program").eq("id", assignment.module_id).maybeSingle();
   if (!mod) notFound();
   const opensOn = (await moduleDates(supabase, profile.id)).get(mod.id) ?? null;
@@ -85,7 +86,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
       </div>
       <p className="text-ink/70">
         {[
-          wordTarget(assignment.min_words, assignment.max_words),
+          wordTarget(assignment.min_words, maxWords),
           assignment.credit_minutes > 0 ? `${formatHours(assignment.credit_minutes)} hours toward your training once it passes` : null,
           assignment.due_on ? `Due ${formatDate(`${assignment.due_on}T12:00:00Z`)}` : null,
         ]
@@ -114,7 +115,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
               revision={latest?.status === "needs_revision"}
               kind={assignment.kind}
               minWords={assignment.min_words}
-              maxWords={assignment.max_words}
+              maxWords={maxWords}
             />
           )}
         </div>

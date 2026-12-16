@@ -148,7 +148,8 @@ export function EditAssignment({ a, categories, tracks }: { a: Assignment; categ
         </label>
         <label className="flex flex-col gap-1">
           <Label>Max words</Label>
-          <input name="maxWords" type="number" min={1} max={5000} defaultValue={a.max_words ?? ""} className={field} />
+          <input name="maxWords" type="number" min={1} max={20000} defaultValue={a.max_words ?? ""} placeholder="3000" className={field} />
+          <span className="text-xs text-ink/60">Empty means 3,000. Raise it for a longer essay.</span>
         </label>
         <label className="flex flex-col gap-1">
           <Label>Credit (minutes)</Label>

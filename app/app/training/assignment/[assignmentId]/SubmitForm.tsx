@@ -65,17 +65,23 @@ export function SubmitForm({
         aria-describedby="word-count"
         className={`${field} py-3`}
       />
-      <p id="word-count" aria-live="polite" className={short ? "text-ink/70" : long ? "text-accent" : "text-teal"}>
+      <p id="word-count" aria-live="polite" className={short ? "text-ink/70" : long ? "font-medium text-red-800" : "text-teal"}>
         {words} {words === 1 ? "word" : "words"}
-        {minWords && maxWords ? ` · aim for ${minWords}–${maxWords}` : minWords ? ` · at least ${minWords}` : ""}
-        {long ? " · a little over, and that's okay" : ""}
+        {minWords && maxWords
+          ? ` · ${minWords.toLocaleString("en-US")}–${maxWords.toLocaleString("en-US")}`
+          : minWords
+            ? ` · at least ${minWords}`
+            : maxWords
+              ? ` · up to ${maxWords.toLocaleString("en-US")}`
+              : ""}
+        {long ? ` · please trim ${(words - (maxWords ?? 0)).toLocaleString("en-US")} to send` : ""}
       </p>
       {error && (
         <p role="alert" className="text-red-800">
           {error}
         </p>
       )}
-      <button type="submit" disabled={sending || !requestId} className={mainButton}>
+      <button type="submit" disabled={sending || !requestId || long} className={mainButton}>
         {sending ? "Sending…" : "Send to my teacher"}
       </button>
     </form>

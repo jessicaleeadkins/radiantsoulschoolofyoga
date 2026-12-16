@@ -67,4 +67,14 @@ describe("submitAssignment", () => {
     expect(f.calls.insert).toHaveLength(0);
     expect(await submitAssignment({ ...input(), body: Array(300).fill("breath").join(" ") })).toEqual({ ok: true });
   });
+
+  it("caps an essay at 3,000 words unless the teacher set a higher limit", async () => {
+    useFake({ user: { id: "u1" }, tables: { assignments: [{ id: ASSIGNMENT, kind: "essay", min_words: 300, max_words: null }] } });
+    expect(await submitAssignment({ ...input(), body: Array(3001).fill("breath").join(" ") })).toEqual({
+      ok: false,
+      error: "Please keep it to 3,000 words or fewer. You have 3,001.",
+    });
+    useFake({ user: { id: "u1" }, tables: { assignments: [{ id: ASSIGNMENT, kind: "essay", min_words: 300, max_words: 5000 }] } });
+    expect(await submitAssignment({ ...input(), body: Array(3001).fill("breath").join(" ") })).toEqual({ ok: true });
+  });
 });
