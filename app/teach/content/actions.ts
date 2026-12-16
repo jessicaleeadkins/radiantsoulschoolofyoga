@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
+import { toEmbedUrl } from "@/lib/embeds";
 import { contentSchema as schema, lessonUrl, optionalInt, type ContentInput } from "@/lib/content-input";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 import { movedOrder, movedToPosition } from "@/lib/training";
