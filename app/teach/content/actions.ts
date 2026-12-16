@@ -19,10 +19,10 @@ const base = {
     .transform((v) => v || null),
   // Only this student sees the item (an extra or make-up). Set when adding; it doesn't change on edit.
   onlyFor: z.preprocess((v) => (v === "" ? undefined : v), z.string().uuid().optional()).transform((v) => v ?? null),
+  // No length limit: teachers write as much as the lesson needs. The module page shows the first two lines.
   summary: z
     .string()
     .trim()
-    .max(600, "Please keep the summary under 600 characters.")
     .optional()
     .transform((v) => v || null),
   moduleId: z.string().uuid("Pick a module."),

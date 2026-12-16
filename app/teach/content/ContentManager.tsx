@@ -107,7 +107,7 @@ export function EditLesson({ l, tracks }: { l: Lesson; tracks?: string[] }) {
       )}
       <label className="flex flex-col gap-1">
         <Label>Brief description (shown on the lesson card)</Label>
-        <textarea name="summary" rows={3} maxLength={600} defaultValue={l.summary ?? ""} className={`${field} py-3`} />
+        <textarea name="summary" rows={4} defaultValue={l.summary ?? ""} className={`${field} py-3`} />
       </label>
       <label className="flex flex-col gap-1">
         <Label>Content note (optional)</Label>

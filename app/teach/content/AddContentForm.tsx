@@ -117,8 +117,8 @@ export function AddContentForm({
       {type !== "assignment" && (
         <label className="flex flex-col gap-1">
           <span className="font-medium text-brand">Brief description (optional)</span>
-          <textarea name="summary" rows={3} maxLength={600} className={`${field} py-3`} />
-          <span className="text-sm text-ink/70">Shown on the lesson card, so students know what it covers.</span>
+          <textarea name="summary" rows={4} className={`${field} py-3`} />
+          <span className="text-sm text-ink/70">Students see the first two lines on the module page and all of it when they open the lesson.</span>
         </label>
       )}
 
