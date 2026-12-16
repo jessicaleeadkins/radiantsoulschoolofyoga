@@ -59,19 +59,25 @@ export function fakeSupabase(opts: {
         return builder;
       },
       insert: (row: Row | Row[]) => {
+        // Awaitable as is, or with .select().single() to get the new row back.
+        const done = (inserted: Row | null, error: { code: string; message: string } | null) =>
+          Object.assign(Promise.resolve({ data: null, error }), {
+            select: () => ({
+              single: () => Promise.resolve({ data: error ? null : inserted, error }),
+              maybeSingle: () => Promise.resolve({ data: error ? null : inserted, error }),
+            }),
+          });
         if (Array.isArray(row)) {
           calls.insert.push({ table, row: row as unknown as Row });
           row.forEach((r) => rows.push({ id: `row-${rows.length + 1}`, ...r }));
-          return Promise.resolve({ data: null, error: null });
+          return done(rows[rows.length - 1] ?? null, null);
         }
         calls.insert.push({ table, row });
         const duplicate =
           (table === "practice_logs" || table === "submissions") && rows.some((r) => r.request_id === row.request_id);
-        if (!duplicate) rows.push({ id: `row-${rows.length + 1}`, ...row });
-        return Promise.resolve({
-          data: null,
-          error: duplicate ? { code: "23505", message: "duplicate key" } : null,
-        });
+        const added = { id: `row-${rows.length + 1}`, ...row };
+        if (!duplicate) rows.push(added);
+        return done(added, duplicate ? { code: "23505", message: "duplicate key" } : null);
       },
       upsert: (row: Row, options?: { onConflict?: string }) => {
         calls.upsert.push({ table, row });

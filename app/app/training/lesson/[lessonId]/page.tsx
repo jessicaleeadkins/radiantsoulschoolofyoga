@@ -72,7 +72,7 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
         ← Module {mod.number}: {mod.title}
       </Link>
       <h1 className="text-2xl font-medium text-brand">{lesson.title}</h1>
-      {lesson.summary && <p className="text-ink/80">{lesson.summary}</p>}
+      {lesson.summary && <p className="whitespace-pre-line text-ink/80">{lesson.summary}</p>}
 
       <ContentNoteGate note={lesson.content_note} backHref={moduleHref}>
         <div className="flex flex-col gap-6">

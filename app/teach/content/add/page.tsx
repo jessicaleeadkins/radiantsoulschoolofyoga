@@ -31,8 +31,12 @@ export default async function AddContentPage({ searchParams }: { searchParams: P
         ← {onlyFor ? onlyFor.name : mod ? `Module ${mod.number}: ${mod.title}` : "Curriculum"}
       </Link>
       <div>
-        <h1 className={pageTitle}>{onlyFor ? `Extra work for ${onlyFor.name}` : "Add to a module"}</h1>
-        <p className={muted}>New items go at the end of the module. Reorder them in the module&rsquo;s editor.</p>
+        <h1 className={pageTitle}>{onlyFor ? `Extra work for ${onlyFor.name}` : "Add content"}</h1>
+        <p className={muted}>
+          {onlyFor
+            ? "It goes at the end of the module. Reorder it in the module's editor."
+            : "Write it once and put it in as many modules as you need. It goes at the end of each one; reorder in each module's editor."}
+        </p>
       </div>
       <AddContentForm modules={modules ?? []} categories={categories ?? []} initialModuleId={initialModuleId} onlyFor={onlyFor} tracks={tracks} />
     </div>

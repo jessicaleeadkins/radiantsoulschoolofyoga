@@ -306,6 +306,19 @@ export const HELP: HelpTopic[] = [
     link: "See the trainings",
   },
   {
+    id: "teach-bank",
+    topic: "Teaching",
+    q: "How do I use the same reflection in more than one module?",
+    a: [
+      "When you add content, tick every module it goes into, in either training. Or go to Teach, then Curriculum, then Content bank, find it, and tap Add to more modules.",
+      "It's written once: edit it in the content bank or in any module and every copy updates, quizzes included. Each module keeps its own order, due date, hours category, credit and students' answers.",
+      "To change one module's copy on its own, open it in that module and tap Unlink this module's copy.",
+    ],
+    for: TEACHERS,
+    href: "/teach/bank",
+    link: "Open the content bank",
+  },
+  {
     id: "teach-reading",
     topic: "Teaching",
     q: "How do I add the student manual or a book?",
