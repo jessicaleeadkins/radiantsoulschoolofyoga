@@ -48,7 +48,7 @@ export async function submitQuiz(lessonId: string, answers: number[]): Promise<Q
 
 const submissionSchema = z.object({
   assignmentId: z.string().uuid(),
-  body: z.string().trim().min(1, "Write something before you send it.").max(20000, "That's a little long. Please trim it."),
+  body: z.string().trim().min(1, "Write something before you send it.").max(200000, "That's a little long. Please trim it."),
   requestId: z.string().uuid("Something went wrong. Please reload the page and try again."),
 });
 
