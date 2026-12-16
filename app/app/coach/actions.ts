@@ -142,10 +142,12 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   };
   const messages = buildMessages(request);
   const token = gatewayToken((await headers()).get("x-vercel-oidc-token"));
-  const maxTokens = mode === "sequence" || mode === "class" || mode === "dharma" ? 3500 : 2000;
+  // Room for the longest scorecards (300-hour coaching adds Sanskrit, meridians and adjustments). Only the words written are billed.
+  const maxTokens = mode === "sequence" || mode === "class" || mode === "dharma" ? 7000 : 5000;
   let reply = await chat(messages, { token, maxTokens, user: me.id });
   let result = reply.ok ? parseCoachReply(reply.text, request) : null;
   if (reply.ok && !result) {
+    console.error("coach reply unreadable", { mode, depth, cutOff: reply.cutOff, length: reply.text.length });
     // One more try, asking for the JSON alone.
     reply = await chat([...messages, { role: "user", content: "Please reply with the JSON object only." }], { token, maxTokens, user: me.id });
     result = reply.ok ? parseCoachReply(reply.text, request) : null;
