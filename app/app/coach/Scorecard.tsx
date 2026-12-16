@@ -57,6 +57,38 @@ export function Scorecard({ result, language }: { result: CoachResult; language?
         </div>
       )}
 
+      {result.pacing && (
+        <div className="rounded-xl bg-sand-light p-4">
+          <h3 className="font-medium text-brand">Pacing</h3>
+          <p className="mt-1">
+            {result.pacing.verdict === "rushed" ? "A little rushed" : result.pacing.verdict === "slow" ? "On the slow side" : "Steady"}
+            {result.pacing.wpm ? ` · about ${result.pacing.wpm} words a minute` : ""}
+            {result.pacing.seconds ? ` · ${Math.floor(result.pacing.seconds / 60)}m ${result.pacing.seconds % 60}s spoken` : ""}
+          </p>
+          {result.pacing.notes.length > 0 && (
+            <ul className="mt-2 list-disc pl-5 text-sm">
+              {result.pacing.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {result.sanskrit_used && result.sanskrit_used.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Sanskrit you used</h3>
+          <ul className="mt-1 flex flex-col gap-1 text-sm">
+            {result.sanskrit_used.map((t) => (
+              <li key={t.term}>
+                <span className={`font-medium ${t.ok ? "text-teal" : "text-accent"}`}>{t.term}</span>
+                {t.note ? ` · ${t.note}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {result.answer && <p className="whitespace-pre-line">{result.answer}</p>}
 
       {result.strengths && result.strengths.length > 0 && (
@@ -135,6 +167,23 @@ export function Scorecard({ result, language }: { result: CoachResult; language?
             </li>
           ))}
         </ul>
+      )}
+
+      {result.threads && result.threads.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Weave it through your class</h3>
+          <ul className="mt-1 list-disc pl-5">
+            {result.threads.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {result.tightened && (
+        <div className="rounded-xl bg-sand-light p-4">
+          <h3 className="font-medium text-brand">Your talk, tightened</h3>
+          <p className="mt-1 whitespace-pre-line italic">{result.tightened}</p>
+        </div>
       )}
 
       {result.example_cue && (

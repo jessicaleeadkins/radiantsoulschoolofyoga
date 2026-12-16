@@ -3,14 +3,23 @@ import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { dailyLimit, depthFor, modeLabel, startOfEasternDay } from "@/lib/coach";
 import { CoachStudio } from "./CoachStudio";
+import { SubNav, COACH_PAGES } from "@/components/SubNav";
 import { cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
 
 export const metadata = { title: "Cue Coach" };
 
 /** Practice cueing with the AI coach, and see past practices. */
-export default async function CoachPage() {
+export default async function CoachPage({ searchParams }: { searchParams: Promise<{ challenge?: string }> }) {
   const me = await requireProfile();
+  const { challenge: challengeId } = await searchParams;
   const supabase = await createServerClient();
+  const { data: challenge } = challengeId
+    ? await supabase
+        .from("coach_challenges")
+        .select("id, title, prompt, mode, style, class_level, pose, theme, due_on")
+        .eq("id", challengeId)
+        .maybeSingle()
+    : { data: null };
   const staff = me.role === "teacher" || me.role === "admin";
   const depth = depthFor(me.program);
   const [{ data: today }, { data: history }] = await Promise.all([
@@ -28,17 +37,19 @@ export default async function CoachPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <SubNav label="Cue Coach" items={COACH_PAGES} current="/app/coach" />
       <div>
         <p className={eyebrow}>{staff ? "Teacher view" : depth === "300" ? "300-hour coaching" : "200-hour coaching"}</p>
         <h1 className={pageTitle}>Cue Coach</h1>
         <p className={muted}>
-          Practice your cues out loud and get a scorecard on trauma-informed language, alignment, breath and body
+          Practice cues, whole classes and Dharma talks out loud, and get a scorecard on trauma-informed language, alignment, breath, body, theme,
+          Sanskrit and pacing
           {depth === "300" || staff ? ", plus meridians and hands-on adjustments at the 300-hour level" : ""}. Scored practices count toward your
           Professional Essentials hours once your teacher approves them.
         </p>
       </div>
 
-      <CoachStudio staff={staff} depth={depth} remaining={remaining} />
+      <CoachStudio key={challenge?.id ?? "free"} staff={staff} depth={depth} remaining={remaining} challenge={challenge} />
 
       <section className="flex flex-col gap-3">
         <h2 className={sectionTitle}>Your practices</h2>

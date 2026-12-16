@@ -687,6 +687,55 @@ export type Database = {
         }
         Relationships: []
       }
+      coach_challenges: {
+        Row: {
+          id: string
+          title: string
+          prompt: string
+          mode: string
+          style: string
+          class_level: string
+          pose: string | null
+          theme: string | null
+          program: Database["public"]["Enums"]["program_code"] | null
+          cohort_id: string | null
+          due_on: string | null
+          published: boolean
+          created_by: string | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          title: string
+          prompt: string
+          mode: string
+          style: string
+          class_level?: string
+          pose?: string | null
+          theme?: string | null
+          program?: Database["public"]["Enums"]["program_code"] | null
+          cohort_id?: string | null
+          due_on?: string | null
+          published?: boolean
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          title?: string
+          prompt?: string
+          published?: boolean
+          due_on?: string | null
+        }
+        Relationships: []
+      }
+      sanskrit_progress: {
+        Row: { user_id: string; term: string; box: number; due_on: string; reviews: number; updated_at: string }
+        ComputedFields: never
+        Insert: { user_id: string; term: string; box?: number; due_on: string; reviews?: number; updated_at?: string }
+        Update: { box?: number; due_on?: string; reviews?: number; updated_at?: string }
+        Relationships: []
+      }
       coach_sessions: {
         Row: {
           id: string
@@ -706,6 +755,9 @@ export type Database = {
           teacher_note_by: string | null
           teacher_note_at: string | null
           created_at: string
+          theme: string | null
+          seconds: number | null
+          challenge_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -726,6 +778,9 @@ export type Database = {
           teacher_note_by?: string | null
           teacher_note_at?: string | null
           created_at?: string
+          theme?: string | null
+          seconds?: number | null
+          challenge_id?: string | null
         }
         Update: {
           status?: string
@@ -736,6 +791,9 @@ export type Database = {
           teacher_note?: string | null
           teacher_note_by?: string | null
           teacher_note_at?: string | null
+          theme?: string | null
+          seconds?: number | null
+          challenge_id?: string | null
         }
         Relationships: []
       }
