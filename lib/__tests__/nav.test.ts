@@ -1,10 +1,10 @@
 import { badgeFor, isActive, sectionForPath, tabActive, tabsFor, teachTabs } from "@/lib/nav";
 
-const TRAINEE = ["classes", "community", "hours", "library", "training"];
+const TRAINEE = ["classes", "coach", "community", "hours", "library", "training"];
 
 describe("tabsFor", () => {
   it("shows Home, then each section the role sees, in the same order", () => {
-    expect(tabsFor(TRAINEE).map((t) => t.label)).toEqual(["Home", "Training", "Hours", "Classes", "Library", "Community"]);
+    expect(tabsFor(TRAINEE).map((t) => t.label)).toEqual(["Home", "Training", "Coach", "Hours", "Classes", "Library", "Community"]);
     expect(tabsFor(["community", "library", "classes"]).map((t) => t.label)).toEqual(["Home", "Classes", "Library", "Community"]);
   });
   it("leaves out teaching sections and anything unknown", () => {
@@ -19,6 +19,8 @@ describe("sectionForPath", () => {
     expect(sectionForPath("/teach/modules/x")).toBe("teach_curriculum");
     expect(sectionForPath("/teach/hours")).toBe("teach_review");
     expect(sectionForPath("/teach/library")).toBe("teach_classes");
+    expect(sectionForPath("/app/coach/abc")).toBe("coach");
+    expect(sectionForPath("/teach/coach")).toBe("teach_review");
   });
   it("leaves Home, Settings and Today to everyone", () => {
     expect(sectionForPath("/app")).toBeNull();

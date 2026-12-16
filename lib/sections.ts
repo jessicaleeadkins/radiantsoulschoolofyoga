@@ -2,6 +2,7 @@
 
 export const APP_SECTIONS = [
   { key: "training", label: "Training" },
+  { key: "coach", label: "Cue Coach" },
   { key: "hours", label: "Hours log" },
   { key: "classes", label: "Live classes" },
   { key: "library", label: "Class library" },

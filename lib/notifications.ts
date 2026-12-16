@@ -19,6 +19,7 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
 export function iconFor(kind: string): IconName {
   if (kind === "module_opened" || kind === "work_returned" || kind === "review_essay") return "book";
   if (kind === "review_hours") return "clock";
+  if (kind === "coach_note" || kind === "coach_challenge") return "mic";
   if (kind === "announcement") return "pin";
   if (kind === "forum_reply" || kind === "forum_post") return "chat";
   if (kind === "library_video") return "play";
