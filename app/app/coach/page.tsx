@@ -10,7 +10,7 @@ import { card, cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/comp
 
 export const metadata = { title: "Cue Coach" };
 
-const MORE: Mode[] = ["sequence", "creative", "ask"];
+const MORE: Mode[] = ["sequence", "creative"];
 
 /** The Coach home: cue a pose straight away, or pick another kind of practice. Each kind opens on its own screen. */
 export default async function CoachPage({ searchParams }: { searchParams: Promise<{ challenge?: string; mode?: string }> }) {
@@ -43,7 +43,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   // 300-hour trainees and graduates (and teachers) get their advanced practices up front.
   const advanced = Boolean(assists);
   const { data: scenarios } = advanced ? await supabase.rpc("assist_practice_list") : { data: [] };
-  const more: Mode[] = advanced ? ["ask"] : MORE;
+  // The 300-hour panel already holds sequences and creative transitions.
+  const more: Mode[] = advanced ? [] : MORE;
   const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
   const trial = coachAccess(me, teacherPlan).kind === "trial";
   const triedIds = new Set((tried ?? []).map((t) => t.challenge_id));
@@ -158,9 +159,11 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         {tile("/app/coach?mode=class", "users", MODE_INFO.class.title, "Timed for pacing")}
         {tile("/app/coach?mode=dharma", "quote", MODE_INFO.dharma.title, "Your theme talk")}
         {tile("/app/coach/challenges", "flag", "Challenges", toDo ? `${toDo} to do` : "From your teachers", toDo ? String(toDo) : undefined)}
+        {tile("/app/coach?mode=ask", MODE_INFO.ask.icon, MODE_INFO.ask.title, "Free of a score")}
         {!advanced && tile("/app/coach/sanskrit", "cards", "Sanskrit", "Flashcards, free")}
       </div>
 
+      {more.length > 0 && (
       <section className="flex flex-col gap-2" aria-labelledby="more-title">
         <h2 id="more-title" className={sectionTitle}>
           More ways to practice
@@ -180,6 +183,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           ))}
         </ul>
       </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className={sectionTitle}>Your practices</h2>
