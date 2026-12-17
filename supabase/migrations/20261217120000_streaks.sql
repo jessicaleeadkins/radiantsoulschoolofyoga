@@ -259,7 +259,8 @@ $$;
 revoke all on function private.streak_milestones(uuid) from public, anon, authenticated;
 
 -- The bell also checks for streak milestones.
-create or replace function public.sync_my_notifications()
+-- The bell's work lives in private.sync_notifications since View as (public.sync_my_notifications wraps it).
+create or replace function private.sync_notifications()
 returns int language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -321,5 +322,4 @@ begin
   return (select count(*)::int from public.notifications where user_id = me and read_at is null and dismissed_at is null);
 end;
 $$;
-revoke all on function public.sync_my_notifications() from public, anon;
-grant execute on function public.sync_my_notifications() to authenticated;
+revoke all on function private.sync_notifications() from public, anon, authenticated;
