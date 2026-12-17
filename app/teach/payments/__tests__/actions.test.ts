@@ -2,7 +2,8 @@ import { vi } from "vitest";
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer")).serverMock());
 vi.mock("next/cache", async () => (await import("@/test/mockServer")).cacheMock());
 const stripe = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/stripe", () => ({ stripe, stripeReady: () => true, StripeError: class extends Error {} }));
+const testMode = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/stripe", () => ({ stripe, stripeReady: () => true, stripeTestMode: () => testMode.on, StripeError: class extends Error {} }));
 import { useFake } from "@/test/mockServer";
 import { finishStripeSetup, savePrices } from "@/app/teach/payments/actions";
 
@@ -13,7 +14,10 @@ function setup(role: "admin" | "teacher" = "admin", settings: Record<string, unk
   });
 }
 
-beforeEach(() => stripe.mockReset());
+beforeEach(() => {
+  stripe.mockReset();
+  testMode.on = true;
+});
 
 describe("savePrices", () => {
   it("saves prices typed in dollars", async () => {
@@ -131,11 +135,26 @@ describe("finishStripeSetup", () => {
     expect(await finishStripeSetup()).toEqual({ ok: true });
     expect(stripe.mock.calls.map((c) => c[0])).toEqual(["webhook_endpoints", "billing_portal/configurations"]);
     expect(stripe.mock.calls[0][1].enabled_events).toContain("checkout.session.completed");
-    expect(f.tables.payment_settings[0]).toMatchObject({ stripe_webhook_id: "we_1", stripe_portal_config: "bpc_1" });
+    expect(f.tables.payment_settings[0]).toMatchObject({ stripe_webhook_id: "we_1", stripe_portal_config: "bpc_1", stripe_mode: "test" });
   });
-  it("does nothing when it's already done", async () => {
-    setup("admin", { stripe_webhook_id: "we_1", stripe_portal_config: "bpc_1" });
+  it("keeps what's already set up in this mode", async () => {
+    const f = setup("admin", { stripe_webhook_id: "we_1", stripe_portal_config: "bpc_1" });
+    stripe.mockResolvedValue({ id: "found" });
     expect(await finishStripeSetup()).toEqual({ ok: true });
-    expect(stripe).not.toHaveBeenCalled();
+    expect(stripe.mock.calls.map((c) => [c[0], c[2]])).toEqual([
+      ["webhook_endpoints/we_1", "GET"],
+      ["billing_portal/configurations/bpc_1", "GET"],
+    ]);
+    expect(f.tables.payment_settings[0]).toMatchObject({ stripe_webhook_id: "we_1", stripe_mode: "test" });
+  });
+  it("sets up again in the live account after switching to a live key", async () => {
+    testMode.on = false;
+    const f = setup("admin", { stripe_webhook_id: "we_test", stripe_portal_config: "bpc_test", stripe_mode: "test" });
+    stripe.mockImplementation(async (path: string, _p: unknown, method?: string) => {
+      if (method === "GET") throw new Error("No such object");
+      return path === "webhook_endpoints" ? { id: "we_live" } : { id: "bpc_live" };
+    });
+    expect(await finishStripeSetup()).toEqual({ ok: true });
+    expect(f.tables.payment_settings[0]).toMatchObject({ stripe_webhook_id: "we_live", stripe_portal_config: "bpc_live", stripe_mode: "live" });
   });
 });
