@@ -36,3 +36,21 @@ describe("guided reflections", () => {
     expect(kindLabel("essay")).toBe("Reflective essay");
   });
 });
+
+describe("switching between an essay and a guided reflection", () => {
+  it("makes the essay prompt Prompt 1", async () => {
+    const { promptsFromEssay } = await import("@/lib/guided");
+    expect(promptsFromEssay("  Write about svadhyaya.  ", () => "p1")).toEqual([{ id: "p1", text: "Write about svadhyaya.", minWords: 50, maxWords: 2000 }]);
+  });
+  it("combines the prompts, numbered, under the introduction", async () => {
+    const { essayFromPrompts } = await import("@/lib/guided");
+    expect(
+      essayFromPrompts("Reflect on week one.", [
+        { id: "a", text: "What did you notice?", minWords: 50, maxWords: 2000 },
+        { id: "b", text: " ", minWords: 50, maxWords: 2000 },
+        { id: "c", text: "What will you change?", minWords: 50, maxWords: 300 },
+      ]),
+    ).toBe("Reflect on week one.\n\n1. What did you notice?\n\n2. What will you change?");
+    expect(essayFromPrompts("", [{ id: "a", text: "Only one", minWords: 50, maxWords: 2000 }])).toBe("1. Only one");
+  });
+});

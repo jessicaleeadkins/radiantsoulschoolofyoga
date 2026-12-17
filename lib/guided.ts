@@ -114,3 +114,15 @@ export function answersFor(prompts: Prompt[], byId: Record<string, string>): Ans
 export function answersToDb(answers: Answer[]) {
   return answers.map((a) => ({ prompt_id: a.promptId, prompt: a.prompt, text: a.text }));
 }
+
+/** Switching an essay to a guided reflection: its prompt becomes Prompt 1. */
+export function promptsFromEssay(instructions: string, newId: () => string): Prompt[] {
+  const text = instructions.trim();
+  return [{ id: newId(), text, minWords: PROMPT_MIN_WORDS, maxWords: PROMPT_MAX_WORDS }];
+}
+
+/** Switching a guided reflection to an essay: the introduction, then the prompts numbered, as one essay prompt. */
+export function essayFromPrompts(intro: string, prompts: Prompt[]): string {
+  const list = prompts.filter((p) => p.text.trim()).map((p, i) => `${i + 1}. ${p.text.trim()}`);
+  return [intro.trim(), list.join("\n\n")].filter(Boolean).join("\n\n");
+}

@@ -458,6 +458,7 @@ export const HELP: HelpTopic[] = [
       "Tap Curriculum and open a module. Type a step's number to move it, edit its title or type in place, or move it into another module.",
       "Essays default to a 3,000-word maximum; raise it on the essay if you'd like.",
       "For several questions in one assignment, choose Guided reflection and add each prompt. Each prompt asks for 50–2,000 words unless you change it. When you review one, tap Add a note on this answer to comment on a single answer.",
+      "To change an essay into a guided reflection (or back), open it in the content bank or the module and change its Type. An essay's prompt becomes Prompt 1; going back combines the prompts into one essay prompt. Work students already sent stays as they sent it.",
     ],
     for: TEACHERS,
     href: "/teach/content",
