@@ -18,12 +18,12 @@ export default async function ReviewPage() {
   const list = subs ?? [];
   const [people, assignments, modules] = await Promise.all([
     list.length
-      ? supabase.from("profiles").select("id, full_name, email").in("id", [...new Set(list.map((s) => s.user_id))])
-      : Promise.resolve({ data: [] as { id: string; full_name: string | null; email: string | null }[] }),
+      ? supabase.from("profiles").select("id, full_name, email, is_demo").in("id", [...new Set(list.map((s) => s.user_id))])
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null; email: string | null; is_demo: boolean }[] }),
     supabase.from("assignments").select("id, title, module_id, kind"),
     supabase.from("modules").select("id, program, number"),
   ]);
-  const nameOf = new Map((people.data ?? []).map((p) => [p.id, p.full_name || p.email || "Student"]));
+  const nameOf = new Map((people.data ?? []).map((p) => [p.id, `${p.full_name || p.email || "Student"}${p.is_demo ? " (demo)" : ""}`]));
   const assignmentOf = new Map((assignments.data ?? []).map((a) => [a.id, a]));
   const moduleOf = new Map((modules.data ?? []).map((m) => [m.id, `${m.program} Module ${m.number}`]));
   const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });

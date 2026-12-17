@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { Icon } from "@/components/Icon";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ViewAsStrip } from "@/components/ViewAsStrip";
+import type { ViewAs } from "@/lib/view-as";
 import { moreFor, tabActive, tabsFor, teachMore, teachTabs, type Tab } from "@/lib/nav";
 
 /**
@@ -19,6 +21,7 @@ export function AppHeader({
   unread = 0,
   menu = null,
   teachMenu = null,
+  viewing = null,
 }: {
   showTeach: boolean;
   role: string;
@@ -29,6 +32,8 @@ export function AppHeader({
   /** This person's own menu (Settings → Your menu), or null for the usual one. */
   menu?: string[] | null;
   teachMenu?: string[] | null;
+  /** Set while a teacher is viewing as this person. */
+  viewing?: ViewAs | null;
 }) {
   const pathname = usePathname() ?? "/app";
   const inTeach = pathname.startsWith("/teach");
@@ -44,6 +49,7 @@ export function AppHeader({
   return (
     <>
       <header className="sticky top-0 z-20 print:hidden border-b border-sand-light bg-cream/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+        {viewing && <ViewAsStrip viewing={viewing} />}
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/app" aria-label="Home">
             <Wordmark />

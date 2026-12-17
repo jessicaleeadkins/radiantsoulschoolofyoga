@@ -4,13 +4,16 @@ import { PeopleList } from "@/app/teach/users/PeopleList";
 import { InviteForm, RequestList } from "@/app/teach/users/AccessAdmin";
 import { EnrolmentRequests } from "@/app/teach/users/EnrolmentRequests";
 import { SubNav } from "@/components/SubNav";
+import { DemoAccounts } from "@/app/teach/users/DemoAccounts";
+import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
+import { hasAdminKey } from "@/lib/supabase/admin";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdmin();
   const { q = "" } = await searchParams;
   const supabase = await createServerClient();
   const [{ data: people }, { data: cohorts }, { data: requests }, { data: enrolments }] = await Promise.all([
-    supabase.from("profiles").select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at").order("created_at"),
+    supabase.from("profiles").select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at, is_demo").order("created_at"),
     supabase.from("cohorts").select("id, name, program").order("program"),
     supabase.from("access_requests").select("email, full_name, created_at, status").in("status", ["pending", "declined"]).order("created_at"),
     supabase.from("enrolments").select("id, user_id, program, cohort_id, plan, note, created_at").eq("status", "requested").order("created_at"),
@@ -31,7 +34,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const waiting = (requests ?? []).filter((r) => r.status === "pending");
   const declined = (requests ?? []).filter((r) => r.status === "declined");
 
-  const rows = [...(people ?? [])]
+  const demos = (people ?? []).filter((p) => p.is_demo);
+  const rows = [...(people ?? []).filter((p) => !p.is_demo)]
     .sort((a, b) => (a.full_name || a.email || "").localeCompare(b.full_name || b.email || ""))
     .map((p) => ({ ...p, cohortName: p.cohort_id ? (cohortFor.get(p.cohort_id) ?? null) : null }));
   const attention = enrolmentRequests.length + waiting.length;
@@ -88,6 +92,16 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </details>
         )}
       </section>
+
+      <DemoAccounts
+        demos={demos.map((d) => ({
+          id: d.id,
+          name: d.full_name || d.email || "Demo",
+          detail: [d.level === "free" ? "Free" : d.level === "member" ? "Member" : "Trainee", d.program].filter(Boolean).join(" · "),
+        }))}
+        missing={DEMO_ACCOUNTS.filter((a) => !demos.some((d) => d.email === a.email)).length}
+        ready={hasAdminKey()}
+      />
     </div>
   );
 }

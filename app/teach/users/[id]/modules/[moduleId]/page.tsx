@@ -22,7 +22,7 @@ export default async function ViewAsModule({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col gap-6">
       <div className="sticky top-0 z-10 -mx-5 flex flex-wrap items-center justify-between gap-3 bg-accent px-5 py-3 text-white">
-        <p className="font-medium">Viewing as {name} (read-only)</p>
+        <p className="font-medium">{name}&rsquo;s view of this module (read-only)</p>
         <Link href={`/teach/users/${person.id}`} className="underline underline-offset-4">
           Back to {name.split(" ")[0]}&rsquo;s view
         </Link>

@@ -12,11 +12,20 @@ import { HomeDashboard } from "@/components/HomeDashboard";
 import { CategoryBars } from "@/components/CategoryBars";
 import { TrainingOverview } from "@/components/TrainingOverview";
 import { card } from "@/components/ui";
+import { ViewAsButton } from "@/components/ViewAsButton";
+import { canViewAs } from "@/lib/view-as";
 
-// Read-only: shows what this student sees, using the admin's own session. Nothing here acts as them.
-export default async function ViewAsStudent({ params }: { params: Promise<{ id: string }> }) {
+// A summary of what this person sees, using the admin's own session, and the way into View as.
+export default async function ViewAsStudent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ viewas?: string }>;
+}) {
   const { id } = await params;
-  await requireAdmin();
+  const { viewas } = await searchParams;
+  const me = await requireAdmin();
   const supabase = await createServerClient();
   const { data: person } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (!person) notFound();
@@ -46,18 +55,22 @@ export default async function ViewAsStudent({ params }: { params: Promise<{ id: 
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-0 z-10 -mx-5 flex flex-wrap items-center justify-between gap-3 bg-accent px-5 py-3 text-white">
-        <p className="font-medium">Viewing as {name} (read-only)</p>
-        <Link href="/teach/users" className="underline underline-offset-4">
-          Back to Users
-        </Link>
-      </div>
+      <Link href="/teach/users" className="text-brand underline-offset-4 hover:underline">
+        ← People
+      </Link>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-3">
+        <h1 className="text-2xl font-medium text-brand">
+          {name}
+          {person.is_demo && <span className="ml-2 align-middle text-sm font-medium text-accent">Demo</span>}
+        </h1>
         <p className="text-ink/70">
           {person.email} · {person.level}
           {program ? ` · ${PROGRAMS[program].name}` : ""} · role: {person.role}
         </p>
+        {canViewAs(me, person) && (
+          <ViewAsButton targetId={person.id} name={name} returnTo={`/teach/users/${person.id}`} isDemo={person.is_demo} problem={viewas} />
+        )}
       </section>
 
       <section aria-label="Their home screen" className="flex flex-col gap-3">
