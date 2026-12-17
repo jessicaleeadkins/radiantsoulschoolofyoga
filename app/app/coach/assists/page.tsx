@@ -21,7 +21,6 @@ export default async function AssistsPage() {
   for (const d of done ?? []) if (d.assist_scenario_id) best.set(d.assist_scenario_id, Math.max(best.get(d.assist_scenario_id) ?? 0, d.score ?? 0));
   const scenarios = list ?? [];
   const poses = [...new Set(scenarios.map((s) => s.pose))];
-  const staff = me.role === "teacher" || me.role === "admin";
 
   return (
     <div className="flex flex-col gap-5">
@@ -34,11 +33,6 @@ export default async function AssistsPage() {
           Read about the student, decide whether touch fits, ask for consent, then show where your hands go and what you&rsquo;d say. Some
           students are best served with no touch at all.
         </p>
-        {staff && (
-          <Link href="/teach/coach/assists" className="mt-2 inline-block text-sm font-medium text-brand underline underline-offset-4">
-            Write and approve scenarios
-          </Link>
-        )}
       </div>
       {scenarios.length === 0 ? (
         <p className={muted}>Your teachers are preparing scenarios. Check back soon.</p>
