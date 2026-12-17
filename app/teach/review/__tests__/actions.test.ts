@@ -25,6 +25,16 @@ describe("reviewSubmission", () => {
     expect(f.calls.update).toHaveLength(0);
   });
 
+  it("keeps notes on single answers of a guided reflection, and those alone can ask for a revision", async () => {
+    const f = setup("teacher");
+    expect(await reviewSubmission(SUB, "needs_revision", "", { p1: "  Say more about how it felt. ", p2: " " })).toEqual({ ok: true });
+    expect(f.calls.update[0].values).toMatchObject({
+      status: "needs_revision",
+      feedback: null,
+      answer_feedback: { p1: "Say more about how it felt." },
+    });
+  });
+
   it('a student gets "Only teachers can do that."', async () => {
     setup("student");
     expect(await reviewSubmission(SUB, "passed", "")).toEqual({ ok: false, error: "Only teachers can do that." });

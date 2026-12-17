@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { kindLabel } from "@/lib/guided";
 import { modulePath, SUBMISSION_LABEL } from "@/lib/training";
 import { ProgressBar } from "@/components/ProgressBar";
 import { card, mainButton } from "@/components/ui";
@@ -83,7 +84,7 @@ export function ModuleView({
               detail = `${KIND_LABEL[step.item.kind] ?? "Lesson"}${hasQuiz ? (done ? " · Quiz passed" : " · Quiz") : done ? " · Done" : ""}`;
             } else {
               const status = latest.get(id)?.status;
-              detail = `${step.item.kind === "reading" ? "Reading" : "Reflective essay"} · ${status ? SUBMISSION_LABEL[status] : "Not started"}`;
+              detail = `${kindLabel(step.item.kind)} · ${status ? SUBMISSION_LABEL[status] : "Not started"}`;
             }
             const summary = step.type === "lesson" ? step.item.summary : null;
             const body = (

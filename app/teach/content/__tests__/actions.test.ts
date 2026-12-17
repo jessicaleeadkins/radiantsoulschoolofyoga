@@ -104,6 +104,40 @@ describe("addContent", () => {
     });
   });
 
+  it("saves a guided reflection's prompts, each with its own limits, and no overall limits", async () => {
+    const f = setup("teacher");
+    const prompts = JSON.stringify([
+      { id: "p1", text: "What did you notice?", minWords: 50, maxWords: 2000 },
+      { id: "p2", text: "What will you change?", minWords: 50, maxWords: 300 },
+    ]);
+    expect(await addContent({ type: "assignment", assignmentKind: "guided", moduleId: MOD, title: "Week one", prompts, minWords: "300" })).toEqual({ ok: true });
+    expect(placed(f)).toMatchObject({
+      table: "assignments",
+      row: {
+        kind: "guided",
+        min_words: null,
+        max_words: null,
+        prompts: [
+          { id: "p1", text: "What did you notice?", min_words: 50, max_words: 2000 },
+          { id: "p2", text: "What will you change?", min_words: 50, max_words: 300 },
+        ],
+      },
+    });
+  });
+
+  it("a guided reflection needs a prompt, and no prompt over 2,000 words", async () => {
+    setup("teacher");
+    expect(await addContent({ type: "assignment", assignmentKind: "guided", moduleId: MOD, title: "Week one", prompts: "[]" })).toEqual({
+      ok: false,
+      error: "Add at least one prompt.",
+    });
+    const tooLong = JSON.stringify([{ id: "p1", text: "Q", minWords: 50, maxWords: 2500 }]);
+    expect(await addContent({ type: "assignment", assignmentKind: "guided", moduleId: MOD, title: "Week one", prompts: tooLong })).toEqual({
+      ok: false,
+      error: "A prompt can ask for up to 2,000 words.",
+    });
+  });
+
   it("a reading needs text", async () => {
     setup("teacher");
     expect(await addContent({ type: "reading", moduleId: MOD, title: "Read", body: "  " })).toEqual({

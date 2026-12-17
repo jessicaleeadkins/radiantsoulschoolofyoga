@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireProfile, isStaffRole } from "@/lib/auth";
+import { kindLabel } from "@/lib/guided";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
@@ -78,7 +79,7 @@ export default async function MyAssignments() {
                       className={`${card} flex items-center justify-between gap-4 hover:ring-2 hover:ring-accent`}
                     >
                       <span className="flex flex-col">
-                        <span className="text-sm text-ink/70">{a.kind === "reading" ? "Reading" : "Reflective essay"}</span>
+                        <span className="text-sm text-ink/70">{kindLabel(a.kind)}</span>
                         <span className="font-semibold">{a.title.replace(/^(Reading|Reflection): /, "")}</span>
                       </span>
                       <span

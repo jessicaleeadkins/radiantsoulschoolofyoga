@@ -10,6 +10,8 @@ export async function reviewSubmission(
   submissionId: string,
   decision: "passed" | "needs_revision",
   feedback: string,
+  /** A guided reflection's notes on single answers, by prompt id. */
+  answerNotes: Record<string, string> = {},
 ): Promise<Result> {
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
@@ -17,11 +19,17 @@ export async function reviewSubmission(
   if (decision !== "passed" && decision !== "needs_revision") return { ok: false, error: "Please choose Pass or Needs revision." };
 
   const note = (feedback ?? "").trim();
-  if (decision === "needs_revision" && !note) return { ok: false, error: "Add a note so they know what to change." };
+  const notes = Object.fromEntries(
+    Object.entries(answerNotes && typeof answerNotes === "object" ? answerNotes : {})
+      .filter(([k, v]) => typeof v === "string" && v.trim() !== "" && k.length <= 40)
+      .map(([k, v]) => [k, String(v).trim().slice(0, 5000)]),
+  );
+  const hasNotes = Object.keys(notes).length > 0;
+  if (decision === "needs_revision" && !note && !hasNotes) return { ok: false, error: "Add a note so they know what to change." };
 
   const { error } = await supabase
     .from("submissions")
-    .update({ status: decision, feedback: note || null, reviewed_by: me!.id, reviewed_at: new Date().toISOString() })
+    .update({ status: decision, feedback: note || null, answer_feedback: hasNotes ? notes : null, reviewed_by: me!.id, reviewed_at: new Date().toISOString() })
     .eq("id", submissionId);
   if (error) {
     console.error("reviewSubmission failed", error.code, error.message);

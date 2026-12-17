@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { latestByAssignment } from "@/lib/training";
 import { countWords, DEFAULT_ESSAY_MAX_WORDS, wordLimitError } from "@/lib/words";
+import { answersError, answersFor, answersToDb, composeBody, readPrompts } from "@/lib/guided";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -48,7 +49,9 @@ export async function submitQuiz(lessonId: string, answers: number[]): Promise<Q
 
 const submissionSchema = z.object({
   assignmentId: z.string().uuid(),
-  body: z.string().trim().min(1, "Write something before you send it.").max(200000, "That's a little long. Please trim it."),
+  body: z.string().trim().max(200000, "That's a little long. Please trim it.").default(""),
+  // A guided reflection: one answer per prompt, by prompt id.
+  answers: z.record(z.string().max(40), z.string().max(30000, "That answer is a little long. Please trim it.")).optional(),
   requestId: z.string().uuid("Something went wrong. Please reload the page and try again."),
 });
 
@@ -69,12 +72,25 @@ export async function submitAssignment(input: unknown): Promise<Result> {
 
   const { data: assignment } = await supabase
     .from("assignments")
-    .select("kind, min_words, max_words")
+    .select("kind, min_words, max_words, prompts")
     .eq("id", v.assignmentId)
     .maybeSingle();
-  const maxWords = assignment?.max_words ?? (assignment?.kind === "essay" ? DEFAULT_ESSAY_MAX_WORDS : null);
-  const tooShort = wordLimitError(countWords(v.body), assignment?.min_words ?? null, maxWords);
-  if (tooShort) return { ok: false, error: tooShort };
+  let body = v.body;
+  let answers: ReturnType<typeof answersToDb> | null = null;
+  const prompts = readPrompts(assignment?.prompts);
+  if (assignment?.kind === "guided" && prompts.length > 0) {
+    const byId = v.answers ?? {};
+    const problem = answersError(prompts, byId);
+    if (problem) return { ok: false, error: problem.message };
+    const list = answersFor(prompts, byId);
+    body = composeBody(list);
+    answers = answersToDb(list);
+  } else {
+    if (!body) return { ok: false, error: "Write something before you send it." };
+    const maxWords = assignment?.max_words ?? (assignment?.kind === "essay" ? DEFAULT_ESSAY_MAX_WORDS : null);
+    const tooShort = wordLimitError(countWords(body), assignment?.min_words ?? null, maxWords);
+    if (tooShort) return { ok: false, error: tooShort };
+  }
 
   const { data: mine } = await supabase
     .from("submissions")
@@ -88,7 +104,8 @@ export async function submitAssignment(input: unknown): Promise<Result> {
   const { error } = await supabase.from("submissions").insert({
     assignment_id: v.assignmentId,
     user_id: user.id,
-    body: v.body,
+    body,
+    answers,
     status: "submitted",
     request_id: v.requestId,
   });

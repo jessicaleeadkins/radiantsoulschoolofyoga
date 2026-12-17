@@ -1,6 +1,7 @@
 // The rules a lesson or assignment's form must meet, shared by the module editor and the content bank.
 import { z } from "zod";
 import { isCanvaShortlink, toEmbedUrl } from "@/lib/embeds";
+import { promptsField, promptsToDb } from "@/lib/guided";
 
 export const base = {
   // An elective pathway inside the module (e.g. "Kundalini"); students who chose another track don't see it.
@@ -45,7 +46,9 @@ export const contentSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("reading"), body: z.string().trim().min(1, "Add the reading text.").max(50000), ...base }),
   z.object({
     type: z.literal("assignment"),
-    assignmentKind: z.enum(["essay", "reading"]).default("essay"),
+    assignmentKind: z.enum(["essay", "reading", "guided"]).default("essay"),
+    // A guided reflection's prompts, each with its own answer box and word limits.
+    prompts: promptsField,
     instructions: z.string().trim().max(10000).default(""),
     dueOn: z
       .string()
@@ -79,6 +82,25 @@ async function resolveCanva(url: string): Promise<string> {
 }
 
 export type ContentInput = z.infer<typeof contentSchema>;
+
+/** Checks an assignment's form across fields: limits the right way round, and prompts for a guided reflection. */
+export function assignmentError(v: ContentInput): string | null {
+  if (v.type !== "assignment") return null;
+  if (v.minWords && v.maxWords && v.minWords > v.maxWords) return "The minimum words can't be more than the maximum.";
+  if (v.assignmentKind === "guided" && v.prompts.length === 0) return "Add at least one prompt.";
+  return null;
+}
+
+/** What an assignment stores for its kind: prompts for a guided reflection, and overall word limits otherwise. */
+export function assignmentFields(v: Extract<ContentInput, { type: "assignment" }>) {
+  const guided = v.assignmentKind === "guided";
+  return {
+    kind: v.assignmentKind,
+    prompts: guided ? promptsToDb(v.prompts) : [],
+    min_words: guided ? null : (v.minWords ?? null),
+    max_words: guided ? null : (v.maxWords ?? null),
+  };
+}
 
 /** The link a lesson stores, checked the same way whether it is added or edited. */
 export async function lessonUrl(v: ContentInput): Promise<{ ok: true; url: string | null } | { ok: false; error: string }> {

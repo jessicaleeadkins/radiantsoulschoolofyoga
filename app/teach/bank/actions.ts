@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
-import { contentSchema, lessonUrl, optionalInt } from "@/lib/content-input";
+import { assignmentError, assignmentFields, contentSchema, lessonUrl, optionalInt } from "@/lib/content-input";
 
 type Result = { ok: true; placed?: number } | { ok: false; error: string };
 type Client = Awaited<ReturnType<typeof createServerClient>>;
@@ -103,6 +103,7 @@ export async function placeFromBank(bankId: string, input: unknown): Promise<Res
             instructions: item.instructions,
             min_words: item.min_words,
             max_words: item.max_words,
+            prompts: item.prompts,
             content_note: item.content_note,
             credit_minutes: v.creditMinutes ?? item.credit_minutes,
             category_id: (programOf.get(id) === "300HR" ? v.categoryId300 : v.categoryId200) ?? null,
@@ -137,12 +138,14 @@ export async function updateBankItem(bankId: string, input: unknown): Promise<Re
 
   let change;
   if (v.type === "assignment") {
-    if (v.minWords && v.maxWords && v.minWords > v.maxWords) return { ok: false, error: "The minimum words can't be more than the maximum." };
+    const invalid = assignmentError(v);
+    if (invalid) return { ok: false, error: invalid };
+    const { kind, ...fields } = assignmentFields(v);
     change = {
       title: v.title,
+      assignment_kind: kind,
+      ...fields,
       instructions: v.instructions,
-      min_words: v.minWords ?? null,
-      max_words: v.maxWords ?? null,
       credit_minutes: v.creditMinutes ?? 0,
       content_note: v.contentNote,
     };

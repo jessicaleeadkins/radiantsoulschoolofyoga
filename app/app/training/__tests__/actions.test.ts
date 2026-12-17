@@ -78,3 +78,37 @@ describe("submitAssignment", () => {
     expect(await submitAssignment({ ...input(), body: Array(3001).fill("breath").join(" ") })).toEqual({ ok: true });
   });
 });
+
+describe("submitAssignment: guided reflections", () => {
+  const prompts = [
+    { id: "p1", text: "What did you notice?", min_words: 3, max_words: 10 },
+    { id: "p2", text: "What will you change?", min_words: 2, max_words: 2000 },
+  ];
+  const input = (answers: Record<string, string>) => ({ assignmentId: ASSIGNMENT, answers, requestId: crypto.randomUUID() });
+
+  it("keeps each answer with its prompt, and the whole reflection in body", async () => {
+    const f = useFake({ user: { id: "u1" }, tables: { assignments: [{ id: ASSIGNMENT, kind: "guided", prompts }] } });
+    expect(await submitAssignment(input({ p1: "My breath felt short.", p2: "Slow down." }))).toEqual({ ok: true });
+    expect(f.calls.insert[0].row).toMatchObject({
+      answers: [
+        { prompt_id: "p1", prompt: "What did you notice?", text: "My breath felt short." },
+        { prompt_id: "p2", prompt: "What will you change?", text: "Slow down." },
+      ],
+      body: "What did you notice?\n\nMy breath felt short.\n\n———\n\nWhat will you change?\n\nSlow down.",
+    });
+  });
+
+  it("names the prompt that is missing or outside its limits", async () => {
+    const f = useFake({ user: { id: "u1" }, tables: { assignments: [{ id: ASSIGNMENT, kind: "guided", prompts }] } });
+    expect(await submitAssignment(input({ p1: "My breath felt short." }))).toEqual({ ok: false, error: "Prompt 2 still needs an answer." });
+    expect(await submitAssignment(input({ p1: "Short.", p2: "Slow down." }))).toEqual({
+      ok: false,
+      error: "Prompt 1 needs at least 3 words. It has 1.",
+    });
+    expect(await submitAssignment(input({ p1: Array(11).fill("breath").join(" "), p2: "Slow down." }))).toEqual({
+      ok: false,
+      error: "Prompt 1 can be up to 10 words. It has 11.",
+    });
+    expect(f.calls.insert).toHaveLength(0);
+  });
+});

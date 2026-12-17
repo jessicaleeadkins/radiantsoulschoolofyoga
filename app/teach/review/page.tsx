@@ -4,13 +4,14 @@ import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { ReviewCard, type PendingSubmission } from "@/app/teach/review/ReviewCard";
 import { mainButton } from "@/components/ui";
+import { readAnswers } from "@/lib/guided";
 
 export default async function ReviewPage() {
   await requireStaff();
   const supabase = await createServerClient();
   const { data: subs } = await supabase
     .from("submissions")
-    .select("id, assignment_id, user_id, body, created_at")
+    .select("id, assignment_id, user_id, body, answers, created_at")
     .eq("status", "submitted")
     .order("created_at");
 
@@ -36,6 +37,7 @@ export default async function ReviewPage() {
       kind: a?.kind ?? "essay",
       module: a ? (moduleOf.get(a.module_id) ?? "") : "",
       body: s.body,
+      answers: readAnswers(s.answers),
       sentOn: fmt.format(new Date(s.created_at)),
     };
   });

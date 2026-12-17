@@ -24,6 +24,7 @@ export type Database = {
           credit_minutes: number
           kind: Database["public"]["Enums"]["assignment_kind"]
           max_words: number | null
+          prompts: Json
           min_words: number | null
           created_at: string
           due_on: string | null
@@ -44,6 +45,7 @@ export type Database = {
           credit_minutes?: number
           kind?: Database["public"]["Enums"]["assignment_kind"]
           max_words?: number | null
+          prompts?: Json
           min_words?: number | null
           created_at?: string
           due_on?: string | null
@@ -63,6 +65,7 @@ export type Database = {
           credit_minutes?: number
           kind?: Database["public"]["Enums"]["assignment_kind"]
           max_words?: number | null
+          prompts?: Json
           min_words?: number | null
           created_at?: string
           due_on?: string | null
@@ -520,6 +523,8 @@ export type Database = {
       }
       submissions: {
         Row: {
+          answer_feedback: Json | null
+          answers: Json | null
           assignment_id: string
           body: string
           created_at: string
@@ -533,6 +538,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answer_feedback?: Json | null
+          answers?: Json | null
           assignment_id: string
           body: string
           created_at?: string
@@ -545,6 +552,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          answer_feedback?: Json | null
+          answers?: Json | null
           assignment_id?: string
           body?: string
           created_at?: string
@@ -734,6 +743,7 @@ export type Database = {
           instructions: string
           min_words: number | null
           max_words: number | null
+          prompts: Json
           credit_minutes: number
           content_note: string | null
           quiz: Json
@@ -754,6 +764,7 @@ export type Database = {
           instructions?: string
           min_words?: number | null
           max_words?: number | null
+          prompts?: Json
           credit_minutes?: number
           content_note?: string | null
           quiz?: Json
@@ -771,6 +782,7 @@ export type Database = {
           instructions?: string
           min_words?: number | null
           max_words?: number | null
+          prompts?: Json
           credit_minutes?: number
           content_note?: string | null
           quiz?: Json
@@ -1507,7 +1519,7 @@ export type Database = {
       access_status: "pending" | "approved" | "declined"
       account_level: "free" | "member" | "trainee" | "alumni"
       announcement_audience: "everyone" | "members" | "trainees"
-      assignment_kind: "essay" | "reading"
+      assignment_kind: "essay" | "reading" | "guided"
       block_type: "together" | "breakout" | "asana_lab"
       email_mode: "instant" | "daily" | "off"
       forum_space: "school" | "everyone"
@@ -1538,7 +1550,7 @@ export const Constants = {
       access_status: ["pending", "approved", "declined"],
       account_level: ["free", "member", "trainee", "alumni"],
       announcement_audience: ["everyone", "members", "trainees"],
-      assignment_kind: ["essay", "reading"],
+      assignment_kind: ["essay", "reading", "guided"],
       block_type: ["together", "breakout", "asana_lab"],
       email_mode: ["instant", "daily", "off"],
       forum_space: ["school", "everyone"],
