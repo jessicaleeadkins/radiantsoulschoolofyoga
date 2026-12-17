@@ -134,6 +134,18 @@ export const HELP: HelpTopic[] = [
     link: "See my readings and reflections",
   },
   {
+    id: "assists",
+    topic: "Training",
+    q: "How do I practice hands-on assists? (300-hour)",
+    a: [
+      "Open the Coach and tap Hands-on assists. Pick a scenario, read about the student, and decide whether touch fits. Some students are best served with a verbal cue or a prop.",
+      "If you'd assist, write how you'd ask for consent, tap where your hands go on the figure (or tick them in the list) and choose which way each guides, then write what you'd say. The Coach scores your choices against your teachers' answer and coaches your words. It counts toward your Techniques hours once your teacher approves it.",
+    ],
+    for: STUDENTS,
+    href: "/app/coach/assists",
+    link: "Practice an assist",
+  },
+  {
     id: "reading-library",
     topic: "Training",
     q: "Where is the student manual?",
@@ -304,6 +316,18 @@ export const HELP: HelpTopic[] = [
     for: ["member"],
     href: "/app/enrol",
     link: "See the trainings",
+  },
+  {
+    id: "teach-assists",
+    topic: "Teaching",
+    q: "How do I add hands-on assist scenarios?",
+    a: [
+      "Go to Review, then Assists. Choose a pose and tap Draft scenarios: the coach writes a few, including one where touch isn't right. Or write one yourself.",
+      "Check each draft: where the hands go, which way, the model cue, the no-touch option and why. Edit anything, then tap Approve. Only approved scenarios reach 300-hour trainees, and the answer stays hidden until they've answered.",
+    ],
+    for: TEACHERS,
+    href: "/teach/coach/assists",
+    link: "Open assist scenarios",
   },
   {
     id: "teach-bank",

@@ -151,6 +151,9 @@ export const POSES = [
   "Breath of Fire (Kapalabhati, Kundalini)",
 ] as const;
 
+/** Asks the model to name poses the way the app's figures know them, so each one can be drawn. */
+const POSE_NAMING = `For "from", "to" and the poses in "suggested_sequence", use a name from this list exactly when one fits (the app draws a figure for it), otherwise a plain pose name: ${POSES.filter((p) => !/aerial/i.test(p)).join("; ")}.`;
+
 // ---------------------------------------------------------------------------------------------
 // Trauma-informed language check: a quick, transparent scan the student sees right away, before
 // the AI's feedback. It doesn't replace the AI's judgment; it shows the exact words to look at.
@@ -310,7 +313,7 @@ export function practiceMinutes(mode: Mode, startedAt: number | null, now: numbe
 // ---------------------------------------------------------------------------------------------
 // The prompts.
 
-const VOICE = `You are the Cue Coach for Radiant Soul School of Yoga, a Yoga Alliance teacher training. You coach yoga teacher trainees as a warm, experienced lead trainer: encouraging, specific, honest, never harsh. Write in plain, friendly language.
+export const VOICE = `You are the Cue Coach for Radiant Soul School of Yoga, a Yoga Alliance teacher training. You coach yoga teacher trainees as a warm, experienced lead trainer: encouraging, specific, honest, never harsh. Write in plain, friendly language.
 
 Radiant Soul's cueing standards:
 - Trauma-informed: invitational, not commanding ("you might", "if it feels right", "you're welcome to"); offer choices and options; support agency and interoception ("notice", "feel"); predictable, clear instructions; no assumptions about bodies, ability, gender or history; no praise or judgment of bodies ("good", "perfect"); offer eyes-open or soften-the-gaze options; never require touch; avoid words like must, should, have to, push, force, just relax, correct way.
@@ -320,7 +323,7 @@ Radiant Soul's cueing standards:
 
 const DEPTH_200 = `This trainee is in the 200-hour training. Keep coaching at a foundational level: general, basic, trauma-informed alignment language with consistent connection to breath and body. Do not expect subtle anatomy or hands-on adjustments.`;
 
-const DEPTH_300 = `This trainee is in the 300-hour advanced training. Coach at an advanced level. In addition to the 200-hour standards, expect and teach:
+export const DEPTH_300 = `This trainee is in the 300-hour advanced training. Coach at an advanced level. In addition to the 200-hour standards, expect and teach:
 - Subtle anatomy, especially the meridians (e.g. Liver/Gallbladder along the inner and outer legs and hips; Kidney/Urinary Bladder along the back body and spine; Lung/Large Intestine and Heart/Small Intestine through the chest, shoulders and arms; Stomach/Spleen along the front body), and where relevant nadis, chakras, vayus, bandhas and koshas. Weave these in gently and accurately; don't overload a single cue.
 - Hands-on adjustments: name the assist that fits, always consent-based (ask first or use consent cards, describe what the touch will be, offer a verbal or prop alternative, never adjust into pain, check in and release slowly).`;
 
@@ -426,7 +429,7 @@ Review the order of poses, how each transition flows into the next, the arc of t
   "transitions": [{"from": "pose", "to": "next pose", "verdict": "smooth" or "rough", "why": "short reason, only for rough ones", "try": "a better transition or bridging pose, only for rough ones"}],
   "suggested_sequence": ["the improved order of poses, keeping their intent"]
 }
-List every consecutive pair in "transitions".`;
+List every consecutive pair in "transitions". ${POSE_NAMING}`;
   } else if (r.mode === "creative") {
     task = `The trainee wants creative, non-standard transitions for a ${r.style} class. Their request:
 
@@ -435,7 +438,8 @@ List every consecutive pair in "transitions".`;
 Offer 3-5 creative transitions that are safe for the level, unusual but flowing (spirals, circles, floor-based shifts, wave movements, prop or wall ideas, level changes), each with a short trauma-informed spoken cue and the breath. ${JSON_RULES}
 {
   "ideas": [{"name": "short name", "from": "starting pose", "to": "ending pose", "how": "the movement, step by step in 1-3 sentences", "cue": "the spoken cue", "breath": "inhale/exhale pattern", "watch_for": "one safety note"}]
-}`;
+}
+${POSE_NAMING}`;
   } else if (r.mode === "class") {
     task = `The trainee taught part of a ${r.style} class out loud, as if to real students. This is a speech-to-text transcript; ignore small slips.
 
@@ -512,6 +516,25 @@ export type CoachResult = {
   pacing?: { verdict: "rushed" | "steady" | "slow"; notes: string[]; wpm?: number | null; seconds?: number | null };
   threads?: string[];
   tightened?: string;
+  /** A hands-on assist practice: what they chose, and the teacher-approved answer. */
+  assist?: {
+    pose: string;
+    title: string;
+    situation: string;
+    touched: boolean;
+    hands: Record<string, string>;
+    consent: string;
+    cue: string;
+    key: {
+      should_touch: boolean;
+      regions: string[];
+      directions: Record<string, string>;
+      key_cue: string | null;
+      alternative: string | null;
+      why: string | null;
+      contraindications: string | null;
+    };
+  };
 };
 
 const str = (v: unknown, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -625,6 +648,7 @@ export function startOfEasternDay(now: Date = new Date()): Date {
 }
 
 export function modeLabel(mode: string): string {
+  if (mode === "assist") return "Hands-on assist";
   return MODES.find((m) => m.value === mode)?.label ?? "Practice";
 }
 

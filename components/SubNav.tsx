@@ -29,6 +29,7 @@ export const REVIEW_PAGES = [
   { href: "/teach/hours", label: "Hours" },
   { href: "/teach/coach", label: "Cue Coach" },
   { href: "/teach/coach/challenges", label: "Challenges" },
+  { href: "/teach/coach/assists", label: "Assists" },
 ];
 export const CLASS_PAGES = [
   { href: "/teach/classes", label: "Live classes" },

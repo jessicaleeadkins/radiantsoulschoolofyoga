@@ -25,7 +25,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     : { data: null };
   const staff = me.role === "teacher" || me.role === "admin";
   const depth = depthFor(me.program);
-  const [{ data: membership }, { data: history }, { data: challenges }, { data: tried }, remaining] = await Promise.all([
+  const [{ data: membership }, { data: history }, { data: challenges }, { data: tried }, remaining, { data: assists }] = await Promise.all([
     supabase.from("memberships").select("plan, status").eq("user_id", me.id).maybeSingle(),
     supabase
       .from("coach_sessions")
@@ -37,6 +37,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     supabase.from("coach_challenges").select("id").eq("published", true).limit(50),
     supabase.from("coach_sessions").select("challenge_id").eq("user_id", me.id).eq("status", "done").not("challenge_id", "is", null),
     practicesLeft(),
+    supabase.rpc("can_practice_assists"),
   ]);
   const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
   const trial = coachAccess(me, teacherPlan).kind === "trial";
@@ -110,6 +111,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         {tile("/app/coach?mode=dharma", "quote", MODE_INFO.dharma.title, "Your theme talk")}
         {tile("/app/coach/challenges", "flag", "Challenges", toDo ? `${toDo} to do` : "From your teachers", toDo ? String(toDo) : undefined)}
         {tile("/app/coach/sanskrit", "cards", "Sanskrit", "Flashcards, free")}
+        {assists && tile("/app/coach/assists", "hand", "Hands-on assists", "Consent, hands, cues")}
       </div>
 
       <section className="flex flex-col gap-2" aria-labelledby="more-title">

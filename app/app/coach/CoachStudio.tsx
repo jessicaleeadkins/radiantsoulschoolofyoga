@@ -6,6 +6,7 @@ import { runCoach } from "./actions";
 import { Scorecard } from "./Scorecard";
 import { Icon } from "@/components/Icon";
 import { CLASS_LEVELS, POSES, STYLES, languageCheck, parseSequence, type CoachResult, type LanguageCheck, type Mode } from "@/lib/coach";
+import { PoseFigure } from "@/components/PoseFigure";
 import { card, field, mainButton, secondaryButton } from "@/components/ui";
 
 // The browser's own speech-to-text, where it has one (Chrome, Edge, Safari).
@@ -319,6 +320,9 @@ export function CoachStudio({
                 {poses.map((p, i) => (
                   <li key={`${p}-${i}`} className="flex items-center gap-2 rounded-xl bg-sand-light px-3 py-2">
                     <span className="w-6 text-sm text-ink/60">{i + 1}</span>
+                    <span className="flex w-12 justify-center">
+                      <PoseFigure name={p} size={44} />
+                    </span>
                     <span className="min-w-0 flex-1">{p}</span>
                     <button type="button" onClick={() => movePose(i, -1)} disabled={i === 0} aria-label={`Move ${p} up`} className="h-9 w-9 rounded-full disabled:opacity-30">
                       ↑
