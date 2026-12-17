@@ -233,6 +233,30 @@ export type Database = {
           { foreignKeyName: "forum_replies_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      library_practices: {
+        Row: {
+          class_id: string
+          created_at: string
+          minutes: number
+          practiced_on: string
+          user_id: string
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          minutes: number
+          practiced_on?: string
+          user_id?: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          minutes?: number
+          practiced_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       live_class_series: {
         Row: { created_at: string; created_by: string | null; every: number; freq: string; id: string; monthly_by: string; until: string; weekdays: number[] }
         ComputedFields: never
@@ -398,6 +422,24 @@ export type Database = {
           community?: boolean
           email_mode?: Database["public"]["Enums"]["email_mode"]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      reading_opens: {
+        Row: {
+          opened_on: string
+          reading_id: string
+          user_id: string
+        }
+        Insert: {
+          opened_on?: string
+          reading_id: string
+          user_id?: string
+        }
+        Update: {
+          opened_on?: string
+          reading_id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -838,6 +880,36 @@ export type Database = {
         ComputedFields: never
         Insert: { user_id: string; class_id: string; created_at?: string }
         Update: { user_id?: string; class_id?: string; created_at?: string }
+        Relationships: []
+      }
+      training_breaks: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_on: string
+          id: string
+          label: string | null
+          program: string | null
+          starts_on: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_on: string
+          id?: string
+          label?: string | null
+          program?: string | null
+          starts_on: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string
+          id?: string
+          label?: string | null
+          program?: string | null
+          starts_on?: string
+        }
         Relationships: []
       }
       ytt_interest: {
@@ -1340,6 +1412,8 @@ export type Database = {
           guide_hidden: boolean
           id: string
           is_demo: boolean
+          practice_goal: number | null
+          study_goal: number | null
           level: Database["public"]["Enums"]["account_level"]
           menu_tabs: string[] | null
           modules_paused: boolean
@@ -1361,6 +1435,8 @@ export type Database = {
           guide_hidden?: boolean
           id: string
           is_demo?: boolean
+          practice_goal?: number | null
+          study_goal?: number | null
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
@@ -1381,6 +1457,8 @@ export type Database = {
           guide_hidden?: boolean
           id?: string
           is_demo?: boolean
+          practice_goal?: number | null
+          study_goal?: number | null
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
@@ -1536,6 +1614,11 @@ export type Database = {
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_streaks: { Args: Record<PropertyKey, never>; Returns: Json }
+      study_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: { user_id: string; full_name: string | null; program: string | null; weeks: number; last_day: string | null; this_week: number; on_break: boolean }[]
+      }
       view_only: { Args: Record<PropertyKey, never>; Returns: boolean }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
