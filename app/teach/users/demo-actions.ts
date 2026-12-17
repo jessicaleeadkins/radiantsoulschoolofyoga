@@ -40,14 +40,16 @@ export async function setUpDemoAccounts(): Promise<Result> {
       .update({ full_name: d.name, level: d.level, program: d.program, cohort_id: cohort?.id ?? null, is_demo: true })
       .eq("id", id);
 
-    if (d.program && d.level === "trainee") {
+    const program = d.program;
+    if (program && d.level === "trainee") {
       // The first few steps of module 1 done, and some hours logged and confirmed.
-      const { data: mod } = await admin.from("modules").select("id").eq("program", d.program).eq("number", 1).maybeSingle();
+      const { data: mod } = await admin.from("modules").select("id").eq("program", program).eq("number", 1).maybeSingle();
       const { data: lessons } = mod ? await admin.from("lessons").select("id").eq("module_id", mod.id).eq("published", true).order("sort").limit(3) : { data: [] };
       if (lessons?.length) await admin.from("lesson_progress").insert(lessons.map((l) => ({ user_id: id, lesson_id: l.id })));
       await admin.from("practice_logs").insert(
         (["class", "self_practice", "meditation"] as const).map((kind, i) => ({
           user_id: id,
+          program,
           kind,
           minutes: [75, 45, 20][i],
           logged_on: today,
