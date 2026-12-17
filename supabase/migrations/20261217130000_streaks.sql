@@ -70,6 +70,18 @@ create policy "training breaks: teachers remove" on public.training_breaks for d
 create policy "active accounts only" on public.training_breaks as restrictive for all to authenticated
   using ((select public.is_active())) with check ((select public.is_active()));
 
+-- View as stays read-only on the new tables too.
+do $$
+declare t text;
+begin
+  foreach t in array array['library_practices', 'reading_opens', 'training_breaks'] loop
+    execute format('create policy "view as is read-only: insert" on public.%I as restrictive for insert to authenticated with check (not (select public.view_only()))', t);
+    execute format('create policy "view as is read-only: update" on public.%I as restrictive for update to authenticated using (not (select public.view_only()))', t);
+    execute format('create policy "view as is read-only: delete" on public.%I as restrictive for delete to authenticated using (not (select public.view_only()))', t);
+  end loop;
+end;
+$$;
+
 create schema if not exists private;
 
 create or replace function private.monday(d date)
@@ -154,6 +166,7 @@ declare
   sw date[];
   ps record;
   ss record;
+  study jsonb := null;
 begin
   select * into p from public.profiles where id = me;
   if p.id is null then return null; end if;
@@ -162,6 +175,12 @@ begin
   if p.level in ('trainee', 'alumni') or p.role in ('teacher', 'admin') then
     select coalesce(array_agg(distinct private.monday(day)), '{}') into sw from private.study_days(me);
     select * into ss from private.week_streak(sw, private.break_weeks(p.program::text), today);
+    study := jsonb_build_object(
+      'weeks', ss.weeks,
+      'this_week', (select count(*) from private.study_days(me) where day >= monday),
+      'goal', p.study_goal,
+      'on_break', monday = any(private.break_weeks(p.program::text))
+    );
   end if;
   return jsonb_build_object(
     'classes', (select count(*) from private.practice_sessions(me)),
@@ -170,12 +189,7 @@ begin
       'this_week', (select count(*) from private.practice_sessions(me) where day >= monday),
       'goal', p.practice_goal
     ),
-    'study', case when sw is null then null else jsonb_build_object(
-      'weeks', ss.weeks,
-      'this_week', (select count(*) from private.study_days(me) where day >= monday),
-      'goal', p.study_goal,
-      'on_break', monday = any(private.break_weeks(p.program::text))
-    ) end
+    'study', study
   );
 end;
 $$;
@@ -202,7 +216,7 @@ begin
     (select count(*)::int from private.study_days(p.id) d where d.day >= private.monday(today)),
     private.monday(today) = any(private.break_weeks(p.program::text))
   from public.profiles p
-  where p.role = 'student' and p.level = 'trainee' and p.disabled_at is null
+  where p.role = 'student' and p.level = 'trainee' and p.disabled_at is null and not p.is_demo
   order by p.full_name;
 end;
 $$;
