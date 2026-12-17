@@ -1339,6 +1339,7 @@ export type Database = {
           guide_done: string[]
           guide_hidden: boolean
           id: string
+          is_demo: boolean
           level: Database["public"]["Enums"]["account_level"]
           menu_tabs: string[] | null
           modules_paused: boolean
@@ -1359,6 +1360,7 @@ export type Database = {
           guide_done?: string[]
           guide_hidden?: boolean
           id: string
+          is_demo?: boolean
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
@@ -1378,6 +1380,7 @@ export type Database = {
           guide_done?: string[]
           guide_hidden?: boolean
           id?: string
+          is_demo?: boolean
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
@@ -1420,6 +1423,36 @@ export type Database = {
           id?: string
           minutes?: number
           title?: string
+        }
+        Relationships: []
+      }
+      view_as_sessions: {
+        Row: {
+          ended_at: string | null
+          id: string
+          read_only: boolean
+          staff_id: string
+          started_at: string
+          target_id: string
+          target_session_id: string
+        }
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          read_only?: boolean
+          staff_id: string
+          started_at?: string
+          target_id: string
+          target_session_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          read_only?: boolean
+          staff_id?: string
+          started_at?: string
+          target_id?: string
+          target_session_id?: string
         }
         Relationships: []
       }
@@ -1503,6 +1536,7 @@ export type Database = {
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      view_only: { Args: Record<PropertyKey, never>; Returns: boolean }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_reading_programs: { Args: Record<PropertyKey, never>; Returns: string[] }

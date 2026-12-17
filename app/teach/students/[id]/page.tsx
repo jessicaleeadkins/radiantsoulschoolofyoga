@@ -5,13 +5,22 @@ import { createServerClient } from "@/lib/supabase/server";
 import { todayInSchoolTz } from "@/lib/practice";
 import { CohortSelect, ModuleSetting } from "./StudentCurriculum";
 import { card, muted, pageTitle, secondaryButton, sectionTitle } from "@/components/ui";
+import { ViewAsButton } from "@/components/ViewAsButton";
+import { canViewAs } from "@/lib/view-as";
 
 /** One student's own curriculum: cohort, their dates, elective tracks, and extras just for them. */
-export default async function StudentCurriculumPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StudentCurriculumPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ viewas?: string }>;
+}) {
   const { id } = await params;
-  await requireStaff();
+  const { viewas } = await searchParams;
+  const me = await requireStaff();
   const supabase = await createServerClient();
-  const { data: student } = await supabase.from("profiles").select("id, full_name, email, level, program, cohort_id").eq("id", id).maybeSingle();
+  const { data: student } = await supabase.from("profiles").select("id, full_name, email, level, program, cohort_id, role, disabled_at, is_demo").eq("id", id).maybeSingle();
   if (!student || !student.program) notFound();
 
   const [{ data: modules }, { data: cohorts }, { data: cohortDates }, { data: ownDates }, { data: choices }, { data: lessons }, { data: assignments }] =
@@ -47,6 +56,9 @@ export default async function StudentCurriculumPage({ params }: { params: Promis
           {student.program} · {student.level === "alumni" ? "Graduate: every module is open" : "Trainee"}
         </p>
       </div>
+      {canViewAs(me, student) && (
+        <ViewAsButton targetId={student.id} name={name} returnTo={`/teach/students/${student.id}`} isDemo={student.is_demo} problem={viewas} />
+      )}
 
       <section className={`${card} flex flex-col gap-2`}>
         <CohortSelect userId={student.id} current={student.cohort_id} cohorts={cohorts ?? []} />

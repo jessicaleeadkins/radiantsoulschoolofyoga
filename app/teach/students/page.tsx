@@ -8,7 +8,7 @@ export default async function StudentsPage() {
   await requireStaff();
   const supabase = await createServerClient();
   const [{ data: people }, { data: cohorts }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, level, program, cohort_id").in("level", ["trainee", "alumni"]).order("full_name"),
+    supabase.from("profiles").select("id, full_name, email, level, program, cohort_id, is_demo").in("level", ["trainee", "alumni"]).order("full_name"),
     supabase.from("cohorts").select("id, name, program, starts_on").order("starts_on", { ascending: false }),
   ]);
   const groups = [
@@ -37,6 +37,7 @@ export default async function StudentsPage() {
                     <span className="block font-medium text-brand">{p.full_name || p.email}</span>
                     <span className="text-sm text-ink/60">
                       {p.program} · {p.level === "alumni" ? "Graduate" : "Trainee"}
+                      {p.is_demo && " · Demo"}
                     </span>
                   </span>
                   <span className="text-sm text-ink/60">Curriculum</span>

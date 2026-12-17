@@ -466,7 +466,11 @@ export const HELP: HelpTopic[] = [
     id: "teach-student-view",
     topic: "Teaching",
     q: "How do I see what students see?",
-    a: ["Tap Student view at the top. Tap Teach to come back."],
+    a: [
+      "To see your own student side, tap Student view at the top. Tap Teach to come back.",
+      "To see exactly what one person sees, open them (Students, or People for admins) and tap View as. The whole app becomes theirs: their menu, Home, training and bell. A bar at the top shows whose view you're in. Tap ✕ there to come back to yours.",
+      "Viewing as a real person is look-only: nothing you do is saved to their account. For trainings and demos, admins can set up demo accounts under People, where everything works and saves.",
+    ],
     for: TEACHERS,
   },
   {
