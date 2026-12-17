@@ -45,7 +45,7 @@ export async function draftAssists(pose: string, count: number, includeNoTouch: 
       situation: d.situation,
       should_touch: d.should_touch,
       regions: d.regions,
-      directions: d.directions,
+      directions: d.directions as Record<string, string>,
       key_cue: d.key_cue,
       alternative: d.alternative,
       why: d.why,
@@ -113,9 +113,9 @@ export async function saveScenario(id: string | null, input: unknown): Promise<R
   const { error } = id
     ? await supabase
         .from("assist_scenarios")
-        .update({ ...form.row, updated_at: new Date().toISOString() })
+        .update({ ...form.row, updated_at: new Date().toISOString() } as never)
         .eq("id", String(id))
-    : await supabase.from("assist_scenarios").insert({ ...(form.row as { pose: string; title: string; situation: string }), created_by: me.id });
+    : await supabase.from("assist_scenarios").insert({ ...form.row, created_by: me.id } as never);
   if (error) {
     console.error("saveScenario failed", error.code, error.message);
     return { ok: false, error: "We couldn't save that. Please try again." };

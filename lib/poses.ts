@@ -239,7 +239,7 @@ export function figureFor(key: string): Figure | null {
     const elbow = step(shoulder, upper, LEN.upper);
     return [shoulder, elbow, step(elbow, fore, LEN.fore)];
   });
-  const chair = s.chair
+  const chair: Point[][] | null = s.chair
     ? [
         [
           [-8, 2],

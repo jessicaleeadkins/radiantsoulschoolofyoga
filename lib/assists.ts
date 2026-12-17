@@ -237,10 +237,10 @@ export function assistResult(raw: string, s: AssistScenario, k: AssistKey, a: As
       title: s.title,
       situation: s.situation,
       touched: a.touch,
-      hands: a.hands,
+      hands: a.hands as Record<string, string>,
       consent: a.consent,
       cue: a.cue,
-      key: k,
+      key: { ...k, directions: k.directions as Record<string, string> },
     },
   };
 }
