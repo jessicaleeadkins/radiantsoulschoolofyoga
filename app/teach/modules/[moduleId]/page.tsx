@@ -22,7 +22,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
     supabase.from("lessons").select("id, module_id, bank_id, title, kind, url, body, content_note, summary, track, only_for, sort, published").eq("module_id", mod.id).order("sort"),
     supabase
       .from("assignments")
-      .select("id, module_id, bank_id, title, kind, instructions, min_words, max_words, credit_minutes, category_id, content_note, due_on, track, only_for, sort, published")
+      .select("id, module_id, bank_id, title, kind, instructions, min_words, max_words, prompts, credit_minutes, category_id, content_note, due_on, track, only_for, sort, published")
       .eq("module_id", mod.id)
       .order("sort"),
     supabase.from("ya_categories").select("id, program, name").eq("program", mod.program).order("sort"),

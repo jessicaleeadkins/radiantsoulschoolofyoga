@@ -5,6 +5,8 @@ import { useState, useTransition, type FormEvent } from "react";
 import { addContent } from "@/app/teach/content/actions";
 import { TrackField } from "@/app/teach/content/ContentManager";
 import { CategoryPicks, ModulePicker } from "@/app/teach/content/ModulePicker";
+import { PromptsEditor } from "@/app/teach/content/PromptsEditor";
+import { ASSIGNMENT_KIND_LABEL, type AssignmentKind } from "@/lib/guided";
 import { card, field, mainButton } from "@/components/ui";
 
 type ModuleOption = { id: string; program: string; number: number; title: string };
@@ -13,7 +15,7 @@ type CategoryOption = { id: string; program: string; name: string };
 const TYPES = [
   { value: "youtube", label: "Virtual class (YouTube)" },
   { value: "canva", label: "On-demand lecture (Canva)" },
-  { value: "assignment", label: "Essay or reading assignment" },
+  { value: "assignment", label: "Essay, reflection or reading" },
   { value: "reading", label: "Text lesson" },
   { value: "link", label: "Other link" },
 ] as const;
@@ -44,7 +46,7 @@ export function AddContentForm({
   // Extra work for one student goes into one module; everything else can go into several, or none yet.
   const [moduleId, setModuleId] = useState(start);
   const [moduleIds, setModuleIds] = useState<string[]>(start ? [start] : []);
-  const [assignmentKind, setAssignmentKind] = useState<"essay" | "reading">("essay");
+  const [assignmentKind, setAssignmentKind] = useState<AssignmentKind>("essay");
   const program = modules.find((m) => m.id === moduleId)?.program;
   const chosen = onlyFor ? (moduleId ? [moduleId] : []) : moduleIds;
   const programs = [...new Set(modules.filter((m) => chosen.includes(m.id)).map((m) => m.program))];
@@ -159,33 +161,40 @@ export function AddContentForm({
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 font-medium text-brand">Kind</legend>
             <div className="flex flex-wrap gap-2">
-              {(["essay", "reading"] as const).map((k) => (
+              {(["essay", "guided", "reading"] as const).map((k) => (
                 <label
                   key={k}
                   className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-2 border-sand bg-white px-3 has-[:checked]:border-brand has-[:checked]:bg-sand-light"
                 >
                   <input type="radio" name="kindPick" checked={assignmentKind === k} onChange={() => setAssignmentKind(k)} className="h-5 w-5 accent-brand" />
-                  {k === "essay" ? "Reflective essay" : "Reading assignment"}
+                  {k === "reading" ? "Reading assignment" : ASSIGNMENT_KIND_LABEL[k]}
                 </label>
               ))}
             </div>
           </fieldset>
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-brand">{assignmentKind === "essay" ? "Essay prompt" : "What to read, and what to send back"}</span>
-            <textarea name="instructions" rows={8} className={`${field} py-3`} />
+            <span className="font-medium text-brand">
+              {assignmentKind === "essay" ? "Essay prompt" : assignmentKind === "guided" ? "Introduction (optional)" : "What to read, and what to send back"}
+            </span>
+            <textarea name="instructions" rows={assignmentKind === "guided" ? 4 : 8} className={`${field} py-3`} />
           </label>
+          {assignmentKind === "guided" && <PromptsEditor />}
           <div key={assignmentKind} className="grid gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-brand">Min words</span>
-              <input name="minWords" type="number" min={1} defaultValue={assignmentKind === "essay" ? 300 : ""} className={field} />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-brand">Max words</span>
-              <input name="maxWords" type="number" min={1} max={20000} defaultValue={assignmentKind === "essay" ? 3000 : ""} className={field} />
-            </label>
+            {assignmentKind !== "guided" && (
+              <>
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-brand">Min words</span>
+                  <input name="minWords" type="number" min={1} defaultValue={assignmentKind === "essay" ? 300 : ""} className={field} />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-brand">Max words</span>
+                  <input name="maxWords" type="number" min={1} max={20000} defaultValue={assignmentKind === "essay" ? 3000 : ""} className={field} />
+                </label>
+              </>
+            )}
             <label className="flex flex-col gap-1">
               <span className="font-medium text-brand">Credit (minutes)</span>
-              <input name="creditMinutes" type="number" min={0} max={600} defaultValue={assignmentKind === "essay" ? 60 : 90} className={field} />
+              <input name="creditMinutes" type="number" min={0} max={600} defaultValue={assignmentKind === "reading" ? 90 : 60} className={field} />
             </label>
           </div>
           {onlyFor ? (

@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { BankEditForm } from "@/app/teach/bank/[id]/BankEditForm";
 import { card, muted, pageTitle } from "@/components/ui";
+import { readPrompts } from "@/lib/guided";
 
 export const metadata = { title: "Edit content" };
 
@@ -50,6 +51,7 @@ export default async function BankItemPage({ params }: { params: Promise<{ id: s
             instructions: item.instructions,
             minWords: item.min_words,
             maxWords: item.max_words,
+            prompts: readPrompts(item.prompts),
             credit: item.credit_minutes,
             contentNote: item.content_note,
           }}

@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { updateBankItem } from "@/app/teach/bank/actions";
+import { PromptsEditor } from "@/app/teach/content/PromptsEditor";
 import { field, mainButton } from "@/components/ui";
+import type { Prompt } from "@/lib/guided";
 
 type Item = {
   id: string;
@@ -17,6 +19,7 @@ type Item = {
   instructions: string;
   minWords: number | null;
   maxWords: number | null;
+  prompts: Prompt[];
   credit: number;
   contentNote: string | null;
 };
@@ -36,6 +39,7 @@ export function BankEditForm({ item }: { item: Item }) {
     });
   }
   const isAssignment = item.type === "assignment";
+  const guided = item.assignmentKind === "guided";
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1">
@@ -63,18 +67,29 @@ export function BankEditForm({ item }: { item: Item }) {
       {isAssignment && (
         <>
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-brand">{item.assignmentKind === "essay" ? "Essay prompt" : "What to read, and what to send back"}</span>
-            <textarea name="instructions" rows={10} defaultValue={item.instructions} className={`${field} py-3`} />
+            <span className="font-medium text-brand">
+              {item.assignmentKind === "essay"
+                ? "Essay prompt"
+                : item.assignmentKind === "guided"
+                  ? "Introduction (optional)"
+                  : "What to read, and what to send back"}
+            </span>
+            <textarea name="instructions" rows={guided ? 4 : 10} defaultValue={item.instructions} className={`${field} py-3`} />
           </label>
+          {guided && <PromptsEditor initial={item.prompts} />}
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-brand">Min words</span>
-              <input name="minWords" type="number" min={1} defaultValue={item.minWords ?? ""} className={field} />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-brand">Max words</span>
-              <input name="maxWords" type="number" min={1} max={20000} defaultValue={item.maxWords ?? ""} className={field} />
-            </label>
+            {!guided && (
+              <>
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-brand">Min words</span>
+                  <input name="minWords" type="number" min={1} defaultValue={item.minWords ?? ""} className={field} />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-brand">Max words</span>
+                  <input name="maxWords" type="number" min={1} max={20000} defaultValue={item.maxWords ?? ""} className={field} />
+                </label>
+              </>
+            )}
             <label className="flex flex-col gap-1">
               <span className="font-medium text-brand">Credit for new modules</span>
               <input name="creditMinutes" type="number" min={0} max={600} defaultValue={item.credit} className={field} />
