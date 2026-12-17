@@ -1,18 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { field, secondaryButton } from "@/components/ui";
 import { MAX_PROMPTS, PROMPT_MAX_WORDS, PROMPT_MIN_WORDS, type Prompt } from "@/lib/guided";
 
-const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
+export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 const blank = (): Prompt => ({ id: newId(), text: "", minWords: PROMPT_MIN_WORDS, maxWords: PROMPT_MAX_WORDS });
 
 /**
  * A guided reflection's prompts: each its own question with its own word limits. Sent with the form as JSON
  * in a hidden "prompts" field.
  */
-export function PromptsEditor({ initial = [] }: { initial?: Prompt[] }) {
+export function PromptsEditor({ initial = [], onChange }: { initial?: Prompt[]; onChange?: (prompts: Prompt[]) => void }) {
   const [prompts, setPrompts] = useState<Prompt[]>(initial.length ? initial : [blank()]);
+  useEffect(() => onChange?.(prompts), [prompts, onChange]);
   const change = (i: number, patch: Partial<Prompt>) => setPrompts((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const move = (i: number, by: -1 | 1) =>
     setPrompts((ps) => {

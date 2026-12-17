@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { deleteContent, moveItemToModule, moveModuleItem, moveModuleItemTo, quickEditItem, setContentPublished, updateContent } from "@/app/teach/content/actions";
-import { PromptsEditor } from "@/app/teach/content/PromptsEditor";
+import { AssignmentKindFields } from "@/app/teach/content/AssignmentKindFields";
 import { card, field, secondaryButton } from "@/components/ui";
 import { readPrompts } from "@/lib/guided";
 
@@ -125,7 +125,6 @@ export function EditLesson({ l, tracks }: { l: Lesson; tracks?: string[] }) {
 
 export function EditAssignment({ a, categories, tracks }: { a: Assignment; categories: Category[]; tracks?: string[] }) {
   const { message, pending, onSubmit } = useSave(a.id);
-  const [kind, setKind] = useState(a.kind);
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
       <input type="hidden" name="type" value="assignment" />
@@ -135,38 +134,18 @@ export function EditAssignment({ a, categories, tracks }: { a: Assignment; categ
         <Label>Title</Label>
         <input name="title" required defaultValue={a.title} className={field} />
       </label>
+      <AssignmentKindFields
+        kind={a.kind}
+        instructions={a.instructions}
+        prompts={readPrompts(a.prompts)}
+        minWords={a.min_words}
+        maxWords={a.max_words}
+        labelClass="text-sm font-medium text-brand"
+      />
       <label className="flex flex-col gap-1">
-        <Label>Type</Label>
-        <select name="assignmentKind" value={kind} onChange={(e) => setKind(e.target.value)} className={field}>
-          <option value="essay">Reflective essay</option>
-          <option value="guided">Guided reflection</option>
-          <option value="reading">Reading</option>
-        </select>
+        <Label>Credit (minutes)</Label>
+        <input name="creditMinutes" type="number" min={0} max={600} defaultValue={a.credit_minutes} className={`${field} w-32`} />
       </label>
-      <label className="flex flex-col gap-1">
-        <Label>{kind === "guided" ? "Introduction (optional)" : "Instructions"}</Label>
-        <textarea name="instructions" rows={kind === "guided" ? 4 : 8} defaultValue={a.instructions} className={`${field} py-3`} />
-      </label>
-      {kind === "guided" && <PromptsEditor initial={readPrompts(a.prompts)} />}
-      <div className="grid gap-3 sm:grid-cols-3">
-        {kind !== "guided" && (
-          <>
-            <label className="flex flex-col gap-1">
-              <Label>Min words</Label>
-              <input name="minWords" type="number" min={1} max={5000} defaultValue={a.min_words ?? ""} className={field} />
-            </label>
-            <label className="flex flex-col gap-1">
-              <Label>Max words</Label>
-              <input name="maxWords" type="number" min={1} max={20000} defaultValue={a.max_words ?? ""} placeholder="3000" className={field} />
-              <span className="text-xs text-ink/60">Empty means 3,000. Raise it for a longer essay.</span>
-            </label>
-          </>
-        )}
-        <label className="flex flex-col gap-1">
-          <Label>Credit (minutes)</Label>
-          <input name="creditMinutes" type="number" min={0} max={600} defaultValue={a.credit_minutes} className={field} />
-        </label>
-      </div>
       <label className="flex flex-col gap-1">
         <Label>Hours category</Label>
         <select name="categoryId" defaultValue={a.category_id ?? ""} className={field}>
