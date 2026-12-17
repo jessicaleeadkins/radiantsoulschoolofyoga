@@ -281,10 +281,11 @@ export const HELP: HelpTopic[] = [
   {
     id: "streak",
     topic: "Classes and the Video library",
-    q: "How does my class streak work?",
+    q: "How do my streaks work?",
     a: [
-      "Your streak counts the weeks in a row you've taken at least one live class, on the live stream or in person. Join the stream with Join live stream, or save your spot in person, and it counts.",
-      "It shows on Home and in Classes. Missing a week starts it again.",
+      "Your practice streak counts the weeks in a row (Monday to Sunday) with at least one class: a live class on the stream or in person, or a Video library class once it has played for 10 minutes (or most of a shorter class).",
+      "Trainees also have a study streak: weeks with lessons, quizzes, assignments, logged hours, Coach practice or opening a reading. Scheduled training breaks never break it.",
+      "Streaks are gentle: this week can't break a streak before it's over, and one missed week a month is forgiven. Set a weekly goal in Settings → Weekly goals and the ring on Home fills as the week goes. You'll get a note in your bell at 4, 12, 26 and 52 weeks.",
     ],
     for: ["trainee", "member"],
   },
@@ -461,6 +462,18 @@ export const HELP: HelpTopic[] = [
     for: TEACHERS,
     href: "/teach/content",
     link: "Go to Curriculum",
+  },
+  {
+    id: "teach-study-streaks",
+    topic: "Teaching",
+    q: "How do I see who has gone quiet in their studies?",
+    a: [
+      "Tap Students, then Study streaks and training breaks. Trainees who haven't studied in two weeks or more are at the top, so you can check in.",
+      "Add holidays and breaks between modules there too. Study streaks hold through them.",
+    ],
+    for: TEACHERS,
+    href: "/teach/students/study",
+    link: "Open Study streaks",
   },
   {
     id: "teach-student-view",

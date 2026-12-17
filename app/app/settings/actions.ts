@@ -118,3 +118,21 @@ function failed(where: string, error: { code?: string; message: string }): Resul
   console.error(`settings: ${where} failed`, error.code, error.message);
   return { ok: false, error: "We couldn't save that. Please try again." };
 }
+
+/** Weekly goals for the streak cards: classes a week (1–14) and study days a week (1–7). Blank clears one. */
+export async function saveGoals(input: { practice: string | number | null; study: string | number | null }): Promise<Result> {
+  const { supabase, user } = await me();
+  if (!user) return SIGN_IN_AGAIN;
+  const read = (v: unknown, max: number) => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1 && n <= max ? n : undefined;
+  };
+  const practice = read(input?.practice, 14);
+  const study = read(input?.study, 7);
+  if (practice === undefined || study === undefined) return { ok: false, error: "Please pick a goal from the list." };
+  const { error } = await supabase.from("profiles").update({ practice_goal: practice, study_goal: study }).eq("id", user.id);
+  if (error) return failed("saveGoals", error);
+  revalidatePath("/app", "layout");
+  return { ok: true };
+}

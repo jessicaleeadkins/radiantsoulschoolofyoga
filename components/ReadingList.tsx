@@ -32,7 +32,7 @@ export function ReadingList({
             </span>
             {r.url && (
               <a
-                href={r.url}
+                href={`/app/reading/open/${r.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-sand px-4 text-sm font-medium text-brand hover:border-brand"

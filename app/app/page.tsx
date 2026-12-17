@@ -9,6 +9,7 @@ import { classTimeLabel } from "@/lib/live";
 import { HomeDashboard } from "@/components/HomeDashboard";
 import { GuideCard } from "@/components/GuideCard";
 import { PracticeCard } from "@/components/PracticeCard";
+import { StudyCard } from "@/components/StudyCard";
 import { LearnMoreCard } from "@/components/LearnMoreCard";
 import { classesIncluded } from "@/lib/levels";
 
@@ -75,7 +76,14 @@ export default async function StudentHome() {
         announcement={announcement.data}
         nextClass={nextClass}
         guide={<GuideCard />}
-        practice={classesIncluded(profile) ? <PracticeCard nextClass={nextClass} /> : null}
+        practice={
+          classesIncluded(profile) || profile.level === "trainee" ? (
+            <>
+              {profile.level === "trainee" && <StudyCard />}
+              {classesIncluded(profile) && <PracticeCard nextClass={nextClass} />}
+            </>
+          ) : null
+        }
         interested={Boolean(interest)}
         continueLesson={continueLesson}
         hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}

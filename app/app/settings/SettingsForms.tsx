@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { changeEmail, saveName, saveNotificationSettings, setPassword } from "./actions";
+import { changeEmail, saveGoals, saveName, saveNotificationSettings, setPassword } from "./actions";
 import { field, secondaryButton } from "@/components/ui";
 
 type Message = { ok: boolean; text: string } | null;
@@ -161,6 +161,53 @@ export function NotificationForm({ initial, isStudent }: { initial: Prefs; isStu
       <Note message={message} />
       <button type="submit" disabled={pending} className={`${secondaryButton} self-start`}>
         {pending ? "Saving…" : "Save notifications"}
+      </button>
+    </form>
+  );
+}
+
+/** Weekly goals: the rings on the streak cards fill toward them. */
+export function GoalsForm({ practice, study, showStudy }: { practice: number | null; study: number | null; showStudy: boolean }) {
+  const router = useRouter();
+  const [p, setP] = useState(practice ? String(practice) : "");
+  const [s, setS] = useState(study ? String(study) : "");
+  const [message, setMessage] = useState<Message>(null);
+  const [pending, start] = useTransition();
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    start(async () => {
+      const r = await saveGoals({ practice: p, study: showStudy ? s : (study ?? null) });
+      setMessage(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
+      if (r.ok) router.refresh();
+    });
+  }
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+      <Field label="Classes a week" hint="Live or on demand.">
+        <select value={p} onChange={(e) => setP(e.target.value)} className={field}>
+          <option value="">No goal</option>
+          {Array.from({ length: 7 }, (_, i) => i + 1).map((n) => (
+            <option key={n} value={n}>
+              {n} {n === 1 ? "class" : "classes"}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {showStudy && (
+        <Field label="Study days a week" hint="Lessons, quizzes, assignments, hours, Coach and readings.">
+          <select value={s} onChange={(e) => setS(e.target.value)} className={field}>
+            <option value="">No goal</option>
+            {Array.from({ length: 7 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? "day" : "days"}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Note message={message} />
+      <button type="submit" disabled={pending} className={`${secondaryButton} self-start`}>
+        {pending ? "Saving…" : "Save goals"}
       </button>
     </form>
   );

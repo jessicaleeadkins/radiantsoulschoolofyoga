@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000004a1', 'rae@example.com'),     -- real trainee
@@ -41,6 +41,11 @@ select lives_ok($$ insert into public.practice_logs (user_id, kind, minutes, log
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000004d1","role":"authenticated","session_id":"00000000-0000-0000-0000-00000000e002"}';
 select lives_ok($$ insert into public.practice_logs (user_id, kind, minutes, logged_on, request_id)
   values ('00000000-0000-0000-0000-0000000004d1', 'self_practice', 30, current_date, gen_random_uuid()) $$, 'a demo account saves while viewed');
+
+-- Students can't make themselves a demo account.
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000004a1","role":"authenticated","session_id":"00000000-0000-0000-0000-00000000e999"}';
+select throws_ok($$ update public.profiles set is_demo = true where id = '00000000-0000-0000-0000-0000000004a1' $$,
+  '42501', null, 'students can''t mark themselves as a demo account');
 
 -- Students can't see the log.
 select is((select count(*)::int from public.view_as_sessions), 0, 'students can''t read the View as log');

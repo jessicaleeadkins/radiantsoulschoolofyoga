@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl } from "@/lib/embeds";
 import { lengthLabel } from "@/components/ClassCard";
+import { LibraryPlayer } from "./LibraryPlayer";
 
 export default async function LibraryClassPage({ params }: { params: Promise<{ classId: string }> }) {
   const { classId } = await params;
@@ -28,19 +29,10 @@ export default async function LibraryClassPage({ params }: { params: Promise<{ c
         </p>
         <h1 className="text-2xl font-medium text-brand">{c.title}</h1>
       </div>
-      {embed && (
-        <div className="relative w-full overflow-hidden rounded-2xl bg-ink/5" style={{ paddingTop: "56.25%" }}>
-          <iframe
-            src={embed}
-            title={c.title}
-            className="absolute inset-0 h-full w-full border-0"
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-      )}
+      {embed && <LibraryPlayer classId={c.id} embed={embed} title={c.title} durationMinutes={c.duration_minutes} />}
       {c.description && <p className="whitespace-pre-wrap">{c.description}</p>}
       <p className="text-ink/70">Move at your own pace. Every shape is an invitation, and rest is always an option.</p>
+      <p className="text-sm text-ink/60">After 10 minutes of playing (or most of a shorter class), this class counts toward your practice streak.</p>
     </div>
   );
 }

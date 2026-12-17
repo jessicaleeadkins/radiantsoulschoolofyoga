@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
-import { easternToday } from "@/lib/pricing";
-import { weekStreak } from "@/lib/streak";
+import { readStreaks, thisWeekLabel, weeksLabel } from "@/lib/streaks";
 import { Icon } from "@/components/Icon";
 import { card } from "@/components/ui";
 
-/** Your practice: weeks in a row with a live class and classes taken, with the next live class right under them. */
+/**
+ * Your practice: weeks in a row with a class, live or on demand, and this week's progress toward your goal,
+ * with the next live class right under them.
+ */
 export async function PracticeCard({ nextClass = null }: { nextClass?: { title: string; when: string } | null }) {
   const supabase = await createServerClient();
-  const { data } = await supabase.rpc("my_practice");
-  const practice = (data as { classes: number; weeks: string[] } | null) ?? { classes: 0, weeks: [] };
-  const streak = weekStreak(practice.weeks, easternToday());
+  const { data } = await supabase.rpc("my_streaks");
+  const s = readStreaks(data);
+  const streak = s.practice.weeks;
   return (
     <section className={`${card} flex flex-col gap-4`} aria-labelledby="practice-title">
       <div className="flex items-center justify-between gap-3">
@@ -23,17 +25,17 @@ export async function PracticeCard({ nextClass = null }: { nextClass?: { title: 
         </Link>
       </div>
       <div className="flex items-center gap-4">
-        <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full bg-accent/15 text-accent">
-          <Icon name="flame" className="h-5 w-5" />
-          <span className="text-sm font-semibold leading-none">{streak}</span>
-        </span>
+        <StreakBadge weeks={streak} done={s.practice.thisWeek} goal={s.practice.goal} />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium text-ink">
-            {streak > 0 ? `${streak} ${streak === 1 ? "week" : "weeks"} in a row` : "Start a streak this week"}
+          <span className="block font-medium text-ink">{streak > 0 ? weeksLabel(streak) : "Start a streak this week"}</span>
+          <span className="block text-sm text-ink/60">
+            {thisWeekLabel(s.practice.thisWeek, s.practice.goal, ["class", "classes"])} · {s.classes} taken in all
           </span>
           <span className="block text-sm text-ink/60">
-            {practice.classes} live {practice.classes === 1 ? "class" : "classes"} taken
-            {streak > 0 ? " · take one this week to keep it going" : " · take a live class to begin"}
+            {s.practice.thisWeek > 0 ? "This week counts. " : "A live or on-demand class keeps it going. "}
+            <Link href="/app/settings#goals" className="text-brand underline underline-offset-4">
+              {s.practice.goal ? "Change goal" : "Set a weekly goal"}
+            </Link>
           </span>
         </span>
       </div>
@@ -51,5 +53,24 @@ export async function PracticeCard({ nextClass = null }: { nextClass?: { title: 
         </Link>
       )}
     </section>
+  );
+}
+
+/** The streak number in a ring that fills toward this week's goal. */
+export function StreakBadge({ weeks, done, goal, icon = "flame" }: { weeks: number; done: number; goal: number | null; icon?: "flame" | "reading" }) {
+  const pct = goal ? Math.min(1, done / goal) : done > 0 ? 1 : 0;
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative flex h-14 w-14 shrink-0 items-center justify-center text-accent">
+      <svg viewBox="0 0 60 60" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="30" cy="30" r={r} fill="none" strokeWidth="4" className="stroke-accent/15" />
+        <circle cx="30" cy="30" r={r} fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-accent" strokeDasharray={`${c * pct} ${c}`} />
+      </svg>
+      <span className="flex flex-col items-center">
+        <Icon name={icon} className="h-5 w-5" />
+        <span className="text-sm font-semibold leading-none">{weeks}</span>
+      </span>
+    </span>
   );
 }

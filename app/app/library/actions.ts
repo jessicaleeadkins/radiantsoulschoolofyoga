@@ -24,3 +24,21 @@ export async function setFavorite(classId: string, favorite: boolean): Promise<R
   revalidatePath("/app/library");
   return { ok: true };
 }
+
+/** An on-demand class played long enough to count toward the practice streak. Once a day per class. */
+export async function logLibraryPractice(classId: string, minutes: number): Promise<Result> {
+  if (!UUID.test(String(classId))) return { ok: false, error: "We couldn't find that class." };
+  const mins = Math.max(1, Math.min(300, Math.round(Number(minutes) || 0)));
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in again." };
+  const { error } = await supabase.from("library_practices").insert({ user_id: user.id, class_id: classId, minutes: mins });
+  if (error && error.code !== "23505") {
+    console.error("logLibraryPractice failed", error.code, error.message);
+    return { ok: false, error: "We couldn't count that practice." };
+  }
+  revalidatePath("/app", "layout");
+  return { ok: true };
+}

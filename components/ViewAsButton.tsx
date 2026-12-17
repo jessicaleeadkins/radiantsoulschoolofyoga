@@ -1,7 +1,7 @@
 import { mainButton } from "@/components/ui";
 
 const PROBLEM: Record<string, string> = {
-  setup: "View as needs one setting first: add SUPABASE_SERVICE_ROLE_KEY in Vercel (Settings → Environment Variables), then try again.",
+  setup: "View as needs one setting first: add your Supabase secret key in Vercel as SUPABASE_SECRET_KEY (Settings → Environment Variables), then redeploy.",
   "not-allowed": "You can't view as this person.",
   failed: "We couldn't open their view. Please try again.",
 };
