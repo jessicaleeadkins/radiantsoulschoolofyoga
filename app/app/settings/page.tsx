@@ -4,7 +4,7 @@ import { appChoices, appPicks, teachChoices, teachPicks, type Choice } from "@/l
 import { MenuPicker } from "./MenuPicker";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, pageTitle, sectionTitle, muted, secondaryButton } from "@/components/ui";
-import { EmailForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
+import { EmailForm, GoalsForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
 import { JoinButtons, ManageButton, TeacherJoin } from "./MembershipButtons";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
@@ -156,6 +156,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className={muted}>Your certificate of completion will be here once the school adds it. We&rsquo;ll let you know when it&rsquo;s ready.</p>
         </section>
       )}
+
+      <section id="goals" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="goals-title">
+        <h2 id="goals-title" className={sectionTitle}>
+          Weekly goals
+        </h2>
+        <p className={muted}>Streaks count weeks in a row. A goal fills the ring on your Home cards as the week goes.</p>
+        <GoalsForm
+          practice={profile.practice_goal}
+          study={profile.study_goal}
+          showStudy={profile.level === "trainee" || profile.level === "alumni"}
+        />
+      </section>
 
       <section id="menu" className={`${card} flex scroll-mt-24 flex-col gap-3`} aria-labelledby="menu-title">
         <h2 id="menu-title" className={sectionTitle}>

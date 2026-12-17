@@ -18,7 +18,7 @@ export async function setUpDemoAccounts(): Promise<Result> {
   const me = await whoAmI(supabase);
   if (me?.role !== "admin") return { ok: false, error: "Only admins can set up demo accounts." };
   const admin = adminClient();
-  if (!admin) return { ok: false, error: "This needs SUPABASE_SERVICE_ROLE_KEY in Vercel first." };
+  if (!admin) return { ok: false, error: "This needs your Supabase secret key in Vercel (SUPABASE_SECRET_KEY) first." };
 
   const { data: existing } = await admin.from("profiles").select("email").in("email", DEMO_ACCOUNTS.map((d) => d.email));
   const have = new Set((existing ?? []).map((p) => p.email));

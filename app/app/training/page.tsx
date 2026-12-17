@@ -6,6 +6,7 @@ import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
 import { PROGRAMS, type ProgramCode } from "@/lib/programs";
 import { TrainingOverview } from "@/components/TrainingOverview";
+import { StudyCard } from "@/components/StudyCard";
 import { mainButton, muted, pageTitle, secondaryButton } from "@/components/ui";
 
 export default async function MyTraining({ searchParams }: { searchParams: Promise<{ program?: string }> }) {
@@ -58,6 +59,7 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
         </nav>
       )}
 
+      {enrolled && <StudyCard />}
       {enrolled && (
         <Link href="/app/assignments" className={`${secondaryButton} self-start`}>
           All my readings &amp; reflections

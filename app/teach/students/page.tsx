@@ -24,6 +24,9 @@ export default async function StudentsPage() {
       <div>
         <h1 className={pageTitle}>Students</h1>
         <p className={muted}>Open a student to change their cohort, open or close a module just for them, pick their elective track, or add extra work.</p>
+        <Link href="/teach/students/study" className="mt-2 inline-block font-medium text-brand underline underline-offset-4">
+          Study streaks and training breaks
+        </Link>
       </div>
       {groups.length === 0 && <p className={card}>No trainees or graduates yet.</p>}
       {groups.map((g) => (

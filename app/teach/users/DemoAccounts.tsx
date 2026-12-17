@@ -59,7 +59,7 @@ export function DemoAccounts({ demos, missing, ready }: { demos: Demo[]; missing
             {pending ? "Setting up…" : demos.length ? `Add the ${missing} missing demo ${missing === 1 ? "account" : "accounts"}` : "Set up demo accounts"}
           </button>
           {!ready && (
-            <p className="text-sm text-ink/70">This needs SUPABASE_SERVICE_ROLE_KEY in Vercel (Settings → Environment Variables) first.</p>
+            <p className="text-sm text-ink/70">This needs your Supabase secret key in Vercel as SUPABASE_SECRET_KEY (Settings → Environment Variables) first.</p>
           )}
         </div>
       )}
