@@ -5,6 +5,7 @@ import { COACH_TRIAL, MODE_INFO, coachAccess, depthFor, isMode, modeLabel, type 
 import { practicesLeft } from "./actions";
 import { CoachStudio } from "./CoachStudio";
 import { Icon, type IconName } from "@/components/Icon";
+import { PoseFigure } from "@/components/PoseFigure";
 import { card, cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
 
 export const metadata = { title: "Cue Coach" };
@@ -39,6 +40,10 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     practicesLeft(),
     supabase.rpc("can_practice_assists"),
   ]);
+  // 300-hour trainees and graduates (and teachers) get their advanced practices up front.
+  const advanced = Boolean(assists);
+  const { data: scenarios } = advanced ? await supabase.rpc("assist_practice_list") : { data: [] };
+  const more: Mode[] = advanced ? ["ask"] : MORE;
   const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
   const trial = coachAccess(me, teacherPlan).kind === "trial";
   const triedIds = new Set((tried ?? []).map((t) => t.challenge_id));
@@ -79,6 +84,49 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         )}
       </div>
 
+      {advanced && (
+        <section className="flex flex-col gap-4 rounded-2xl bg-brand p-5 text-white" aria-labelledby="advanced-title">
+          <div>
+            <h2 id="advanced-title" className="text-xl font-medium">
+              Your 300-hour training
+            </h2>
+            <p className="text-white/80">Practices made for advanced teaching: hands-on assists, flow and Sanskrit.</p>
+          </div>
+          <Link
+            href="/app/coach/assists"
+            className="flex items-center gap-4 rounded-2xl bg-white p-4 text-ink ring-2 ring-transparent hover:ring-accent"
+          >
+            <PoseFigure poseKey="warrior-ii" size={88} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-lg font-medium text-brand">
+                <Icon name="hand" className="h-5 w-5" />
+                Hands-on assists
+              </span>
+              <span className="block text-ink/70">Consent, where your hands go, and what you say.</span>
+              <span className="mt-1 block text-sm font-medium text-teal">
+                {(scenarios ?? []).length > 0 ? `${(scenarios ?? []).length} scenarios to practice` : "Scenarios coming soon"}
+              </span>
+            </span>
+            <Icon name="chevron" className="h-5 w-5 text-ink/40" />
+          </Link>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["/app/coach?mode=sequence", MODE_INFO.sequence.icon, MODE_INFO.sequence.title, "See your flow as figures"],
+                ["/app/coach?mode=creative", MODE_INFO.creative.icon, MODE_INFO.creative.title, MODE_INFO.creative.blurb],
+                ["/app/coach/sanskrit", "cards", "Sanskrit", "Flashcards for names and terms"],
+              ] as [string, IconName, string, string][]
+            ).map(([href, icon, title, note]) => (
+              <Link key={href} href={href} className="flex min-h-24 flex-col gap-1 rounded-2xl bg-white/10 p-4 hover:bg-white/20">
+                <Icon name={icon} className="h-6 w-6" />
+                <span className="font-medium">{title}</span>
+                <span className="text-sm text-white/80">{note}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {trial && (
         <section className="flex flex-col gap-2 rounded-2xl bg-teal/10 p-4" aria-label="Your free trial">
           <p className="font-medium text-brand">
@@ -110,8 +158,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         {tile("/app/coach?mode=class", "users", MODE_INFO.class.title, "Timed for pacing")}
         {tile("/app/coach?mode=dharma", "quote", MODE_INFO.dharma.title, "Your theme talk")}
         {tile("/app/coach/challenges", "flag", "Challenges", toDo ? `${toDo} to do` : "From your teachers", toDo ? String(toDo) : undefined)}
-        {tile("/app/coach/sanskrit", "cards", "Sanskrit", "Flashcards, free")}
-        {assists && tile("/app/coach/assists", "hand", "Hands-on assists", "Consent, hands, cues")}
+        {!advanced && tile("/app/coach/sanskrit", "cards", "Sanskrit", "Flashcards, free")}
       </div>
 
       <section className="flex flex-col gap-2" aria-labelledby="more-title">
@@ -119,7 +166,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           More ways to practice
         </h2>
         <ul className={`${cardFlush} divide-y divide-sand-light`}>
-          {MORE.map((m) => (
+          {more.map((m) => (
             <li key={m}>
               <Link href={`/app/coach?mode=${m}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-sand-light">
                 <Icon name={MODE_INFO[m].icon} className="h-5 w-5 text-brand" />
