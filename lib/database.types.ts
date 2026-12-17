@@ -661,6 +661,66 @@ export type Database = {
         Update: { class_id?: string; user_id?: string; created_at?: string }
         Relationships: []
       }
+      assist_scenarios: {
+        Row: {
+          id: string
+          pose: string
+          title: string
+          situation: string
+          should_touch: boolean
+          regions: string[]
+          directions: Json
+          key_cue: string | null
+          alternative: string | null
+          why: string | null
+          contraindications: string | null
+          status: string
+          drafted_by_ai: boolean
+          created_by: string | null
+          approved_by: string | null
+          approved_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          pose: string
+          title: string
+          situation: string
+          should_touch?: boolean
+          regions?: string[]
+          directions?: Json
+          key_cue?: string | null
+          alternative?: string | null
+          why?: string | null
+          contraindications?: string | null
+          status?: string
+          drafted_by_ai?: boolean
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          pose?: string
+          title?: string
+          situation?: string
+          should_touch?: boolean
+          regions?: string[]
+          directions?: Json
+          key_cue?: string | null
+          alternative?: string | null
+          why?: string | null
+          contraindications?: string | null
+          status?: string
+          approved_by?: string | null
+          approved_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       content_bank: {
         Row: {
           id: string
@@ -865,6 +925,7 @@ export type Database = {
       }
       coach_sessions: {
         Row: {
+          assist_scenario_id: string | null
           id: string
           user_id: string
           mode: string
@@ -888,6 +949,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          assist_scenario_id?: string | null
           id?: string
           user_id: string
           mode: string
@@ -910,6 +972,7 @@ export type Database = {
           challenge_id?: string | null
         }
         Update: {
+          assist_scenario_id?: string | null
           status?: string
           result?: Json | null
           score?: number | null
@@ -1432,6 +1495,9 @@ export type Database = {
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_reading_programs: { Args: Record<PropertyKey, never>; Returns: string[] }
       sync_bank_quiz: { Args: { p_bank: string }; Returns: undefined }
+      can_practice_assists: { Args: Record<PropertyKey, never>; Returns: boolean }
+      assist_practice_list: { Args: Record<PropertyKey, never>; Returns: { id: string; pose: string; title: string; situation: string }[] }
+      assist_key: { Args: { p_session: string }; Returns: Json }
       is_school_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_trainee: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }

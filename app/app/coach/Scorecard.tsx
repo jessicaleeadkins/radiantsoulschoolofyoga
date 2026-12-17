@@ -1,7 +1,51 @@
 "use client";
 
 import { useState } from "react";
-import type { CoachResult, LanguageCheck } from "@/lib/coach";
+import { POSES, type CoachResult, type LanguageCheck } from "@/lib/coach";
+import { PoseFigure } from "@/components/PoseFigure";
+import { PoseStrip } from "@/components/PoseStrip";
+import { BodyMap } from "@/components/BodyMap";
+import { directionLabel, regionLabel } from "@/lib/assists";
+import { matchPose } from "@/lib/poses";
+
+/** A hands-on assist: their hands against the approved ones, then the model cue and the reasoning. */
+function AssistAnswer({ assist }: { assist: NonNullable<CoachResult["assist"]> }) {
+  const k = assist.key;
+  const poseKey = matchPose(assist.pose, POSES);
+  const theirs = Object.keys(assist.hands);
+  return (
+    <div className="flex flex-col gap-3 rounded-xl bg-sand-light p-4">
+      <h3 className="font-medium text-brand">The approved assist</h3>
+      {k.should_touch ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          {poseKey && (
+            <div className="rounded-xl bg-white p-2">
+              <BodyMap poseKey={poseKey} chosen={assist.touched ? theirs : []} answer={k.regions} width={240} />
+            </div>
+          )}
+          <div className="flex flex-col gap-1 text-sm">
+            <p>
+              <span className="mr-1 inline-block h-3 w-3 rounded-full border-2 border-teal bg-teal/20 align-middle" aria-hidden="true" />
+              Hands on: {k.regions.map((r) => `${regionLabel(r)}${k.directions[r] ? ` (${directionLabel(k.directions[r])})` : ""}`).join(", ")}
+            </p>
+            {assist.touched && theirs.length > 0 && (
+              <p>
+                <span className="mr-1 inline-block h-3 w-3 rounded-full bg-accent align-middle" aria-hidden="true" />
+                Yours: {theirs.map((r) => `${regionLabel(r)} (${directionLabel(assist.hands[r])})`).join(", ")}
+              </p>
+            )}
+            {k.key_cue && <p className="mt-1 italic">&ldquo;{k.key_cue}&rdquo;</p>}
+          </div>
+        </div>
+      ) : (
+        <p>No touch for this student. {k.alternative}</p>
+      )}
+      {k.should_touch && k.alternative && <p className="text-sm">No-touch option: {k.alternative}</p>}
+      {k.why && <p className="text-sm">{k.why}</p>}
+      {k.contraindications && <p className="text-sm text-ink/70">Not for: {k.contraindications}</p>}
+    </div>
+  );
+}
 
 function band(score: number) {
   if (score >= 85) return { label: "Beautiful", tone: "text-teal" };
@@ -164,12 +208,27 @@ export function Scorecard({ result, language, brief = false }: { result: CoachRe
         </div>
       )}
 
+      {result.assist && <AssistAnswer assist={result.assist} />}
+
+      {result.transitions && result.transitions.length > 0 && (
+        <div>
+          <h3 className="font-medium text-brand">Your sequence</h3>
+          <div className="mt-2">
+            <PoseStrip poses={[result.transitions[0].from, ...result.transitions.map((t) => t.to)]} label="Your sequence, pose by pose" />
+          </div>
+        </div>
+      )}
       {result.transitions && result.transitions.length > 0 && (
         <div>
           <h3 className="font-medium text-brand">Transitions</h3>
           <ol className="mt-2 flex flex-col gap-2">
             {result.transitions.map((t, i) => (
               <li key={i} className={`rounded-xl p-3 text-sm ${t.verdict === "rough" ? "bg-sand-light" : ""}`}>
+                <span className="mb-1 flex items-end gap-1" aria-hidden="true">
+                  <PoseFigure name={t.from} size={44} />
+                  {(t.from || t.to) && <span className="pb-2 text-ink/40">→</span>}
+                  <PoseFigure name={t.to} size={44} />
+                </span>
                 <span className="font-medium">
                   {t.from} → {t.to}
                 </span>{" "}
@@ -184,11 +243,9 @@ export function Scorecard({ result, language, brief = false }: { result: CoachRe
       {result.suggested_sequence && result.suggested_sequence.length > 0 && (
         <div>
           <h3 className="font-medium text-brand">Suggested order</h3>
-          <ol className="mt-1 list-decimal pl-5 text-sm">
-            {result.suggested_sequence.map((p, i) => (
-              <li key={i}>{p}</li>
-            ))}
-          </ol>
+          <div className="mt-2">
+            <PoseStrip poses={result.suggested_sequence} label="Suggested order, pose by pose" />
+          </div>
         </div>
       )}
 
@@ -197,9 +254,19 @@ export function Scorecard({ result, language, brief = false }: { result: CoachRe
           {result.ideas.map((idea) => (
             <li key={idea.name} className="rounded-xl bg-sand-light p-4">
               <p className="font-medium text-brand">{idea.name}</p>
-              <p className="text-sm text-ink/70">
-                {idea.from} → {idea.to}
-              </p>
+              <div className="mt-2 flex items-end gap-3">
+                <span className="flex flex-col items-center gap-1 text-center text-xs text-ink/70">
+                  <PoseFigure name={idea.from} size={72} />
+                  {idea.from}
+                </span>
+                <span className="pb-6 text-xl text-ink/40" aria-hidden="true">
+                  →
+                </span>
+                <span className="flex flex-col items-center gap-1 text-center text-xs text-ink/70">
+                  <PoseFigure name={idea.to} size={72} />
+                  {idea.to}
+                </span>
+              </div>
               <p className="mt-2">{idea.how}</p>
               {idea.cue && <p className="mt-2 italic">&ldquo;{idea.cue}&rdquo;</p>}
               {idea.breath && <p className="mt-1 text-sm">Breath: {idea.breath}</p>}
