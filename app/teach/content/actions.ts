@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { toEmbedUrl } from "@/lib/embeds";
-import { contentSchema as schema, lessonUrl, optionalInt, type ContentInput } from "@/lib/content-input";
+import { assignmentError, assignmentFields, contentSchema as schema, lessonUrl, optionalInt, type ContentInput } from "@/lib/content-input";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 import { movedOrder, movedToPosition } from "@/lib/training";
 
@@ -32,13 +32,13 @@ type Supabase = Awaited<ReturnType<typeof createServerClient>>;
 /** The bank row for a new item: what students read, the same in every module it is placed in. */
 function bankRow(v: ContentInput, url: string | null, me: string) {
   if (v.type === "assignment") {
+    const { kind, ...fields } = assignmentFields(v);
     return {
       item_type: "assignment",
       title: v.title,
-      assignment_kind: v.assignmentKind,
+      assignment_kind: kind,
+      ...fields,
       instructions: v.instructions,
-      min_words: v.minWords ?? null,
-      max_words: v.maxWords ?? null,
       credit_minutes: v.creditMinutes ?? 0,
       content_note: v.contentNote,
       created_by: me,
@@ -79,9 +79,8 @@ export async function addContent(input: unknown): Promise<Result> {
   if (!targets.success) return { ok: false, error: "Pick the modules again and try once more." };
   const moduleIds = [...new Set(targets.data.moduleIds.length ? targets.data.moduleIds : v.moduleId ? [v.moduleId] : [])];
 
-  if (v.type === "assignment" && v.minWords && v.maxWords && v.minWords > v.maxWords) {
-    return { ok: false, error: "The minimum words can't be more than the maximum." };
-  }
+  const invalid = assignmentError(v);
+  if (invalid) return { ok: false, error: invalid };
   const checked = await lessonUrl(v);
   if (!checked.ok) return checked;
 
@@ -114,11 +113,9 @@ export async function addContent(input: unknown): Promise<Result> {
               module_id: id,
               bank_id: bank.id,
               title: v.title,
-              kind: v.assignmentKind,
+              ...assignmentFields(v),
               instructions: v.instructions,
               due_on: v.dueOn,
-              min_words: v.minWords ?? null,
-              max_words: v.maxWords ?? null,
               credit_minutes: v.creditMinutes ?? 0,
               category_id: categoryFor(programOf.get(id)),
               content_note: v.contentNote,
@@ -162,11 +159,9 @@ async function addOneOff(supabase: Supabase, v: ContentInput, moduleId: string, 
       ? await supabase.from("assignments").insert({
           module_id: moduleId,
           title: v.title,
-          kind: v.assignmentKind,
+          ...assignmentFields(v),
           instructions: v.instructions,
           due_on: v.dueOn,
-          min_words: v.minWords ?? null,
-          max_words: v.maxWords ?? null,
           credit_minutes: v.creditMinutes ?? 0,
           category_id: v.categoryId ?? null,
           content_note: v.contentNote,
@@ -206,19 +201,16 @@ export async function updateContent(itemId: string, input: unknown): Promise<Res
 
   // A placement from the content bank: the database passes what students read on to the bank and its other modules.
   if (v.type === "assignment") {
-    if (v.minWords && v.maxWords && v.minWords > v.maxWords) {
-      return { ok: false, error: "The minimum words can't be more than the maximum." };
-    }
+    const invalid = assignmentError(v);
+    if (invalid) return { ok: false, error: invalid };
     const { error } = await supabase
       .from("assignments")
       .update({
         module_id: v.moduleId,
         title: v.title,
-        kind: v.assignmentKind,
+        ...assignmentFields(v),
         instructions: v.instructions,
         due_on: v.dueOn,
-        min_words: v.minWords ?? null,
-        max_words: v.maxWords ?? null,
         credit_minutes: v.creditMinutes ?? 0,
         category_id: v.categoryId ?? null,
         content_note: v.contentNote,
@@ -568,7 +560,7 @@ export async function moveItemToModule(table: "lessons" | "assignments", itemId:
 }
 
 const LESSON_KINDS = ["canva", "youtube", "reading", "link"] as const;
-const ASSIGNMENT_KINDS = ["essay", "reading"] as const;
+const ASSIGNMENT_KINDS = ["essay", "reading", "guided"] as const;
 
 /** Rename a step or change its type from the module's list, without opening Edit. */
 export async function quickEditItem(table: "lessons" | "assignments", itemId: string, change: { title?: string; kind?: string }): Promise<Result> {
@@ -588,6 +580,12 @@ export async function quickEditItem(table: "lessons" | "assignments", itemId: st
     if (table === "assignments") {
       const kind = ASSIGNMENT_KINDS.find((k) => k === change.kind);
       if (!kind) return { ok: false, error: "Please pick a type." };
+      if (kind === "guided") {
+        const { data: a } = await supabase.from("assignments").select("prompts").eq("id", itemId).maybeSingle();
+        if (!Array.isArray(a?.prompts) || a.prompts.length === 0) {
+          return { ok: false, error: "A guided reflection needs its prompts. Open Edit to add them and change the type together." };
+        }
+      }
       update.kind = kind;
     } else {
       const kind = LESSON_KINDS.find((k) => k === change.kind);

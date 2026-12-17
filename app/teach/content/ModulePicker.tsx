@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
+
 import { field } from "@/components/ui";
 
 type ModuleOption = { id: string; program: string; number: number; title: string };
 
 const PROGRAM_NAME: Record<string, string> = { "200HR": "Radiance (200HR)", "300HR": "Embodiment (300HR)" };
 
-/** Tick every module an item goes into, grouped by training. Modules it's already in show as placed. */
+/** Pick the training first, then tick modules in a short list of that training only. Modules it's already in show as placed. */
 export function ModulePicker({
   modules,
   selected,
@@ -23,37 +25,52 @@ export function ModulePicker({
   legend?: string;
   hint?: string;
 }) {
+  const programs = (["200HR", "300HR"] as const).filter((p) => modules.some((m) => m.program === p));
+  const startOn = modules.find((m) => selected.includes(m.id) || placed.includes(m.id))?.program;
+  const [program, setProgram] = useState<string>(startOn ?? programs[0] ?? "200HR");
   const toggle = (id: string, on: boolean) => onChange(on ? [...selected, id] : selected.filter((x) => x !== id));
+  const chosenIn = (p: string) => modules.filter((m) => m.program === p && selected.includes(m.id)).length;
+  const list = modules.filter((m) => m.program === program);
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-medium text-brand">{legend}</legend>
       {hint && <p className="-mt-1 text-sm text-ink/70">{hint}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(["200HR", "300HR"] as const).map((p) => {
-          const list = modules.filter((m) => m.program === p);
-          if (list.length === 0) return null;
+      {programs.length > 1 && (
+        <div role="group" aria-label="Training" className="flex flex-wrap gap-2">
+          {programs.map((p) => {
+            const n = chosenIn(p);
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={program === p}
+                onClick={() => setProgram(p)}
+                className={`min-h-10 rounded-full border px-4 text-sm ${program === p ? "border-brand bg-brand text-white" : "border-sand bg-white text-ink/80"}`}
+              >
+                {PROGRAM_NAME[p]}
+                {n > 0 && ` · ${n} chosen`}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="max-h-72 overflow-y-auto rounded-xl border border-sand px-3 py-1">
+        {list.map((m) => {
+          const already = placed.includes(m.id);
           return (
-            <div key={p} className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-ink/70">{PROGRAM_NAME[p]}</span>
-              {list.map((m) => {
-                const already = placed.includes(m.id);
-                return (
-                  <label key={m.id} className={`flex min-h-11 items-center gap-3 ${already ? "text-ink/50" : "cursor-pointer"}`}>
-                    <input
-                      type="checkbox"
-                      checked={already || selected.includes(m.id)}
-                      disabled={already}
-                      onChange={(e) => toggle(m.id, e.target.checked)}
-                      className="h-5 w-5 shrink-0 accent-brand"
-                    />
-                    <span>
-                      Module {m.number}: {m.title}
-                      {already && <span className="text-sm"> · already here</span>}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            <label key={m.id} className={`flex min-h-11 items-center gap-3 ${already ? "text-ink/50" : "cursor-pointer"}`}>
+              <input
+                type="checkbox"
+                checked={already || selected.includes(m.id)}
+                disabled={already}
+                onChange={(e) => toggle(m.id, e.target.checked)}
+                className="h-5 w-5 shrink-0 accent-brand"
+              />
+              <span>
+                Module {m.number}: {m.title}
+                {already && <span className="text-sm"> · already here</span>}
+              </span>
+            </label>
           );
         })}
       </div>

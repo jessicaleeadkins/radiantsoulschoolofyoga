@@ -128,6 +128,7 @@ export const HELP: HelpTopic[] = [
     a: [
       "Open the Essay or Reflection step in the module, write your answer, and tap Send to my teacher.",
       "Essays can be up to 3,000 words unless your teacher has allowed more. Training → All my readings and reflections lists everything you've sent.",
+      "A guided reflection has a box for each prompt. Each box shows its own word range, and you send them all together. If it comes back for a revision, your answers are still there, with your teacher's notes beside the ones to change.",
     ],
     for: STUDENTS,
     href: "/app/assignments",
@@ -455,6 +456,7 @@ export const HELP: HelpTopic[] = [
     a: [
       "Tap Curriculum and open a module. Type a step's number to move it, edit its title or type in place, or move it into another module.",
       "Essays default to a 3,000-word maximum; raise it on the essay if you'd like.",
+      "For several questions in one assignment, choose Guided reflection and add each prompt. Each prompt asks for 50–2,000 words unless you change it. When you review one, tap Add a note on this answer to comment on a single answer.",
     ],
     for: TEACHERS,
     href: "/teach/content",
@@ -464,7 +466,11 @@ export const HELP: HelpTopic[] = [
     id: "teach-student-view",
     topic: "Teaching",
     q: "How do I see what students see?",
-    a: ["Tap Student view at the top. Tap Teach to come back."],
+    a: [
+      "To see your own student side, tap Student view at the top. Tap Teach to come back.",
+      "To see exactly what one person sees, open them (Students, or People for admins) and tap View as. The whole app becomes theirs: their menu, Home, training and bell. A bar at the top shows whose view you're in. Tap ✕ there to come back to yours.",
+      "Viewing as a real person is look-only: nothing you do is saved to their account. For trainings and demos, admins can set up demo accounts under People, where everything works and saves.",
+    ],
     for: TEACHERS,
   },
   {

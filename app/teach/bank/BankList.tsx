@@ -28,7 +28,7 @@ const FILTERS = [
   { value: "unplaced", label: "Not in a module" },
 ] as const;
 
-const kindLabel = (e: BankEntry) => (e.type === "assignment" && e.kind === "reading" ? KIND_LABEL.assignment_reading : KIND_LABEL[e.kind] ?? e.kind);
+const kindLabel = (e: BankEntry) => (e.type === "assignment" && e.kind === "reading" ? KIND_LABEL.assignment_reading : (KIND_LABEL[e.kind] ?? e.kind));
 
 function PlaceForm({ entry, modules, categories, tracks }: { entry: BankEntry; modules: ModuleOption[]; categories: CategoryOption[]; tracks: string[] }) {
   const router = useRouter();

@@ -6,6 +6,8 @@ import { moduleDates } from "@/lib/training-data";
 import { canOpenModule, latestByAssignment, lockedLessons, SUBMISSION_LABEL } from "@/lib/training";
 import { todayInSchoolTz } from "@/lib/practice";
 import { SubmitForm } from "./SubmitForm";
+import { GuidedForm } from "./GuidedForm";
+import { kindLabel, readAnswerNotes, readAnswers, readPrompts } from "@/lib/guided";
 import { ContentNoteGate } from "@/components/ContentNoteGate";
 import { DEFAULT_ESSAY_MAX_WORDS, wordTarget } from "@/lib/words";
 import { formatHours } from "@/lib/hours";
@@ -24,7 +26,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
 
   const { data: assignment } = await supabase
     .from("assignments")
-    .select("id, module_id, title, kind, instructions, due_on, published, min_words, max_words, credit_minutes, content_note")
+    .select("id, module_id, title, kind, instructions, due_on, published, min_words, max_words, prompts, credit_minutes, content_note")
     .eq("id", assignmentId)
     .maybeSingle();
   if (!assignment) notFound();
@@ -65,13 +67,17 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
 
   const { data: mine } = await supabase
     .from("submissions")
-    .select("id, assignment_id, body, status, feedback, created_at")
+    .select("id, assignment_id, body, answers, answer_feedback, status, feedback, created_at")
     .eq("assignment_id", assignment.id)
     .eq("user_id", profile.id)
     .order("created_at", { ascending: false });
   const history = mine ?? [];
   const latest = latestByAssignment(history).get(assignment.id);
   const canSubmit = !latest || latest.status === "needs_revision";
+  const prompts = assignment.kind === "guided" ? readPrompts(assignment.prompts) : [];
+  const guided = prompts.length > 0;
+  const lastAnswers = Object.fromEntries(readAnswers(history[0]?.answers).map((a) => [a.promptId, a.text]));
+  const lastNotes = readAnswerNotes(history[0]?.answer_feedback);
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,13 +86,13 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
       </Link>
       <div>
         <p className="text-sm font-medium uppercase tracking-wide text-accent">
-          {assignment.kind === "reading" ? "Reading" : "Reflective essay"}
+          {kindLabel(assignment.kind)}
         </p>
         <h1 className="text-2xl font-medium text-brand">{assignment.title}</h1>
       </div>
       <p className="text-ink/70">
         {[
-          wordTarget(assignment.min_words, maxWords),
+          guided ? `${prompts.length} ${prompts.length === 1 ? "prompt" : "prompts"}` : wordTarget(assignment.min_words, maxWords),
           assignment.credit_minutes > 0 ? `${formatHours(assignment.credit_minutes)} hours toward your training once it passes` : null,
           assignment.due_on ? `Due ${formatDate(`${assignment.due_on}T12:00:00Z`)}` : null,
         ]
@@ -109,11 +115,20 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
       <ContentNoteGate note={assignment.content_note} backHref={`/app/training/${mod.id}`}>
         <div className="flex flex-col gap-6">
           {assignment.instructions && <div className={`${card} whitespace-pre-wrap leading-relaxed`}>{assignment.instructions}</div>}
-          {canSubmit && (
+          {canSubmit && guided && (
+            <GuidedForm
+              assignmentId={assignment.id}
+              prompts={prompts}
+              revision={latest?.status === "needs_revision"}
+              previous={latest?.status === "needs_revision" ? lastAnswers : {}}
+              notes={latest?.status === "needs_revision" ? lastNotes : {}}
+            />
+          )}
+          {canSubmit && !guided && (
             <SubmitForm
               assignmentId={assignment.id}
               revision={latest?.status === "needs_revision"}
-              kind={assignment.kind}
+              kind={assignment.kind === "reading" ? "reading" : "essay"}
               minWords={assignment.min_words}
               maxWords={maxWords}
             />
@@ -129,11 +144,34 @@ export default async function AssignmentPage({ params }: { params: Promise<{ ass
               <p className="text-sm text-ink/70">
                 {formatDate(s.created_at)} · {SUBMISSION_LABEL[s.status]}
               </p>
-              <p className="whitespace-pre-wrap">{s.body}</p>
+              <SentWork body={s.body} answers={s.answers} notes={s.answer_feedback} />
             </article>
           ))}
         </section>
       )}
+    </div>
+  );
+}
+
+/** What was sent: a guided reflection prompt by prompt, with any note the teacher left on an answer. */
+function SentWork({ body, answers, notes }: { body: string; answers: unknown; notes: unknown }) {
+  const list = readAnswers(answers);
+  if (list.length === 0) return <p className="whitespace-pre-wrap">{body}</p>;
+  const byPrompt = readAnswerNotes(notes);
+  return (
+    <div className="flex flex-col gap-4">
+      {list.map((a) => (
+        <div key={a.promptId} className="flex flex-col gap-1">
+          <p className="whitespace-pre-wrap font-medium text-brand">{a.prompt}</p>
+          <p className="whitespace-pre-wrap">{a.text}</p>
+          {byPrompt[a.promptId] && (
+            <p className="rounded-xl border-l-4 border-accent bg-sand-light p-3 text-sm">
+              <span className="font-medium">Teacher&rsquo;s note: </span>
+              {byPrompt[a.promptId]}
+            </p>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

@@ -24,6 +24,7 @@ export type Database = {
           credit_minutes: number
           kind: Database["public"]["Enums"]["assignment_kind"]
           max_words: number | null
+          prompts: Json
           min_words: number | null
           created_at: string
           due_on: string | null
@@ -44,6 +45,7 @@ export type Database = {
           credit_minutes?: number
           kind?: Database["public"]["Enums"]["assignment_kind"]
           max_words?: number | null
+          prompts?: Json
           min_words?: number | null
           created_at?: string
           due_on?: string | null
@@ -63,6 +65,7 @@ export type Database = {
           credit_minutes?: number
           kind?: Database["public"]["Enums"]["assignment_kind"]
           max_words?: number | null
+          prompts?: Json
           min_words?: number | null
           created_at?: string
           due_on?: string | null
@@ -520,6 +523,8 @@ export type Database = {
       }
       submissions: {
         Row: {
+          answer_feedback: Json | null
+          answers: Json | null
           assignment_id: string
           body: string
           created_at: string
@@ -533,6 +538,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answer_feedback?: Json | null
+          answers?: Json | null
           assignment_id: string
           body: string
           created_at?: string
@@ -545,6 +552,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          answer_feedback?: Json | null
+          answers?: Json | null
           assignment_id?: string
           body?: string
           created_at?: string
@@ -734,6 +743,7 @@ export type Database = {
           instructions: string
           min_words: number | null
           max_words: number | null
+          prompts: Json
           credit_minutes: number
           content_note: string | null
           quiz: Json
@@ -754,6 +764,7 @@ export type Database = {
           instructions?: string
           min_words?: number | null
           max_words?: number | null
+          prompts?: Json
           credit_minutes?: number
           content_note?: string | null
           quiz?: Json
@@ -771,6 +782,7 @@ export type Database = {
           instructions?: string
           min_words?: number | null
           max_words?: number | null
+          prompts?: Json
           credit_minutes?: number
           content_note?: string | null
           quiz?: Json
@@ -1327,6 +1339,7 @@ export type Database = {
           guide_done: string[]
           guide_hidden: boolean
           id: string
+          is_demo: boolean
           level: Database["public"]["Enums"]["account_level"]
           menu_tabs: string[] | null
           modules_paused: boolean
@@ -1347,6 +1360,7 @@ export type Database = {
           guide_done?: string[]
           guide_hidden?: boolean
           id: string
+          is_demo?: boolean
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
@@ -1366,6 +1380,7 @@ export type Database = {
           guide_done?: string[]
           guide_hidden?: boolean
           id?: string
+          is_demo?: boolean
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
@@ -1408,6 +1423,36 @@ export type Database = {
           id?: string
           minutes?: number
           title?: string
+        }
+        Relationships: []
+      }
+      view_as_sessions: {
+        Row: {
+          ended_at: string | null
+          id: string
+          read_only: boolean
+          staff_id: string
+          started_at: string
+          target_id: string
+          target_session_id: string
+        }
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          read_only?: boolean
+          staff_id: string
+          started_at?: string
+          target_id: string
+          target_session_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          read_only?: boolean
+          staff_id?: string
+          started_at?: string
+          target_id?: string
+          target_session_id?: string
         }
         Relationships: []
       }
@@ -1491,6 +1536,7 @@ export type Database = {
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      view_only: { Args: Record<PropertyKey, never>; Returns: boolean }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_reading_programs: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -1507,7 +1553,7 @@ export type Database = {
       access_status: "pending" | "approved" | "declined"
       account_level: "free" | "member" | "trainee" | "alumni"
       announcement_audience: "everyone" | "members" | "trainees"
-      assignment_kind: "essay" | "reading"
+      assignment_kind: "essay" | "reading" | "guided"
       block_type: "together" | "breakout" | "asana_lab"
       email_mode: "instant" | "daily" | "off"
       forum_space: "school" | "everyone"
@@ -1538,7 +1584,7 @@ export const Constants = {
       access_status: ["pending", "approved", "declined"],
       account_level: ["free", "member", "trainee", "alumni"],
       announcement_audience: ["everyone", "members", "trainees"],
-      assignment_kind: ["essay", "reading"],
+      assignment_kind: ["essay", "reading", "guided"],
       block_type: ["together", "breakout", "asana_lab"],
       email_mode: ["instant", "daily", "off"],
       forum_space: ["school", "everyone"],

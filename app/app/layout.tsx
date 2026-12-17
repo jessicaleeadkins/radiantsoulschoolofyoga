@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { readViewAs, VIEW_AS_COOKIE } from "@/lib/view-as";
 import { getSections, requireProfile, isStaffRole } from "@/lib/auth";
 import { AppHeader } from "@/components/AppHeader";
 import { createServerClient } from "@/lib/supabase/server";
@@ -10,6 +12,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   // Unread notifications for the bell.
   const supabase = await createServerClient();
   const [{ data: unread }, sections] = await Promise.all([supabase.rpc("sync_my_notifications"), getSections()]);
+  const viewing = readViewAs((await cookies()).get(VIEW_AS_COOKIE)?.value, profile.id);
   const tour = tourFor(profile, sections);
   return (
     <>
@@ -20,6 +23,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
         menu={profile.menu_tabs}
         teachMenu={profile.teach_menu_tabs}
         unread={(unread as number | null) ?? 0}
+        viewing={viewing}
       />
       {tour && <Tour key={tour.kind} kind={tour.kind} steps={tour.steps} />}
       <main className={page}>{children}</main>
