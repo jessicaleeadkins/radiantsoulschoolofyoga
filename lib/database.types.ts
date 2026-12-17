@@ -1093,6 +1093,7 @@ export type Database = {
           ytt300_full_cents: number | null
           ytt300_deposit_cents: number | null
           ytt300_plan_months: number | null
+          stripe_mode: string | null
           stripe_webhook_id: string | null
           stripe_portal_config: string | null
           updated_at: string
@@ -1126,6 +1127,7 @@ export type Database = {
           ytt300_full_cents?: number | null
           ytt300_deposit_cents?: number | null
           ytt300_plan_months?: number | null
+          stripe_mode?: string | null
           stripe_webhook_id?: string | null
           stripe_portal_config?: string | null
           updated_at?: string
@@ -1158,6 +1160,7 @@ export type Database = {
           ytt300_full_cents?: number | null
           ytt300_deposit_cents?: number | null
           ytt300_plan_months?: number | null
+          stripe_mode?: string | null
           stripe_webhook_id?: string | null
           stripe_portal_config?: string | null
           updated_at?: string

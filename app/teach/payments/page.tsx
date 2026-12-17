@@ -62,7 +62,8 @@ export default async function PaymentsPage() {
   const total = Array.isArray(totals) ? totals[0] : totals;
   const nameFor = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email || "Someone"]));
   const ready = stripeReady();
-  const connected = Boolean(settings?.stripe_webhook_id && settings?.stripe_portal_config);
+  // Set up in the mode the key is in now: after switching to live, Stripe needs connecting again there.
+  const connected = Boolean(settings?.stripe_webhook_id && settings?.stripe_portal_config && settings?.stripe_mode === (stripeTestMode() ? "test" : "live"));
   const tuitionSet = Boolean(settings?.ytt200_full_cents || settings?.ytt300_full_cents);
   const monthTotal = (thisMonth ?? []).reduce((sum, p) => sum + p.amount_cents, 0);
   const toDollars = (c: number | null | undefined) => (c ? String(c / 100) : "");

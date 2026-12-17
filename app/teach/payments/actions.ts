@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
 import { cents } from "@/lib/stripe-form";
-import { stripe, stripeReady } from "@/lib/stripe";
+import { stripe, stripeReady, stripeTestMode } from "@/lib/stripe";
 import { PRODUCTION_URL, siteUrl } from "@/lib/site";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -118,9 +118,20 @@ export async function finishStripeSetup(): Promise<Result> {
   if (!admin) return { ok: false, error: ONLY_ADMINS };
   if (!stripeReady()) return { ok: false, error: "Add your Stripe key in Vercel first." };
   const { data: settings } = await supabase.from("payment_settings").select("stripe_webhook_id, stripe_portal_config").maybeSingle();
+  // Saved ones may belong to the other mode (test vs live): keep them only if this key can see them.
+  const exists = async (path: string, id: string | null | undefined) => {
+    if (!id) return false;
+    try {
+      await stripe(`${path}/${id}`, {}, "GET");
+      return true;
+    } catch {
+      return false;
+    }
+  };
   try {
-    const update: { stripe_webhook_id?: string; stripe_portal_config?: string } = {};
-    if (!settings?.stripe_webhook_id) {
+    const mode = stripeTestMode() ? "test" : "live";
+    const update: { stripe_webhook_id?: string; stripe_portal_config?: string; stripe_mode: string } = { stripe_mode: mode };
+    if (!(await exists("webhook_endpoints", settings?.stripe_webhook_id))) {
       const hook = await stripe<{ id: string }>("webhook_endpoints", {
         url: `${PRODUCTION_URL}/api/stripe/webhook`,
         enabled_events: EVENTS,
@@ -128,7 +139,7 @@ export async function finishStripeSetup(): Promise<Result> {
       });
       update.stripe_webhook_id = hook.id;
     }
-    if (!settings?.stripe_portal_config) {
+    if (!(await exists("billing_portal/configurations", settings?.stripe_portal_config))) {
       const portal = await stripe<{ id: string }>("billing_portal/configurations", {
         business_profile: { headline: "Manage your Radiant Soul membership" },
         features: {
@@ -141,10 +152,8 @@ export async function finishStripeSetup(): Promise<Result> {
       });
       update.stripe_portal_config = portal.id;
     }
-    if (Object.keys(update).length > 0) {
-      const { error } = await supabase.from("payment_settings").update(update).eq("id", true);
-      if (error) throw new Error(error.message);
-    }
+    const { error } = await supabase.from("payment_settings").update(update).eq("id", true);
+    if (error) throw new Error(error.message);
   } catch (error) {
     console.error("finishStripeSetup failed", error instanceof Error ? error.message : error);
     return { ok: false, error: `Stripe setup didn't finish: ${error instanceof Error ? error.message : "please try again"}.` };
