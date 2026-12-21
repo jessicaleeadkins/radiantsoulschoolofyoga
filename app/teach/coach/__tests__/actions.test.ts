@@ -8,7 +8,10 @@ const COHORT = "11111111-1111-4111-8111-111111111111";
 function setup(role = "teacher") {
   return useFake({
     user: { id: "me" },
-    tables: { profiles: [{ id: "me", role }], cohorts: [{ id: COHORT, program: "200HR", name: "Winter" }], coach_challenges: [] },
+    tables: { profiles: [{ id: "me", role }], cohorts: [{ id: COHORT, program: "200HR", name: "Winter" }],
+      trainings: [{ code: "200HR" }, { code: "300HR" }],
+      coach_challenges: [],
+    },
   });
 }
 const BASE = { title: "Warrior II", prompt: "Cue it with one Sanskrit term.", mode: "cue", style: "Hatha", classLevel: "beginner", audience: COHORT };
