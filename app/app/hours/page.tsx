@@ -4,7 +4,7 @@ import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
 import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
-import { PROGRAMS } from "@/lib/programs";
+import { trainingInfo } from "@/lib/trainings-data";
 import { LOG_KIND_LABEL, todayInSchoolTz } from "@/lib/practice";
 import { CategoryBars } from "@/components/CategoryBars";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -70,7 +70,7 @@ export default async function HoursPage() {
       .eq("user_id", profile.id)
       .eq("status", "pending"),
   ]);
-  const program = PROGRAMS[profile.program];
+  const program = await trainingInfo(profile.program);
   const logs = recent.data ?? [];
   const pending = waiting.count ?? 0;
   const kindLabel = new Map<string, string>(Object.entries(LOG_KIND_LABEL));
@@ -87,9 +87,11 @@ export default async function HoursPage() {
         </div>
         <p className="text-3xl font-medium leading-tight">
           {formatHours(hours.totalMinutes)}
-          <span className="text-base font-normal text-ink/60"> / {program.requiredMinutes / 60} h</span>
+          {program.requiredMinutes > 0 && <span className="text-base font-normal text-ink/60"> / {program.requiredMinutes / 60} h</span>}
         </p>
-        <ProgressBar done={Math.min(hours.totalMinutes, program.requiredMinutes)} total={program.requiredMinutes} label="Total hours" />
+        {program.requiredMinutes > 0 && (
+          <ProgressBar done={Math.min(hours.totalMinutes, program.requiredMinutes)} total={program.requiredMinutes} label="Total hours" />
+        )}
         {pending > 0 && <p className="text-sm text-ink/60">{pending} waiting for a teacher</p>}
       </section>
 

@@ -6,7 +6,7 @@ import { loadHours } from "@/lib/hours-data";
 import { loadTraining } from "@/lib/training-data";
 import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
 import { todayInSchoolTz, LOG_KIND_LABEL } from "@/lib/practice";
-import { PROGRAMS } from "@/lib/programs";
+import { trainingInfo } from "@/lib/trainings-data";
 import { SUBMISSION_LABEL, nextLesson, summarizeAssignments } from "@/lib/training";
 import { HomeDashboard } from "@/components/HomeDashboard";
 import { CategoryBars } from "@/components/CategoryBars";
@@ -33,6 +33,7 @@ export default async function ViewAsStudent({
   const today = todayInSchoolTz(new Date());
   const enrolled = person.program && (person.level === "trainee" || person.level === "alumni");
   const program = person.program;
+  const info = await trainingInfo(program);
 
   const [hours, training, logs, subs, assignments] = await Promise.all([
     program ? loadHours(supabase, person.id, program) : Promise.resolve(null),
@@ -66,7 +67,7 @@ export default async function ViewAsStudent({
         </h1>
         <p className="text-ink/70">
           {person.email} · {person.level}
-          {program ? ` · ${PROGRAMS[program].name}` : ""} · role: {person.role}
+          {program ? ` · ${info.name || program}` : ""} · role: {person.role}
         </p>
         {canViewAs(me, person) && (
           <ViewAsButton targetId={person.id} name={name} returnTo={`/teach/users/${person.id}`} isDemo={person.is_demo} problem={viewas} />
@@ -82,7 +83,7 @@ export default async function ViewAsStudent({
             announcement={null}
             nextClass={null}
             continueLesson={continueLesson}
-            hours={hours && program ? { total: hours.totalMinutes, required: PROGRAMS[program].requiredMinutes } : null}
+            hours={hours && program && info.requiredMinutes > 0 ? { total: hours.totalMinutes, required: info.requiredMinutes } : null}
             assignments={training ? summarizeAssignments(training.modules.filter((m) => m.open).flatMap((m) => m.assignments), training.latest) : null}
             recentClasses={[]}
           />
@@ -92,7 +93,7 @@ export default async function ViewAsStudent({
       {hours && program && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-medium">
-            Hours: {formatHours(hours.totalMinutes)} of {PROGRAMS[program].requiredMinutes / 60}
+            Hours: {formatHours(hours.totalMinutes)}{info.requiredMinutes > 0 ? ` of ${info.requiredMinutes / 60}` : ""}
           </h2>
           <CategoryBars categories={hours.categories} />
         </section>

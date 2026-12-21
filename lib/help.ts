@@ -1,7 +1,15 @@
 // Help: short answers to the questions people ask most, by topic, for each kind of account.
 import type { Audience } from "@/lib/guide";
 
-export type HelpTopic = { id: string; topic: string; q: string; a: string[]; for: Audience[]; href?: string; link?: string };
+export type HelpTopic = {
+  id: string;
+  topic: string;
+  q: string;
+  a: string[];
+  for: Audience[];
+  href?: string;
+  link?: string;
+};
 
 const ALL: Audience[] = ["trainee", "teacher", "member"];
 const STUDENTS: Audience[] = ["trainee"];
@@ -483,6 +491,16 @@ export const HELP: HelpTopic[] = [
     a: [
       "Upload it to YouTube as Unlisted. Then go to Curriculum → Recorded lectures, pick the training, and tap Add a recording: paste the link, its length in minutes and its hours category. Choose a module if it belongs to one, or leave it for the whole training. You can also add one from inside a module.",
       "Everyone in that training (graduates too) can watch it: straight away for the whole training, or once its module opens. When a trainee watches it through, its hours arrive in Hours for you to confirm, as contact hours.",
+    ],
+    for: TEACHERS,
+  },
+  {
+    id: "teach-trainings",
+    topic: "Teaching",
+    q: "How do I add a new training, like a CE credit course?",
+    a: [
+      "Go to Curriculum → Trainings and tap Add a training (admins only). Give it a name and a short name, choose its kind (teacher training, CE credit course or course) and its pacing: self-paced opens every module from the start; with a group, modules open on the group's dates. Add its hours, CE hours, price and an optional members' discount.",
+      "Then tap Modules to build it: it has its own modules, recordings, readings and groups, just like the 200-hour and 300-hour. Archive a training to take it out of the lists without losing anything.",
     ],
     for: TEACHERS,
   },

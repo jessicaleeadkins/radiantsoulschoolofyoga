@@ -7,7 +7,7 @@ import { field, secondaryButton } from "@/components/ui";
 
 type Message = { ok: boolean; text: string } | null;
 
-export function AddBreakForm() {
+export function AddBreakForm({ trainings }: { trainings: { code: string; shortName: string }[] }) {
   const router = useRouter();
   const [message, setMessage] = useState<Message>(null);
   const [pending, start] = useTransition();
@@ -30,9 +30,12 @@ export function AddBreakForm() {
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-brand">Training</span>
           <select name="program" defaultValue="" className={field}>
-            <option value="">Both trainings</option>
-            <option value="200HR">200-hour</option>
-            <option value="300HR">300-hour</option>
+            <option value="">Every training</option>
+            {trainings.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.shortName}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1">

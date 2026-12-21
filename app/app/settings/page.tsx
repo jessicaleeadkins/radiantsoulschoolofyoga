@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { trainingInfo } from "@/lib/trainings-data";
 import { getSections, isStaffRole, requireProfile } from "@/lib/auth";
 import { appChoices, appPicks, teachChoices, teachPicks, type Choice } from "@/lib/nav";
 import { MenuPicker } from "./MenuPicker";
@@ -16,7 +17,6 @@ const PLAN_LABEL: Record<string, string> = {
   trainee: "Student in teacher training",
   alumni: "Graduate",
 };
-const PROGRAM_LABEL: Record<string, string> = { "200HR": "Radiance (200HR)", "300HR": "Embodiment (300HR)" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ reset?: string; checkout?: string }> }) {
   const { reset, checkout } = await searchParams;
@@ -104,7 +104,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         )}
         <p className="text-lg text-brand">
           {PLAN_LABEL[profile.level] ?? "Free account"}
-          {isStudent && profile.program ? ` · ${PROGRAM_LABEL[profile.program] ?? profile.program}` : ""}
+          {isStudent && profile.program ? ` · ${(await trainingInfo(profile.program)).name || profile.program}` : ""}
           {memberLive && membership?.plan === "teacher" ? " · Teacher membership" : memberLive && profile.level !== "member" ? " · Membership" : ""}
         </p>
         {memberLive ? (

@@ -20,7 +20,7 @@ type Cohort = { id: string; name: string; program: string };
 const select = `${field} w-full`;
 
 /** A person's details: name, role, account level, program and cohort. */
-export function UserRow({ user, cohorts }: { user: UserRowData; cohorts: Cohort[] }) {
+export function UserRow({ user, cohorts, trainings }: { user: UserRowData; cohorts: Cohort[]; trainings: { code: string; name: string }[] }) {
   const [form, setForm] = useState({
     fullName: user.full_name ?? "",
     role: user.role,
@@ -38,8 +38,8 @@ export function UserRow({ user, cohorts }: { user: UserRowData; cohorts: Cohort[
       const next = { ...f, [key]: value };
       if (key === "program") next.cohortId = cohorts.find((c) => c.program === value)?.id ?? "";
       if (key === "level" && (value === "trainee" || value === "alumni") && !next.program) {
-        next.program = "200HR";
-        next.cohortId = cohorts.find((c) => c.program === "200HR")?.id ?? "";
+        next.program = trainings[0]?.code ?? "";
+        next.cohortId = cohorts.find((c) => c.program === next.program)?.id ?? "";
       }
       return next;
     });
@@ -82,8 +82,11 @@ export function UserRow({ user, cohorts }: { user: UserRowData; cohorts: Cohort[
           <span className="text-sm font-medium">Program</span>
           <select id={id("program")} value={form.program} onChange={set("program")} className={select}>
             <option value="">None</option>
-            <option value="200HR">Radiance (200HR)</option>
-            <option value="300HR">Embodiment (300HR)</option>
+            {trainings.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.name}
+              </option>
+            ))}
           </select>
         </label>
         {form.program && (

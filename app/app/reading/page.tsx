@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTrainings } from "@/lib/trainings-data";
+import { labelMap } from "@/lib/trainings";
 import { isStaffRole, requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { groupReadings } from "@/lib/readings";
@@ -20,6 +22,7 @@ export default async function ReadingPage() {
   const moduleNumber = new Map((modules ?? []).map((m) => [m.id, m.number]));
   const groups = groupReadings(readings ?? []);
   const both = isStaffRole(me.role) || me.program === "300HR";
+  const names = labelMap(await getTrainings(), true);
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,7 +44,7 @@ export default async function ReadingPage() {
         groups.map((g) => (
           <section key={g.kind} className="flex flex-col gap-3" aria-label={g.label}>
             <h2 className={sectionTitle}>{g.label}</h2>
-            <ReadingList items={g.items} moduleNumber={moduleNumber} showPrograms={both} />
+            <ReadingList items={g.items} moduleNumber={moduleNumber} showPrograms={both} programNames={names} />
           </section>
         ))
       )}

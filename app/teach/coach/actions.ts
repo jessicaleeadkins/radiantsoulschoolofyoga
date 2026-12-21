@@ -16,7 +16,7 @@ export type ChallengeInput = {
   classLevel: string;
   pose?: string;
   theme?: string;
-  /** "200HR", "300HR", or a cohort id. */
+  /** A training's code ("200HR"), or a cohort id. */
   audience: string;
   dueOn?: string;
 };
@@ -36,10 +36,13 @@ export async function createChallenge(input: ChallengeInput): Promise<Result> {
   const classLevel = CLASS_LEVELS.find((l) => l.value === input.classLevel)?.value ?? "all";
   const dueOn = /^\d{4}-\d{2}-\d{2}$/.test(String(input.dueOn ?? "")) ? input.dueOn! : null;
 
-  let program: "200HR" | "300HR" | null = null;
+  let program: string | null = null;
   let cohortId: string | null = null;
-  if (input.audience === "200HR" || input.audience === "300HR") program = input.audience;
-  else {
+  if (/^[A-Z0-9][A-Z0-9-]{1,23}$/.test(String(input.audience))) {
+    const { data: training } = await supabase.from("trainings").select("code").eq("code", input.audience).maybeSingle();
+    if (!training) return { ok: false, error: "Please choose who the challenge is for." };
+    program = training.code;
+  } else {
     const { data: cohort } = await supabase.from("cohorts").select("id, program").eq("id", input.audience).maybeSingle();
     if (!cohort) return { ok: false, error: "Please choose who the challenge is for." };
     cohortId = cohort.id;

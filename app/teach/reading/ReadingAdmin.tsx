@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { addReading, deleteReading, setReadingPublished, updateReading } from "@/app/teach/reading/actions";
-import { PROGRAM_SHORT, READING_KINDS } from "@/lib/readings";
+import { READING_KINDS } from "@/lib/readings";
+
+/** Trainings to choose from (in order), and every training's short name for labels. */
+export type ReadingTrainings = { choices: { code: string; shortName: string }[]; names: Record<string, string> };
 import { card, field, mainButton, secondaryButton } from "@/components/ui";
 
 export type ReadingRow = {
@@ -20,7 +23,7 @@ export type ReadingRow = {
 };
 export type ModuleOption = { id: string; program: string; number: number; title: string };
 
-function ReadingFields({ r, modules }: { r?: ReadingRow; modules: ModuleOption[] }) {
+function ReadingFields({ r, modules, trainings }: { r?: ReadingRow; modules: ModuleOption[]; trainings: ReadingTrainings }) {
   return (
     <>
       <label className="flex flex-col gap-1">
@@ -48,10 +51,10 @@ function ReadingFields({ r, modules }: { r?: ReadingRow; modules: ModuleOption[]
       </label>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium text-brand">Which training</legend>
-        {["200HR", "300HR"].map((p) => (
-          <label key={p} className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" name={`program_${p}`} defaultChecked={r ? r.programs.includes(p) : p === "200HR"} className="h-5 w-5 accent-brand" />
-            {PROGRAM_SHORT[p]}
+        {trainings.choices.map((t, i) => (
+          <label key={t.code} className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" name={`program_${t.code}`} defaultChecked={r ? r.programs.includes(t.code) : i === 0} className="h-5 w-5 accent-brand" />
+            {t.shortName}
           </label>
         ))}
         <span className="text-sm text-ink/60">300-hour students also see the 200-hour readings.</span>
@@ -62,7 +65,7 @@ function ReadingFields({ r, modules }: { r?: ReadingRow; modules: ModuleOption[]
           <option value="">Not tied to a module</option>
           {modules.map((m) => (
             <option key={m.id} value={m.id}>
-              {PROGRAM_SHORT[m.program]} · Module {m.number}: {m.title}
+              {trainings.names[m.program] ?? m.program} · Module {m.number}: {m.title}
             </option>
           ))}
         </select>
@@ -96,7 +99,7 @@ function Message({ m }: { m: { ok: boolean; text: string } | null }) {
   );
 }
 
-export function AddReadingForm({ modules }: { modules: ModuleOption[] }) {
+export function AddReadingForm({ modules, trainings }: { modules: ModuleOption[]; trainings: ReadingTrainings }) {
   const router = useRouter();
   const { message, setMessage, pending, startTransition } = useSaver();
   const [formKey, setFormKey] = useState(0);
@@ -114,7 +117,7 @@ export function AddReadingForm({ modules }: { modules: ModuleOption[] }) {
   }
   return (
     <form key={formKey} onSubmit={onSubmit} className={`${card} flex flex-col gap-4`}>
-      <ReadingFields modules={modules} />
+      <ReadingFields modules={modules} trainings={trainings} />
       <Message m={message} />
       <button type="submit" disabled={pending} className={mainButton}>
         {pending ? "Adding…" : "Add reading"}
@@ -123,7 +126,7 @@ export function AddReadingForm({ modules }: { modules: ModuleOption[] }) {
   );
 }
 
-function EditReading({ r, modules }: { r: ReadingRow; modules: ModuleOption[] }) {
+function EditReading({ r, modules, trainings }: { r: ReadingRow; modules: ModuleOption[]; trainings: ReadingTrainings }) {
   const router = useRouter();
   const { message, setMessage, pending, startTransition } = useSaver();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -139,7 +142,7 @@ function EditReading({ r, modules }: { r: ReadingRow; modules: ModuleOption[] })
     <details className="w-full">
       <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Edit</summary>
       <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-4">
-        <ReadingFields r={r} modules={modules} />
+        <ReadingFields r={r} modules={modules} trainings={trainings} />
         <Message m={message} />
         <button type="submit" disabled={pending} className={`${secondaryButton} self-start`}>
           {pending ? "Saving…" : "Save changes"}
@@ -149,7 +152,7 @@ function EditReading({ r, modules }: { r: ReadingRow; modules: ModuleOption[] })
   );
 }
 
-export function ReadingAdminList({ rows, modules }: { rows: ReadingRow[]; modules: ModuleOption[] }) {
+export function ReadingAdminList({ rows, modules, trainings }: { rows: ReadingRow[]; modules: ModuleOption[]; trainings: ReadingTrainings }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   if (rows.length === 0) return <p>No readings yet. Add the student manual first.</p>;
@@ -169,7 +172,7 @@ export function ReadingAdminList({ rows, modules }: { rows: ReadingRow[]; module
             <span className="block text-sm text-ink/70">
               {[
                 kindLabel.get(r.kind),
-                r.programs.map((p) => PROGRAM_SHORT[p] ?? p).join(" and "),
+                r.programs.map((p) => trainings.names[p] ?? p).join(" and "),
                 r.module_id ? moduleLabel.get(r.module_id) : null,
                 r.url ? null : "No link",
                 r.published ? "Showing" : "Hidden",
@@ -192,7 +195,7 @@ export function ReadingAdminList({ rows, modules }: { rows: ReadingRow[]; module
               Delete
             </button>
           </span>
-          <EditReading r={r} modules={modules} />
+          <EditReading r={r} modules={modules} trainings={trainings} />
         </li>
       ))}
     </ul>

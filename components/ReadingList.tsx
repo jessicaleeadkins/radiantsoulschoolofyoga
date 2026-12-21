@@ -6,12 +6,15 @@ export function ReadingList({
   items,
   moduleNumber,
   showPrograms = false,
+  programNames = PROGRAM_SHORT,
 }: {
   items: Reading[];
   /** The module number each reading goes with, by module id. */
   moduleNumber?: Map<string, number>;
   /** Show which training each reading is for (when both trainings' readings are listed). */
   showPrograms?: boolean;
+  /** Short training names by code. */
+  programNames?: Record<string, string>;
 }) {
   return (
     <ul className="flex flex-col divide-y divide-sand-light rounded-2xl bg-white ring-1 ring-sand-light">
@@ -19,7 +22,7 @@ export function ReadingList({
         const mod = r.module_id ? moduleNumber?.get(r.module_id) : undefined;
         const details = [
           r.author,
-          showPrograms ? r.programs.map((p) => PROGRAM_SHORT[p] ?? p).join(" and ") : null,
+          showPrograms ? r.programs.map((p) => programNames[p] ?? p).join(" and ") : null,
           mod ? `Read for Module ${mod}` : null,
         ].filter(Boolean);
         return (

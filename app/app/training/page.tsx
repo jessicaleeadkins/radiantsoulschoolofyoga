@@ -4,7 +4,10 @@ import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
-import { PROGRAMS, type ProgramCode } from "@/lib/programs";
+import type { ProgramCode } from "@/lib/programs";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, pickTraining, trainingLabel } from "@/lib/trainings";
+import { TrainingPills } from "@/components/TrainingPills";
 import { TrainingOverview } from "@/components/TrainingOverview";
 import { StudyCard } from "@/components/StudyCard";
 import { mainButton, muted, pageTitle, secondaryButton } from "@/components/ui";
@@ -17,14 +20,15 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
   // Opening the tab clears its number.
   await (await createServerClient()).rpc("mark_seen", { p_area: "training" });
 
-  // Students see their own program. Teachers browse either training's released coursework.
-  const program: ProgramCode | null = enrolled ? profile.program : staff ? (asked === "300HR" ? "300HR" : "200HR") : null;
+  // Students see their own program. Teachers browse any training's released coursework.
+  const trainings = await getTrainings();
+  const program: ProgramCode | null = enrolled ? profile.program : staff ? (pickTraining(trainings, asked)?.code ?? null) : null;
 
   if (!program) {
     return (
       <div className="flex flex-col gap-6">
         <h1 className={pageTitle}>My Training</h1>
-        <p>Your training opens here once you&rsquo;re enrolled in Radiance (200HR) or Embodiment (300HR).</p>
+        <p>Your training opens here once you&rsquo;re enrolled in a training.</p>
         <Link href="/app" className={mainButton}>
           Back to home
         </Link>
@@ -39,24 +43,13 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
     <div className="flex flex-col gap-5">
       <SectionTabs group="training" current="/app/training" />
       <div>
-        <p className="text-accent">{PROGRAMS[program].name}</p>
+        <p className="text-accent">{trainingLabel(trainings, program)}</p>
         <h1 className={pageTitle}>{enrolled ? "My Training" : "Coursework"}</h1>
         {!enrolled && <p className={muted}>Released modules open exactly as students see them.</p>}
       </div>
 
       {staff && !enrolled && (
-        <nav aria-label="Trainings" className="flex gap-1 rounded-full bg-sand-light p-1 text-sm">
-          {(["200HR", "300HR"] as const).map((p) => (
-            <Link
-              key={p}
-              href={`/app/training?program=${p}`}
-              aria-current={program === p ? "page" : undefined}
-              className={`flex-1 rounded-full px-4 py-2 text-center ${program === p ? "bg-white font-medium text-brand" : "text-ink/70"}`}
-            >
-              {PROGRAMS[p].name}
-            </Link>
-          ))}
-        </nav>
+        <TrainingPills trainings={activeTrainings(trainings)} current={program} href={(code) => `/app/training?program=${code}`} label="Trainings" />
       )}
 
       {enrolled && <StudyCard />}

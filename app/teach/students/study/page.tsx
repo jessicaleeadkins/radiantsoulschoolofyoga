@@ -5,6 +5,8 @@ import { todayInSchoolTz } from "@/lib/practice";
 import { isLapsed, sortForTeachers, type StudyRow } from "@/lib/study";
 import { AddBreakForm, RemoveBreakButton } from "./BreakForms";
 import { card, cardFlush, muted, pageTitle, sectionTitle } from "@/components/ui";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, labelMap } from "@/lib/trainings";
 
 export const metadata = { title: "Study streaks" };
 
@@ -16,6 +18,8 @@ export default async function StudyStreaksPage() {
   await requireStaff();
   const supabase = await createServerClient();
   const today = todayInSchoolTz(new Date());
+  const trainings = await getTrainings();
+  const shortName = labelMap(trainings, true);
   const [{ data: overview }, { data: breaks }] = await Promise.all([
     supabase.rpc("study_overview"),
     supabase.from("training_breaks").select("id, program, starts_on, ends_on, label").gte("ends_on", today).order("starts_on"),
@@ -99,7 +103,7 @@ export default async function StudyStreaksPage() {
                   <span>
                     <span className="block font-medium">{label}</span>
                     <span className="text-sm text-ink/60">
-                      {fmt(b.starts_on)}–{fmt(b.ends_on)} · {b.program ? (b.program === "200HR" ? "200-hour" : "300-hour") : "Both trainings"}
+                      {fmt(b.starts_on)}–{fmt(b.ends_on)} · {b.program ? (shortName[b.program] ?? b.program) : "Every training"}
                     </span>
                   </span>
                   <RemoveBreakButton id={b.id} label={`${label}, ${fmt(b.starts_on)}`} />
@@ -108,7 +112,7 @@ export default async function StudyStreaksPage() {
             })}
           </ul>
         )}
-        <AddBreakForm />
+        <AddBreakForm trainings={activeTrainings(trainings).map((t) => ({ code: t.code, shortName: t.shortName }))} />
       </section>
     </div>
   );

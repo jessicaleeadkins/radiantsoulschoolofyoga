@@ -12,7 +12,7 @@ export async function addBreak(input: { program: string; startsOn: string; endsO
   const supabase = await createServerClient();
   const me = await whoAmI(supabase);
   if (!isStaffRoleName(me?.role)) return { ok: false, error: ONLY_TEACHERS };
-  const program = input.program === "200HR" || input.program === "300HR" ? input.program : null;
+  const program = /^[A-Z0-9][A-Z0-9-]{1,23}$/.test(String(input.program ?? "")) ? input.program : null;
   if (!DATE.test(input.startsOn) || !DATE.test(input.endsOn)) return { ok: false, error: "Pick the first and last day of the break." };
   if (input.endsOn < input.startsOn) return { ok: false, error: "The last day comes after the first." };
   const label = String(input.label ?? "").trim().slice(0, 120) || null;

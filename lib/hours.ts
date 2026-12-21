@@ -9,7 +9,7 @@ export type CategoryProgress = {
 };
 
 export type HoursInput = {
-  program: "200HR" | "300HR";
+  program: string;
   categories: { id: string; program: string; name: string; min_minutes: number; sort: number }[];
   blocks: { id: string; minutes: number }[];
   blockCategories: { block_id: string; program: string; category_id: string }[];

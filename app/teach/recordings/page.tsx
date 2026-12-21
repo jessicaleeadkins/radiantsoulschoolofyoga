@@ -4,19 +4,18 @@ import { createServerClient } from "@/lib/supabase/server";
 import { RECORDING_COLUMNS, toRecording } from "@/lib/recordings-data";
 import { RecordingsManager } from "./RecordingsManager";
 import { muted, pageTitle } from "@/components/ui";
+import { TrainingPills } from "@/components/TrainingPills";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, pickTraining } from "@/lib/trainings";
 
 export const metadata = { title: "Recorded lectures" };
-
-const PROGRAMS = [
-  { code: "200HR", label: "Radiance (200HR)" },
-  { code: "300HR", label: "Embodiment (300HR)" },
-] as const;
 
 /** One training's recorded lectures: add them here, in a module or for the whole training. */
 export default async function TeachRecordingsPage({ searchParams }: { searchParams: Promise<{ program?: string }> }) {
   const asked = await searchParams;
   await requireStaff();
-  const program = asked.program === "300HR" ? "300HR" : "200HR";
+  const trainings = await getTrainings();
+  const program = pickTraining(trainings, asked.program)?.code ?? "200HR";
   const supabase = await createServerClient();
   const [{ data: rows }, { data: modules }, { data: categories }] = await Promise.all([
     supabase.from("lecture_recordings").select(RECORDING_COLUMNS).eq("program", program).order("sort").order("created_at"),
@@ -44,21 +43,7 @@ export default async function TeachRecordingsPage({ searchParams }: { searchPara
           its hours for you to confirm.
         </p>
       </div>
-      <nav aria-label="Training">
-        <ul className="inline-flex gap-1 rounded-full bg-sand-light p-1 text-sm">
-          {PROGRAMS.map((p) => (
-            <li key={p.code}>
-              <Link
-                href={`/teach/recordings?program=${p.code}`}
-                aria-current={p.code === program ? "page" : undefined}
-                className={`block min-h-10 rounded-full px-4 py-2 ${p.code === program ? "bg-white font-medium text-brand shadow-sm" : "text-ink/70 hover:text-brand"}`}
-              >
-                {p.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <TrainingPills trainings={activeTrainings(trainings)} current={program} href={(code) => `/teach/recordings?program=${code}`} />
       <RecordingsManager key={program} place={{ program, modules: mods }} recordings={ordered} categories={categories ?? []} />
     </div>
   );
