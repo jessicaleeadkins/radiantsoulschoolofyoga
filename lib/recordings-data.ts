@@ -2,7 +2,8 @@ import type { Recording } from "@/lib/recordings";
 
 type Row = {
   id: string;
-  module_id: string;
+  program: "200HR" | "300HR";
+  module_id: string | null;
   title: string;
   description: string;
   url: string;
@@ -13,10 +14,11 @@ type Row = {
   published: boolean;
 };
 
-export const RECORDING_COLUMNS = "id, module_id, title, description, url, minutes, category_id, recorded_on, sort, published";
+export const RECORDING_COLUMNS = "id, program, module_id, title, description, url, minutes, category_id, recorded_on, sort, published";
 
 export const toRecording = (r: Row): Recording => ({
   id: r.id,
+  program: r.program,
   moduleId: r.module_id,
   title: r.title,
   description: r.description,

@@ -43,6 +43,9 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
           <Link href="/teach/reading" className={secondaryButton}>
             Reading library
           </Link>
+          <Link href="/teach/recordings" className={secondaryButton}>
+            Recorded lectures
+          </Link>
           <Link href={`/teach/content/add`} className={mainButton}>
             Add content
           </Link>

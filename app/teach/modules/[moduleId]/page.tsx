@@ -159,7 +159,11 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
           Recordings of this module&rsquo;s sessions, for anyone who missed one, joined by live stream, or trains online. Everyone in this
           training (graduates too) can watch once the module opens. Watching one all the way through logs its hours for you to confirm.
         </p>
-        <RecordingsManager moduleId={mod.id} recordings={(recordings ?? []).map(toRecording)} categories={categories ?? []} />
+        <RecordingsManager
+          place={{ program: mod.program, modules: [], fixedModuleId: mod.id }}
+          recordings={(recordings ?? []).map(toRecording)}
+          categories={categories ?? []}
+        />
       </section>
     </div>
   );

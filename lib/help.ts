@@ -481,8 +481,8 @@ export const HELP: HelpTopic[] = [
     topic: "Teaching",
     q: "How do I add a recording of a session?",
     a: [
-      "Upload it to YouTube as Unlisted. Then open the module in Curriculum and, under Recorded lectures, tap Add a recording: paste the link, its length in minutes and its hours category.",
-      "Everyone in that training (graduates too) can watch it once the module opens. When a trainee watches it through, its hours arrive in Hours for you to confirm, as contact hours.",
+      "Upload it to YouTube as Unlisted. Then go to Curriculum → Recorded lectures, pick the training, and tap Add a recording: paste the link, its length in minutes and its hours category. Choose a module if it belongs to one, or leave it for the whole training. You can also add one from inside a module.",
+      "Everyone in that training (graduates too) can watch it: straight away for the whole training, or once its module opens. When a trainee watches it through, its hours arrive in Hours for you to confirm, as contact hours.",
     ],
     for: TEACHERS,
   },

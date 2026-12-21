@@ -7,6 +7,9 @@ import { card, field, mainButton, secondaryButton } from "@/components/ui";
 import { hoursLabel, lengthLabel, type Recording } from "@/lib/recordings";
 
 type Category = { id: string; name: string };
+type ModuleOption = { id: string; number: number; title: string };
+/** Where new recordings go: a training, and on a module page, that module. */
+type Place = { program: "200HR" | "300HR"; modules: ModuleOption[]; fixedModuleId?: string };
 type Message = { ok: boolean; text: string } | null;
 
 const formValues = (form: HTMLFormElement) => {
@@ -16,7 +19,7 @@ const formValues = (form: HTMLFormElement) => {
 };
 
 /** A module's recorded lectures: add, edit, reorder and remove. */
-export function RecordingsManager({ moduleId, recordings, categories }: { moduleId: string; recordings: Recording[]; categories: Category[] }) {
+export function RecordingsManager({ place, recordings, categories }: { place: Place; recordings: Recording[]; categories: Category[] }) {
   const router = useRouter();
   const [adding, setAdding] = useState(recordings.length === 0);
   const [message, setMessage] = useState<Message>(null);
@@ -27,7 +30,7 @@ export function RecordingsManager({ moduleId, recordings, categories }: { module
     e.preventDefault();
     const values = formValues(e.currentTarget);
     start(async () => {
-      const r = await addRecording(moduleId, values);
+      const r = await addRecording(values);
       setMessage(r.ok ? { ok: true, text: "Recording added." } : { ok: false, text: r.error });
       if (r.ok) {
         setFormKey((k) => k + 1);
@@ -41,14 +44,14 @@ export function RecordingsManager({ moduleId, recordings, categories }: { module
       {recordings.length > 0 && (
         <ul className={`${card} divide-y divide-sand-light py-1`}>
           {recordings.map((r, i) => (
-            <RecordingRow key={r.id} r={r} first={i === 0} last={i === recordings.length - 1} categories={categories} />
+            <RecordingRow key={r.id} r={r} first={i === 0} last={i === recordings.length - 1} categories={categories} place={place} />
           ))}
         </ul>
       )}
       {adding ? (
         <form key={formKey} onSubmit={onAdd} className={`${card} flex flex-col gap-3`}>
           <h3 className="font-medium text-brand">Add a recording</h3>
-          <RecordingFields categories={categories} />
+          <RecordingFields categories={categories} place={place} />
           {message && (
             <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-teal" : "text-red-800"}>
               {message.text}
@@ -74,9 +77,26 @@ export function RecordingsManager({ moduleId, recordings, categories }: { module
   );
 }
 
-function RecordingFields({ r, categories }: { r?: Recording; categories: Category[] }) {
+function RecordingFields({ r, categories, place }: { r?: Recording; categories: Category[]; place: Place }) {
   return (
     <>
+      <input type="hidden" name="program" value={place.program} />
+      {place.fixedModuleId ? (
+        <input type="hidden" name="moduleId" value={r ? (r.moduleId ?? "") : place.fixedModuleId} />
+      ) : (
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Module (optional)</span>
+          <select name="moduleId" defaultValue={r?.moduleId ?? ""} className={field}>
+            <option value="">None: the whole training, open now</option>
+            {place.modules.map((m) => (
+              <option key={m.id} value={m.id}>
+                Module {m.number}: {m.title}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-ink/60">In a module, it opens when the module does.</span>
+        </label>
+      )}
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-brand">Title</span>
         <input name="title" required maxLength={200} defaultValue={r?.title} placeholder="Saturday lecture: the yamas" className={field} />
@@ -119,7 +139,7 @@ function RecordingFields({ r, categories }: { r?: Recording; categories: Categor
   );
 }
 
-function RecordingRow({ r, first, last, categories }: { r: Recording; first: boolean; last: boolean; categories: Category[] }) {
+function RecordingRow({ r, first, last, categories, place }: { r: Recording; first: boolean; last: boolean; categories: Category[]; place: Place }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -138,6 +158,7 @@ function RecordingRow({ r, first, last, categories }: { r: Recording; first: boo
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-w-0 text-left">
           <span className="block font-medium text-brand">{r.title}</span>
           <span className="text-sm text-ink/60">
+            {!place.fixedModuleId && (r.moduleId ? `Module ${place.modules.find((m) => m.id === r.moduleId)?.number ?? "?"} · ` : "Whole training · ")}
             {lengthLabel(r.minutes)} · counts as {hoursLabel(r.minutes)}
             {r.published ? "" : " · hidden from students"}
           </span>
@@ -160,7 +181,7 @@ function RecordingRow({ r, first, last, categories }: { r: Recording; first: boo
           }}
           className="flex flex-col gap-3"
         >
-          <RecordingFields r={r} categories={categories} />
+          <RecordingFields r={r} categories={categories} place={place} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className={mainButton}>
               {pending ? "Saving…" : "Save"}

@@ -4,7 +4,8 @@ import { toEmbedUrl } from "@/lib/embeds";
 
 export type Recording = {
   id: string;
-  moduleId: string;
+  program: "200HR" | "300HR";
+  moduleId: string | null;
   title: string;
   description: string;
   url: string;
@@ -50,4 +51,6 @@ export const recordingSchema = z.object({
   categoryId: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.string().uuid().nullable()),
   recordedOn: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.").nullable()),
   published: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()),
+  program: z.enum(["200HR", "300HR"], { errorMap: () => ({ message: "Pick the training." }) }),
+  moduleId: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.string().uuid().nullable()),
 });
