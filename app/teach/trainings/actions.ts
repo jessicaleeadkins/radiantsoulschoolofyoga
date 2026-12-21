@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
-import { trainingCode, trainingSchema } from "@/lib/trainings-schema";
+import { trainingCode, trainingSchema, type TrainingInput } from "@/lib/trainings-schema";
 import { hasTuitionSettings, makeTrainingCode } from "@/lib/trainings";
 import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
 
@@ -19,13 +19,10 @@ async function admin() {
 // Trainings show up on almost every page (menus, pickers, labels).
 const refresh = () => revalidatePath("/", "layout");
 
-function parse(input: Record<string, unknown>) {
+function parse(input: Record<string, unknown>): { ok: true; v: TrainingInput } | { ok: false; error: string } {
   const parsed = trainingSchema.safeParse(input);
-  if (!parsed.success)
-    return {
-      error: parsed.error.issues[0]?.message ?? "Please check the form.",
-    } as const;
-  return { v: parsed.data } as const;
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
+  return { ok: true, v: parsed.data };
 }
 
 /** Add a training at the end of the list. Its code comes from the short name and never changes. */
@@ -33,7 +30,7 @@ export async function addTraining(input: Record<string, unknown>): Promise<Resul
   const supabase = await admin();
   if (!supabase) return { ok: false, error: ONLY_ADMINS };
   const p = parse(input);
-  if ("error" in p) return { ok: false, error: p.error };
+  if (!p.ok) return { ok: false, error: p.error };
   const v = p.v;
   const { data: existing } = await supabase.from("trainings").select("code, sort");
   const code = makeTrainingCode(
@@ -68,7 +65,7 @@ export async function updateTraining(code: string, input: Record<string, unknown
   if (!supabase) return { ok: false, error: ONLY_ADMINS };
   if (!trainingCode.safeParse(code).success) return { ok: false, error: NOT_FOUND };
   const p = parse(input);
-  if ("error" in p) return { ok: false, error: p.error };
+  if (!p.ok) return { ok: false, error: p.error };
   const v = p.v;
   // The two teacher trainings are priced on the Payments page, so their price fields aren't on this form.
   const price = hasTuitionSettings(code) ? {} : { price_cents: v.price, member_percent: v.memberPercent };
