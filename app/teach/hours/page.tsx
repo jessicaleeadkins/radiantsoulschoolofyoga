@@ -2,7 +2,7 @@ import { SubNav, REVIEW_PAGES } from "@/components/SubNav";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { LOG_KINDS } from "@/lib/practice";
+import { LOG_KIND_LABEL } from "@/lib/practice";
 import { ReviewRow, type PendingLog } from "@/app/teach/hours/ReviewRow";
 import { mainButton } from "@/components/ui";
 
@@ -24,7 +24,7 @@ export default async function HoursToConfirm() {
     ? await supabase.from("profiles").select("id, full_name, email").in("id", userIds)
     : { data: [] };
   const nameOf = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email || "Student"]));
-  const kindLabel = new Map<string, string>(LOG_KINDS.map((k) => [k.value, k.label]));
+  const kindLabel = new Map<string, string>(Object.entries(LOG_KIND_LABEL));
 
   const rows: PendingLog[] = (logs ?? []).map((l) => ({
     id: l.id,

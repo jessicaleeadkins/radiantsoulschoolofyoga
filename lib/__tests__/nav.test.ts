@@ -46,8 +46,8 @@ describe("tabsFor", () => {
 
 describe("moreFor and appChoices", () => {
   it("lists what's left out of the menu, for the More list", () => {
-    expect(moreFor(TRAINEE).map((t) => t.label)).toEqual(["Hours", "Reading library", "Video library"]);
-    expect(moreFor(TRAINEE, ["coach"]).map((t) => t.label)).toEqual(["Training", "Hours", "Reading library", "Classes", "Video library", "Community"]);
+    expect(moreFor(TRAINEE).map((t) => t.label)).toEqual(["Hours", "Reading library", "Recorded lectures", "Video library"]);
+    expect(moreFor(TRAINEE, ["coach"]).map((t) => t.label)).toEqual(["Training", "Hours", "Reading library", "Recorded lectures", "Classes", "Video library", "Community"]);
   });
   it("offers only the places the role opens", () => {
     expect(appChoices(["classes", "community"]).map((c) => c.key)).toEqual(["classes", "community"]);

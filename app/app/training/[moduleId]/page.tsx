@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RecordingList } from "@/components/RecordingList";
+import { RECORDING_COLUMNS, toRecording } from "@/lib/recordings-data";
+import { myRecordingHours } from "@/lib/recordings-server";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadTraining } from "@/lib/training-data";
@@ -22,9 +25,11 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
   }
   if (!program) notFound();
 
-  const [training, { data: readings }] = await Promise.all([
+  const [training, { data: readings }, { data: recordings }, watched] = await Promise.all([
     loadTraining(supabase, profile.id, program, todayInSchoolTz(new Date())),
     supabase.from("readings").select("id, title, author, url, kind, programs, module_id, note, sort").eq("module_id", moduleId).eq("published", true),
+    supabase.from("lecture_recordings").select(RECORDING_COLUMNS).eq("module_id", moduleId).eq("published", true).order("sort").order("created_at"),
+    myRecordingHours(supabase, profile.id),
   ]);
   const mod = training.modules.find((m) => m.id === moduleId);
   if (!mod || !mod.open) notFound();
@@ -54,6 +59,14 @@ export default async function ModulePage({ params }: { params: Promise<{ moduleI
             Reading for this module
           </h2>
           <ReadingList items={groupReadings(readings ?? []).flatMap((g) => g.items)} />
+        </section>
+      )}
+      {(recordings ?? []).length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="module-recordings">
+          <h2 id="module-recordings" className="text-lg font-medium text-ink">
+            Recorded lectures
+          </h2>
+          <RecordingList items={(recordings ?? []).map(toRecording)} watched={watched} />
         </section>
       )}
     </div>

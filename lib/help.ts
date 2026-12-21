@@ -465,6 +465,28 @@ export const HELP: HelpTopic[] = [
     link: "Go to Curriculum",
   },
   {
+    id: "recorded-lectures",
+    topic: "Training",
+    q: "Where are recordings of sessions I missed?",
+    a: [
+      "Open Training and tap a module: its recordings are under Recorded lectures. Or see them all on the Recorded lectures page.",
+      "Watch one all the way through and its hours go to your teacher to confirm. Only time playing counts, so skipping ahead won't finish it.",
+    ],
+    for: ["trainee"],
+    href: "/app/recordings",
+    link: "Open Recorded lectures",
+  },
+  {
+    id: "teach-recordings",
+    topic: "Teaching",
+    q: "How do I add a recording of a session?",
+    a: [
+      "Upload it to YouTube as Unlisted. Then open the module in Curriculum and, under Recorded lectures, tap Add a recording: paste the link, its length in minutes and its hours category.",
+      "Everyone in that training (graduates too) can watch it once the module opens. When a trainee watches it through, its hours arrive in Hours for you to confirm, as contact hours.",
+    ],
+    for: TEACHERS,
+  },
+  {
     id: "teach-study-streaks",
     topic: "Teaching",
     q: "How do I see who has gone quiet in their studies?",

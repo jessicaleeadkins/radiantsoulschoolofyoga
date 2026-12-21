@@ -31,14 +31,14 @@ update public.profiles set role = 'teacher' where id = '00000000-0000-0000-0000-
 insert into public.library_classes (id, title, url, access) values ('00000000-0000-0000-0000-00000000f001', 'Slow flow', 'https://youtu.be/x', 'members');
 insert into public.readings (id, title, programs) values ('00000000-0000-0000-0000-00000000f101', 'The manual', '{200HR}');
 
--- Four weeks of on-demand practice for the member, ending this week.
+-- Three weeks of on-demand practice for the member, ending last week (today stays free for the test below).
 insert into public.library_practices (user_id, class_id, practiced_on, minutes)
-select '00000000-0000-0000-0000-0000000005b1', '00000000-0000-0000-0000-00000000f001', (select m from wk) - 7 * g, 30 from generate_series(0, 3) g;
+select '00000000-0000-0000-0000-0000000005b1', '00000000-0000-0000-0000-00000000f001', (select m from wk) - 7 * g, 30 from generate_series(1, 3) g;
 
 set local role authenticated;
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000005b1","role":"authenticated"}';
-select is((select (public.my_streaks() -> 'practice' ->> 'weeks')::int), 4, 'on-demand classes count toward the practice streak');
+select is((select (public.my_streaks() -> 'practice' ->> 'weeks')::int), 3, 'on-demand classes count toward the practice streak');
 select is((select public.my_streaks() -> 'study'), 'null'::jsonb, 'members have no study streak');
 select throws_ok($$ insert into public.library_practices (class_id, practiced_on, minutes)
   values ('00000000-0000-0000-0000-00000000f001', public.school_today() - 3, 30) $$,

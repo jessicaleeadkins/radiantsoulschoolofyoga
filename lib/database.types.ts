@@ -233,6 +233,51 @@ export type Database = {
           { foreignKeyName: "forum_replies_author_id_fkey"; columns: ["author_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      lecture_recordings: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          minutes: number
+          module_id: string
+          published: boolean
+          recorded_on: string | null
+          sort: number
+          title: string
+          url: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          minutes: number
+          module_id: string
+          published?: boolean
+          recorded_on?: string | null
+          sort?: number
+          title: string
+          url: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          minutes?: number
+          module_id?: string
+          published?: boolean
+          recorded_on?: string | null
+          sort?: number
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
       library_practices: {
         Row: {
           class_id: string
@@ -1344,6 +1389,7 @@ export type Database = {
           minutes: number
           note: string | null
           program: Database["public"]["Enums"]["program_code"]
+          recording_id: string | null
           request_id: string
           reviewed_by: string | null
           status: Database["public"]["Enums"]["log_status"]
@@ -1359,6 +1405,7 @@ export type Database = {
           logged_on: string
           minutes: number
           note?: string | null
+          recording_id?: string | null
           program: Database["public"]["Enums"]["program_code"]
           request_id: string
           reviewed_by?: string | null
@@ -1374,6 +1421,7 @@ export type Database = {
           logged_on?: string
           minutes?: number
           note?: string | null
+          recording_id?: string | null
           program?: Database["public"]["Enums"]["program_code"]
           request_id?: string
           reviewed_by?: string | null
@@ -1617,6 +1665,7 @@ export type Database = {
       module_is_open: { Args: { p_module: string }; Returns: boolean }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      log_recording_watched: { Args: { p_recording: string }; Returns: string }
       my_streaks: { Args: Record<PropertyKey, never>; Returns: Json }
       study_overview: {
         Args: Record<PropertyKey, never>
@@ -1645,7 +1694,7 @@ export type Database = {
       forum_space: "school" | "everyone"
       lesson_kind: "youtube" | "canva" | "reading" | "link"
       library_access: "free" | "members"
-      log_kind: "class" | "meditation" | "self_practice" | "teaching"
+      log_kind: "class" | "meditation" | "self_practice" | "teaching" | "recording"
       log_status: "pending" | "approved" | "rejected"
       program_code: "200HR" | "300HR"
       submission_status: "submitted" | "passed" | "needs_revision"
@@ -1676,7 +1725,7 @@ export const Constants = {
       forum_space: ["school", "everyone"],
       lesson_kind: ["youtube", "canva", "reading", "link"],
       library_access: ["free", "members"],
-      log_kind: ["class", "meditation", "self_practice", "teaching"],
+      log_kind: ["class", "meditation", "self_practice", "teaching", "recording"],
       log_status: ["pending", "approved", "rejected"],
       program_code: ["200HR", "300HR"],
       submission_status: ["submitted", "passed", "needs_revision"],

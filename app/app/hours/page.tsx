@@ -5,7 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
 import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
 import { PROGRAMS } from "@/lib/programs";
-import { LOG_KINDS, todayInSchoolTz } from "@/lib/practice";
+import { LOG_KIND_LABEL, todayInSchoolTz } from "@/lib/practice";
 import { CategoryBars } from "@/components/CategoryBars";
 import { ProgressBar } from "@/components/ProgressBar";
 import { QuickLog } from "@/app/app/hours/QuickLog";
@@ -73,7 +73,7 @@ export default async function HoursPage() {
   const program = PROGRAMS[profile.program];
   const logs = recent.data ?? [];
   const pending = waiting.count ?? 0;
-  const kindLabel = new Map<string, string>(LOG_KINDS.map((k) => [k.value, k.label]));
+  const kindLabel = new Map<string, string>(Object.entries(LOG_KIND_LABEL));
 
   return (
     <div className="flex flex-col gap-5">
