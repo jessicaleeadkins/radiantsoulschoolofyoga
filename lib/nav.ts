@@ -101,6 +101,7 @@ const SECTION_PATHS: [string, string][] = [
   ["/teach/students", "teach_curriculum"],
   ["/teach/reading", "teach_curriculum"],
   ["/teach/bank", "teach_curriculum"],
+  ["/teach/recordings", "teach_curriculum"],
   ["/teach/classes", "teach_classes"],
   ["/teach/library", "teach_classes"],
 ];
@@ -128,7 +129,7 @@ export const TEACH_CHOICES: Choice[] = [
     key: "curriculum",
     section: "teach_curriculum",
     about: "Modules, cohorts and students",
-    tab: { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students", "/teach/reading", "/teach/bank"] },
+    tab: { label: "Curriculum", href: "/teach/content", icon: "book", also: ["/teach/modules", "/teach/cohorts", "/teach/students", "/teach/reading", "/teach/bank", "/teach/recordings"] },
   },
   {
     key: "classes",

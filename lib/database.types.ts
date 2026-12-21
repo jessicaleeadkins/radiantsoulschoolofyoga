@@ -241,7 +241,8 @@ export type Database = {
           description: string
           id: string
           minutes: number
-          module_id: string
+          module_id: string | null
+          program: Database["public"]["Enums"]["program_code"]
           published: boolean
           recorded_on: string | null
           sort: number
@@ -255,7 +256,8 @@ export type Database = {
           description?: string
           id?: string
           minutes: number
-          module_id: string
+          module_id?: string | null
+          program: Database["public"]["Enums"]["program_code"]
           published?: boolean
           recorded_on?: string | null
           sort?: number
@@ -269,7 +271,8 @@ export type Database = {
           description?: string
           id?: string
           minutes?: number
-          module_id?: string
+          module_id?: string | null
+          program?: Database["public"]["Enums"]["program_code"]
           published?: boolean
           recorded_on?: string | null
           sort?: number

@@ -21,7 +21,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
   if (!row) notFound();
   const r = toRecording(row);
   const [{ data: mod }, { data: log }] = await Promise.all([
-    supabase.from("modules").select("id, number, title").eq("id", r.moduleId).maybeSingle(),
+    r.moduleId ? supabase.from("modules").select("id, number, title").eq("id", r.moduleId).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("practice_logs").select("status").eq("user_id", profile.id).eq("recording_id", r.id).maybeSingle(),
   ]);
   const embed = toEmbedUrl("youtube", r.url);
@@ -40,7 +40,9 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
             <Link href={`/app/training/${mod.id}`} className="underline underline-offset-4">
               Module {mod.number}: {mod.title}
             </Link>
-          ) : null}
+          ) : (
+            <span>{r.program === "300HR" ? "300-hour" : "200-hour"} training</span>
+          )}
           {" · "}
           {lengthLabel(r.minutes)}
           {r.recordedOn ? ` · recorded ${fmt(r.recordedOn)}` : ""}

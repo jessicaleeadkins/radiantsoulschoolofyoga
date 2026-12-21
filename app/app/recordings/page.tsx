@@ -17,11 +17,21 @@ export default async function RecordingsPage() {
     myRecordingHours(supabase, profile.id),
   ]);
   const recordings = (rows ?? []).map(toRecording);
-  const groups = (modules ?? [])
-    .map((m) => ({ m, items: recordings.filter((r) => r.moduleId === m.id) }))
-    .filter((g) => g.items.length > 0);
+  const programs = (["200HR", "300HR"] as const).filter((p) => recordings.some((r) => r.program === p));
+  const both = programs.length > 1;
+  const trainingName = (p: string) => (p === "300HR" ? "300-hour" : "200-hour");
+  // Each training's recordings for the whole training first, then each module's, in module order.
+  const groups = programs.flatMap((p) => [
+    { key: `${p}-all`, title: both ? `${trainingName(p)} · Whole training` : "For the whole training", items: recordings.filter((r) => r.program === p && !r.moduleId) },
+    ...(modules ?? [])
+      .filter((m) => m.program === p)
+      .map((m) => ({
+        key: m.id,
+        title: `${both ? `${trainingName(p)} · ` : ""}Module ${m.number}: ${m.title}`,
+        items: recordings.filter((r) => r.moduleId === m.id),
+      })),
+  ]).filter((g) => g.items.length > 0);
   const counts = profile.role === "student";
-  const both = new Set(groups.map((g) => g.m.program)).size > 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,9 +46,9 @@ export default async function RecordingsPage() {
         <p className={card}>No recordings yet. They&rsquo;ll appear here as your modules open.</p>
       ) : (
         groups.map((g) => (
-          <section key={g.m.id} className="flex flex-col gap-3" aria-labelledby={`rec-${g.m.id}`}>
-            <h2 id={`rec-${g.m.id}`} className="text-lg font-medium text-ink">
-              {both ? `${g.m.program === "300HR" ? "300-hour" : "200-hour"} · ` : ""}Module {g.m.number}: {g.m.title}
+          <section key={g.key} className="flex flex-col gap-3" aria-labelledby={`rec-${g.key}`}>
+            <h2 id={`rec-${g.key}`} className="text-lg font-medium text-ink">
+              {g.title}
             </h2>
             <RecordingList items={g.items} watched={watched} />
           </section>

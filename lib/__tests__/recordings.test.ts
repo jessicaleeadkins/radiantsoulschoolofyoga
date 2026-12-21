@@ -16,9 +16,9 @@ describe("recorded lectures", () => {
   });
 
   it("needs a YouTube link and a length", () => {
-    const ok = recordingSchema.safeParse({ title: "Yamas", url: "https://youtu.be/dQw4w9WgXcQ", minutes: "90", categoryId: "", recordedOn: "", published: "on" });
-    expect(ok.success && ok.data).toMatchObject({ title: "Yamas", minutes: 90, categoryId: null, recordedOn: null, published: true });
-    const bad = recordingSchema.safeParse({ title: "Yamas", url: "https://vimeo.com/1", minutes: "90" });
+    const ok = recordingSchema.safeParse({ title: "Yamas", url: "https://youtu.be/dQw4w9WgXcQ", minutes: "90", categoryId: "", recordedOn: "", published: "on", program: "300HR", moduleId: "" });
+    expect(ok.success && ok.data).toMatchObject({ title: "Yamas", minutes: 90, categoryId: null, recordedOn: null, published: true, program: "300HR", moduleId: null });
+    const bad = recordingSchema.safeParse({ title: "Yamas", url: "https://vimeo.com/1", minutes: "90", program: "200HR" });
     expect(bad.success).toBe(false);
   });
 });

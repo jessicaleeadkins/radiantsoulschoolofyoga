@@ -14,23 +14,32 @@ async function staff() {
   return isStaffRoleName(me?.role) ? supabase : null;
 }
 
-function refresh(moduleId: string) {
-  revalidatePath(`/teach/modules/${moduleId}`);
+function refresh(moduleId: string | null) {
+  revalidatePath("/teach/recordings");
   revalidatePath("/app/recordings");
-  revalidatePath(`/app/training/${moduleId}`);
+  if (moduleId) {
+    revalidatePath(`/teach/modules/${moduleId}`);
+    revalidatePath(`/app/training/${moduleId}`);
+  }
 }
 
-/** Add a recorded lecture to a module, at the end of its list. */
-export async function addRecording(moduleId: string, input: Record<string, unknown>): Promise<Result> {
+const SAVE_FAILED = "We couldn't save that. Please try again.";
+/** The module must be in the chosen training (the database checks this too). */
+function saveError(code?: string) {
+  return code === "23514" ? "That module is in the other training. Pick one of this training's modules, or none." : SAVE_FAILED;
+}
+
+/** Add a recorded lecture to a training (and a module, if it belongs to one), at the end of the list. */
+export async function addRecording(input: Record<string, unknown>): Promise<Result> {
   const supabase = await staff();
   if (!supabase) return { ok: false, error: ONLY_TEACHERS };
-  if (!UUID.test(String(moduleId))) return { ok: false, error: "We couldn't find that module." };
   const parsed = recordingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   const v = parsed.data;
-  const { data: last } = await supabase.from("lecture_recordings").select("sort").eq("module_id", moduleId).order("sort", { ascending: false }).limit(1).maybeSingle();
+  const { data: last } = await supabase.from("lecture_recordings").select("sort").eq("program", v.program).order("sort", { ascending: false }).limit(1).maybeSingle();
   const { error } = await supabase.from("lecture_recordings").insert({
-    module_id: moduleId,
+    program: v.program,
+    module_id: v.moduleId,
     title: v.title,
     description: v.description,
     url: v.url,
@@ -42,9 +51,9 @@ export async function addRecording(moduleId: string, input: Record<string, unkno
   });
   if (error) {
     console.error("addRecording failed", error.code, error.message);
-    return { ok: false, error: "We couldn't save that. Please try again." };
+    return { ok: false, error: saveError(error.code) };
   }
-  refresh(moduleId);
+  refresh(v.moduleId);
   return { ok: true };
 }
 
@@ -57,13 +66,23 @@ export async function updateRecording(id: string, input: Record<string, unknown>
   const v = parsed.data;
   const { data, error } = await supabase
     .from("lecture_recordings")
-    .update({ title: v.title, description: v.description, url: v.url, minutes: v.minutes, category_id: v.categoryId, recorded_on: v.recordedOn, published: v.published })
+    .update({
+      program: v.program,
+      module_id: v.moduleId,
+      title: v.title,
+      description: v.description,
+      url: v.url,
+      minutes: v.minutes,
+      category_id: v.categoryId,
+      recorded_on: v.recordedOn,
+      published: v.published,
+    })
     .eq("id", id)
     .select("module_id")
     .maybeSingle();
   if (error || !data) {
     console.error("updateRecording failed", error?.code, error?.message);
-    return { ok: false, error: "We couldn't save that. Please try again." };
+    return { ok: false, error: saveError(error?.code) };
   }
   refresh(data.module_id);
   return { ok: true };
@@ -87,9 +106,11 @@ export async function deleteRecording(id: string): Promise<Result> {
 export async function moveRecording(id: string, direction: "up" | "down"): Promise<Result> {
   const supabase = await staff();
   if (!supabase) return { ok: false, error: ONLY_TEACHERS };
-  const { data: me } = await supabase.from("lecture_recordings").select("id, module_id, sort").eq("id", String(id)).maybeSingle();
+  const { data: me } = await supabase.from("lecture_recordings").select("id, program, module_id, sort").eq("id", String(id)).maybeSingle();
   if (!me) return { ok: false, error: "We couldn't find that recording." };
-  const { data: all } = await supabase.from("lecture_recordings").select("id, sort").eq("module_id", me.module_id).order("sort").order("created_at");
+  // Reorder within the list it's shown in: its module's, or the training's recordings without a module.
+  const base = supabase.from("lecture_recordings").select("id, sort").eq("program", me.program);
+  const { data: all } = await (me.module_id ? base.eq("module_id", me.module_id) : base.is("module_id", null)).order("sort").order("created_at");
   const list = all ?? [];
   const i = list.findIndex((r) => r.id === me.id);
   const j = direction === "up" ? i - 1 : i + 1;
