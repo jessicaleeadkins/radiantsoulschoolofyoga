@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RecordingsManager } from "@/app/teach/recordings/RecordingsManager";
+import { RECORDING_COLUMNS, toRecording } from "@/lib/recordings-data";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { modulePath } from "@/lib/training";
@@ -18,7 +20,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   const { data: mod } = await supabase.from("modules").select("id, program, number, title, description").eq("id", moduleId).maybeSingle();
   if (!mod) notFound();
 
-  const [{ data: lessons }, { data: assignments }, { data: categories }, { data: questions }, { data: keys }, { data: allModules }] = await Promise.all([
+  const [{ data: lessons }, { data: assignments }, { data: categories }, { data: recordings }, { data: questions }, { data: keys }, { data: allModules }] = await Promise.all([
     supabase.from("lessons").select("id, module_id, bank_id, title, kind, url, body, content_note, summary, track, only_for, sort, published").eq("module_id", mod.id).order("sort"),
     supabase
       .from("assignments")
@@ -26,6 +28,7 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
       .eq("module_id", mod.id)
       .order("sort"),
     supabase.from("ya_categories").select("id, program, name").eq("program", mod.program).order("sort"),
+    supabase.from("lecture_recordings").select(RECORDING_COLUMNS).eq("module_id", mod.id).order("sort").order("created_at"),
     supabase.from("lesson_quiz_questions").select("id, lesson_id, prompt, options, sort").order("sort"),
     supabase.from("lesson_quiz_keys").select("question_id, correct_index, explanation"),
     supabase.from("modules").select("id, program, number, title").order("program").order("number"),
@@ -146,6 +149,17 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
             })}
           </ul>
         )}
+      </section>
+
+      <section className="flex flex-col gap-3" aria-labelledby="recordings-title">
+        <h2 id="recordings-title" className="text-lg font-medium">
+          Recorded lectures
+        </h2>
+        <p className="text-ink/70">
+          Recordings of this module&rsquo;s sessions, for anyone who missed one, joined by live stream, or trains online. Everyone in this
+          training (graduates too) can watch once the module opens. Watching one all the way through logs its hours for you to confirm.
+        </p>
+        <RecordingsManager moduleId={mod.id} recordings={(recordings ?? []).map(toRecording)} categories={categories ?? []} />
       </section>
     </div>
   );

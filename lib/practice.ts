@@ -12,6 +12,12 @@ export const LOG_KINDS = [
 
 export type LogKind = (typeof LOG_KINDS)[number]["value"];
 
+/** Every kind of logged hours, including ones logged for you (a watched recording), by name. */
+export const LOG_KIND_LABEL: Record<string, string> = {
+  ...Object.fromEntries(LOG_KINDS.map((k) => [k.value, k.label])),
+  recording: "Recorded lecture",
+};
+
 export type PracticeLogInput = {
   kind: LogKind;
   minutes: number;

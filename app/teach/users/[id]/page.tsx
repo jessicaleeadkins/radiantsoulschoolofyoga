@@ -5,7 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
 import { loadTraining } from "@/lib/training-data";
 import { formatHours, LOG_STATUS_LABEL } from "@/lib/hours";
-import { todayInSchoolTz, LOG_KINDS } from "@/lib/practice";
+import { todayInSchoolTz, LOG_KIND_LABEL } from "@/lib/practice";
 import { PROGRAMS } from "@/lib/programs";
 import { SUBMISSION_LABEL, nextLesson, summarizeAssignments } from "@/lib/training";
 import { HomeDashboard } from "@/components/HomeDashboard";
@@ -42,7 +42,7 @@ export default async function ViewAsStudent({
     supabase.from("assignments").select("id, title"),
   ]);
   const assignmentTitle = new Map((assignments.data ?? []).map((a) => [a.id, a.title]));
-  const kindLabel = new Map<string, string>(LOG_KINDS.map((k) => [k.value, k.label]));
+  const kindLabel = new Map<string, string>(Object.entries(LOG_KIND_LABEL));
   const name = person.full_name || person.email || "this student";
   let continueLesson = null;
   for (const m of training?.modules.filter((x) => x.open) ?? []) {

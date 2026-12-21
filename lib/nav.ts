@@ -14,6 +14,7 @@ export const APP_CHOICES: Choice[] = [
   { key: "training", section: "training", about: "Modules, readings and essays", tab: { label: "Training", href: "/app/training", icon: "book" } },
   { key: "hours", section: "hours", about: "Log and track your hours", tab: { label: "Hours", href: "/app/hours", icon: "clock" } },
   { key: "reading", section: "training", about: "The student manual and your books", tab: { label: "Reading library", short: "Reading", href: "/app/reading", icon: "reading" } },
+  { key: "recordings", section: "training", about: "Recorded lectures to watch any time", tab: { label: "Recorded lectures", short: "Lectures", href: "/app/recordings", icon: "play" } },
   { key: "coach", section: "coach", about: "Practice cues, challenges and Sanskrit", tab: { label: "Coach", href: "/app/coach", icon: "mic" } },
   { key: "classes", section: "classes", about: "Live classes, with the library inside", tab: { label: "Classes", href: "/app/classes", icon: "video" } },
   { key: "library", section: "library", about: "On-demand video classes", tab: { label: "Video library", short: "Videos", href: "/app/library", icon: "play" } },
@@ -32,6 +33,7 @@ const HOLDS: Record<string, { key: string; paths: string[] }[]> = {
   training: [
     { key: "hours", paths: ["/app/hours", "/app/log"] },
     { key: "reading", paths: ["/app/reading"] },
+    { key: "recordings", paths: ["/app/recordings"] },
   ],
   classes: [{ key: "library", paths: ["/app/library"] }],
 };
@@ -83,6 +85,7 @@ const SECTION_PATHS: [string, string][] = [
   ["/app/training", "training"],
   ["/app/assignments", "training"],
   ["/app/reading", "training"],
+  ["/app/recordings", "training"],
   ["/app/coach", "coach"],
   ["/app/hours", "hours"],
   ["/app/log", "hours"],
