@@ -392,12 +392,13 @@ export const HELP: HelpTopic[] = [
     topic: "Membership and payments",
     q: "How do I become a member, or change my membership?",
     a: [
-      "Tap More, then Settings, then Your plan. Choose monthly or yearly to join.",
-      "Members can tap Manage membership there to change their card or plan, or cancel.",
+      "Tap More, then Membership. The Unlimited Online Streaming Membership is $25 a month: every live class free, plus the full video library. Every membership supports our mission: scholarships, community outreach and accessible programming.",
+      "A free account keeps the class schedule, paying per live class, buying single videos to watch as often as you like, and Community.",
+      "Members can tap Manage membership there to change their card or cancel.",
     ],
     for: ["member"],
-    href: "/app/settings#membership",
-    link: "Open Your plan",
+    href: "/app/membership",
+    link: "Open Membership",
   },
   {
     id: "enrol",

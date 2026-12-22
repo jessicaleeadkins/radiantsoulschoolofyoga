@@ -175,6 +175,12 @@ function MoreMenu({ more, pathname }: { more: Tab[]; pathname: string }) {
               </Link>
             </li>
             <li>
+              <Link href="/app/membership" className={item} aria-current={pathname === "/app/membership" ? "page" : undefined}>
+                <Icon name="heart" className="h-5 w-5 text-brand" />
+                Membership
+              </Link>
+            </li>
+            <li>
               <Link href="/app/guide" className={item}>
                 <Icon name="sparkle" className="h-5 w-5 text-brand" />
                 Getting started

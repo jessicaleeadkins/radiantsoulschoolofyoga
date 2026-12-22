@@ -128,8 +128,8 @@ export async function buyLibraryClass(libraryId: string, amountCents: number): P
   ]);
   const video = (catalog ?? []).find((v) => v.id === libraryId);
   if (!video || !settings) return { ok: false, error: "We couldn't find that class." };
-  const list = classSale(settings.class_cents, settings as PricingSettings, easternToday()).price;
+  const list = classSale(settings.video_cents, settings as PricingSettings, easternToday()).price;
   const amount = chosenAmount(Number(amountCents), list);
   if (amount === null) return { ok: false, error: `Please choose ${dollars(list)} or more.` };
-  return checkout({ name: video.title, description: "On-demand class", amount, list, kind: "library", itemId: video.id, returnPath: "/app/library" });
+  return checkout({ name: video.title, description: "Unlimited watching of this class video", amount, list, kind: "library", itemId: video.id, returnPath: "/app/library" });
 }

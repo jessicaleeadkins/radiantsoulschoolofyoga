@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(10);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000f1', 'fay@example.com'),
@@ -13,19 +13,24 @@ insert into public.access_requests (email, status, source) values ('fay@example.
 
 set local role anon;
 select is(public.sign_in_gate('Fay@Example.com'), 'ok', 'an existing account signs in as usual');
-select is(public.sign_in_gate('new@example.com', 'Nia New'), 'pending', 'an unknown email becomes a request');
-select is(public.sign_in_gate('new@example.com'), 'pending', 'asking again is still pending, with no duplicate');
+select is(public.sign_in_gate('new@example.com', 'Nia New'), 'ok', 'an unknown email can make an account straight away');
+select is(public.sign_in_gate('new@example.com'), 'ok', 'asking again is fine, with no duplicate');
 select is(public.sign_in_gate('not an email'), 'invalid', 'nonsense is refused');
 select is((select count(*)::int from public.access_requests), 0, 'the public cannot read requests');
 reset role;
 
-select is((select full_name from public.access_requests where email = 'new@example.com'), 'Nia New', 'the request keeps the name given');
+select is((select full_name from public.access_requests where email = 'new@example.com'), 'Nia New', 'the sign-up keeps the name given');
+insert into public.access_requests (email, status, source) values ('no@example.com', 'declined', 'request');
+set local role anon;
+select is(public.sign_in_gate('no@example.com'), 'pending', 'someone an admin declined still can''t sign up');
+reset role;
+select is((select video_cents from public.payment_settings limit 1), 2000, 'one video costs $20 by default');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 select is((select count(*)::int from public.access_requests), 0, 'students do not see requests');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
-select lives_ok($$ update public.access_requests set status = 'approved' where email = 'new@example.com' $$, 'admins approve');
+select lives_ok($$ update public.access_requests set status = 'approved' where email = 'no@example.com' $$, 'admins approve');
 reset role;
 
 -- The login system itself may only create approved accounts.

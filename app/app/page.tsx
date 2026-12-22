@@ -1,3 +1,4 @@
+import { dollars } from "@/lib/stripe-form";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
@@ -18,6 +19,9 @@ export default async function StudentHome() {
   const supabase = await createServerClient();
   const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
   const today = todayInSchoolTz(new Date());
+  const membershipCents =
+    profile.level === "free" ? (await supabase.from("payment_settings").select("membership_monthly_cents").maybeSingle()).data?.membership_monthly_cents : null;
+  const membershipPrice = membershipCents ? dollars(membershipCents) : null;
 
   // Row-level security returns only the announcements meant for this person; show the newest.
   const [announcement, nextLive, recent, hours, training] = await Promise.all([
@@ -85,6 +89,7 @@ export default async function StudentHome() {
           ) : null
         }
         interested={Boolean(interest)}
+        membershipPrice={membershipPrice}
         continueLesson={continueLesson}
         hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}
         assignments={assignments}

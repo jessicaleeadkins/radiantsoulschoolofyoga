@@ -9,10 +9,11 @@ import { JoinButtons, ManageButton, TeacherJoin } from "./MembershipButtons";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
+import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
 
 const PLAN_LABEL: Record<string, string> = {
   free: "Free account",
-  member: "Member",
+  member: MEMBERSHIP_NAME,
   trainee: "Student in teacher training",
   alumni: "Graduate",
 };
@@ -120,7 +121,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </>
         ) : profile.level === "free" && stripeReady() && prices?.membership_monthly_cents ? (
           <>
-            <p className={muted}>Members join live-stream classes, watch the full class library, and take part in Community. Every membership supports the scholarship fund.</p>
+            <p className={muted}>
+              You&rsquo;re on a free account. The {MEMBERSHIP_NAME} gives you {MEMBERSHIP_INCLUDES}, and supports our mission.{" "}
+              <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
+                See what&rsquo;s included
+              </Link>
+            </p>
             <JoinButtons
               monthly={dollars(prices.membership_monthly_cents)}
               yearly={prices.membership_yearly_cents ? dollars(prices.membership_yearly_cents) : null}
