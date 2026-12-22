@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTrainings } from "@/lib/trainings-data";
+import { labelMap } from "@/lib/trainings";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -23,6 +25,7 @@ export default async function BankItemPage({ params }: { params: Promise<{ id: s
   const placed = [...(lessons ?? []), ...(assignments ?? [])].map((p) => (modules ?? []).find((m) => m.id === p.module_id)).filter((m) => m !== undefined);
   const quizCount = Array.isArray(item.quiz) ? item.quiz.length : 0;
 
+  const shortName = labelMap(await getTrainings(), true);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -34,7 +37,7 @@ export default async function BankItemPage({ params }: { params: Promise<{ id: s
           {placed.length === 0
             ? "Not in a module yet. Add it to modules from the content bank."
             : `Saving updates it in ${placed.length === 1 ? "its module" : `all ${placed.length} modules`}: ${placed
-                .map((m) => `${m!.program === "200HR" ? "200-hour" : "300-hour"} Module ${m!.number}`)
+                .map((m) => `${shortName[m!.program] ?? m!.program} Module ${m!.number}`)
                 .join(", ")}.`}
         </p>
       </div>

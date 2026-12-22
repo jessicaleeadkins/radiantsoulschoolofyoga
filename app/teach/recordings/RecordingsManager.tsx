@@ -9,7 +9,11 @@ import { hoursLabel, lengthLabel, type Recording } from "@/lib/recordings";
 type Category = { id: string; name: string };
 type ModuleOption = { id: string; number: number; title: string };
 /** Where new recordings go: a training, and on a module page, that module. */
-type Place = { program: "200HR" | "300HR"; modules: ModuleOption[]; fixedModuleId?: string };
+type Place = {
+  program: string;
+  modules: ModuleOption[];
+  fixedModuleId?: string;
+};
 type Message = { ok: boolean; text: string } | null;
 
 const formValues = (form: HTMLFormElement) => {

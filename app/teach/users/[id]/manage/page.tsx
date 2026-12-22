@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTrainings } from "@/lib/trainings-data";
+import { labelMap } from "@/lib/trainings";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -39,6 +41,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
   const isStudent = person.level === "trainee" || person.level === "alumni";
 
+  const trainings = await getTrainings();
+  const shortName = labelMap(trainings, true);
   return (
     <div className="flex flex-col gap-6">
       <Link href="/teach/users" className="text-brand underline-offset-4 hover:underline">
@@ -59,7 +63,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className={sectionTitle}>Details</h2>
-        <UserRow user={person} cohorts={cohorts ?? []} />
+        <UserRow
+          user={person}
+          cohorts={cohorts ?? []}
+          trainings={trainings.filter((t) => !t.archived || t.code === person.program).map((t) => ({ code: t.code, name: t.name }))}
+        />
         {person.role === "admin" ? (
           <p className="text-sm text-ink/70">Admins see every section.</p>
         ) : customRoles.length > 0 ? (
@@ -86,7 +94,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         </p>
         {(enrolments ?? []).map((e) => (
           <p key={e.id} className="text-sm">
-            {e.program} training · {e.status === "requested" ? "asked to join" : e.status} · paid {dollars(e.paid_cents)}
+            {shortName[e.program] ?? e.program} training · {e.status === "requested" ? "asked to join" : e.status} · paid {dollars(e.paid_cents)}
             {e.total_cents !== null && ` of ${dollars(e.total_cents)}`}
             {e.discount_note && ` (${e.discount_note})`}
           </p>

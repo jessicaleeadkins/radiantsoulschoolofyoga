@@ -25,7 +25,9 @@ function readForm(data: Record<string, unknown>): { ok: true; row: Record<string
   if (rawUrl && !url) return { ok: false, error: "The link should start with https://" };
   const kind = text("kind");
   if (!READING_KINDS.some((k) => k.value === kind)) return { ok: false, error: "Choose what kind of reading this is." };
-  const programs = ["200HR", "300HR"].filter((p) => data[`program_${p}`] === "on");
+  const programs = Object.keys(data)
+    .filter((k) => data[k] === "on" && /^program_[A-Z0-9][A-Z0-9-]{1,23}$/.test(k))
+    .map((k) => k.slice("program_".length));
   if (programs.length === 0) return { ok: false, error: "Choose at least one training." };
   const note = text("note");
   if (note.length > 1000) return { ok: false, error: "Keep the note under 1,000 characters." };

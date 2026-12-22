@@ -26,7 +26,8 @@ function refresh(moduleId: string | null) {
 const SAVE_FAILED = "We couldn't save that. Please try again.";
 /** The module must be in the chosen training (the database checks this too). */
 function saveError(code?: string) {
-  return code === "23514" ? "That module is in the other training. Pick one of this training's modules, or none." : SAVE_FAILED;
+  if (code === "23514") return "That module is in another training. Pick one of this training's modules, or none.";
+  return code === "23503" ? "Pick a training from the list." : SAVE_FAILED;
 }
 
 /** Add a recorded lecture to a training (and a module, if it belongs to one), at the end of the list. */

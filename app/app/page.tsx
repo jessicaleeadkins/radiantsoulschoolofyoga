@@ -2,7 +2,7 @@ import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadHours } from "@/lib/hours-data";
 import { loadTraining } from "@/lib/training-data";
-import { PROGRAMS } from "@/lib/programs";
+import { trainingInfo } from "@/lib/trainings-data";
 import { todayInSchoolTz } from "@/lib/practice";
 import { nextLesson, summarizeAssignments } from "@/lib/training";
 import { classTimeLabel } from "@/lib/live";
@@ -18,6 +18,7 @@ export default async function StudentHome() {
   const supabase = await createServerClient();
   const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
   const today = todayInSchoolTz(new Date());
+  const required = (await trainingInfo(profile.program)).requiredMinutes;
 
   // Row-level security returns only the announcements meant for this person; show the newest.
   const [announcement, nextLive, recent, hours, training] = await Promise.all([
@@ -86,7 +87,7 @@ export default async function StudentHome() {
         }
         interested={Boolean(interest)}
         continueLesson={continueLesson}
-        hours={hours && profile.program ? { total: hours.totalMinutes, required: PROGRAMS[profile.program].requiredMinutes } : null}
+        hours={hours && profile.program && required > 0 ? { total: hours.totalMinutes, required } : null}
         assignments={assignments}
         recentClasses={recent.data ?? []}
       />

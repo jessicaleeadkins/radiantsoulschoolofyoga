@@ -1,6 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { PeopleList } from "@/app/teach/users/PeopleList";
+import { getTrainings } from "@/lib/trainings-data";
+import { labelMap, trainingLabel } from "@/lib/trainings";
 import { InviteForm, RequestList } from "@/app/teach/users/AccessAdmin";
 import { EnrolmentRequests } from "@/app/teach/users/EnrolmentRequests";
 import { SubNav } from "@/components/SubNav";
@@ -18,6 +20,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     supabase.from("access_requests").select("email, full_name, created_at, status").in("status", ["pending", "declined"]).order("created_at"),
     supabase.from("enrolments").select("id, user_id, program, cohort_id, plan, note, created_at").eq("status", "requested").order("created_at"),
   ]);
+  const trainings = await getTrainings();
   const personFor = new Map((people ?? []).map((p) => [p.id, p]));
   const cohortFor = new Map((cohorts ?? []).map((c) => [c.id, c.name]));
   const PLAN: Record<string, string> = { full: "Pay in full", deposit: "Deposit, then balance", plan: "Monthly plan" };
@@ -25,7 +28,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     id: e.id,
     who: personFor.get(e.user_id)?.full_name || personFor.get(e.user_id)?.email || "Someone",
     email: personFor.get(e.user_id)?.email ?? null,
-    training: e.program === "200HR" ? "Radiance (200HR)" : "Embodiment (300HR)",
+    training: trainingLabel(trainings, e.program),
     cohort: e.cohort_id ? (cohortFor.get(e.cohort_id) ?? null) : null,
     plan: PLAN[e.plan] ?? e.plan,
     note: e.note,
@@ -82,7 +85,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <h2 id="everyone-heading" className="text-lg font-medium">
           Everyone
         </h2>
-        <PeopleList people={rows} initialQuery={q} />
+        <PeopleList people={rows} initialQuery={q} programNames={labelMap(trainings, true)} />
         {declined.length > 0 && (
           <details>
             <summary className="cursor-pointer text-sm text-brand">Declined sign-ups ({declined.length})</summary>

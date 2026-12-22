@@ -8,7 +8,7 @@ import { shiftSchedule } from "@/lib/cohorts";
 
 type Result = { ok: true } | { ok: false; error: string };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const PROGRAMS = ["200HR", "300HR"] as const;
+const PROGRAM = /^[A-Z0-9][A-Z0-9-]{1,23}$/;
 
 async function staffClient() {
   const supabase = await createServerClient();
@@ -49,7 +49,7 @@ const optionalDate = z
   .transform((s) => s || null);
 
 const cohortSchema = z.object({
-  program: z.enum(PROGRAMS, { errorMap: () => ({ message: "Pick a program." }) }),
+  program: z.string().regex(PROGRAM, "Pick a program."),
   name: z.string().trim().min(1, "Please name the cohort.").max(120, "Please keep the name under 120 characters."),
   startsOn: optionalDate,
   copyFrom: z
@@ -118,13 +118,13 @@ export async function deleteCohort(cohortId: string): Promise<Result> {
 export async function addModule(program: string, rawTitle: string): Promise<Result> {
   const { supabase, staff } = await staffClient();
   if (!staff) return { ok: false, error: ONLY_TEACHERS };
-  if (!PROGRAMS.includes(program as (typeof PROGRAMS)[number])) return { ok: false, error: "Pick a program." };
+  if (!PROGRAM.test(String(program))) return { ok: false, error: "Pick a program." };
   const title = String(rawTitle ?? "").trim();
   if (!title) return { ok: false, error: "Please give the module a title." };
   if (title.length > 120) return { ok: false, error: "Please keep the title under 120 characters." };
-  const { data: existing } = await supabase.from("modules").select("number").eq("program", program as (typeof PROGRAMS)[number]);
+  const { data: existing } = await supabase.from("modules").select("number").eq("program", program);
   const number = Math.max(0, ...(existing ?? []).map((m) => Number(m.number) || 0)) + 1;
-  const { error } = await supabase.from("modules").insert({ program: program as (typeof PROGRAMS)[number], number, title });
+  const { error } = await supabase.from("modules").insert({ program, number, title });
   if (error) return failed("addModule", error);
   return done();
 }

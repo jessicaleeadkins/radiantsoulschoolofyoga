@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { pickedCategory } from "@/lib/trainings";
 import { createServerClient } from "@/lib/supabase/server";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 import { assignmentError, assignmentFields, contentSchema, lessonUrl, optionalInt } from "@/lib/content-input";
@@ -106,7 +107,7 @@ export async function placeFromBank(bankId: string, input: unknown): Promise<Res
             prompts: item.prompts,
             content_note: item.content_note,
             credit_minutes: v.creditMinutes ?? item.credit_minutes,
-            category_id: (programOf.get(id) === "300HR" ? v.categoryId300 : v.categoryId200) ?? null,
+            category_id: pickedCategory(input, programOf.get(id)),
             track: programOf.get(id) === "300HR" ? v.track : null,
             sort: sorts.get(id)!,
           })),

@@ -116,7 +116,15 @@ export function CohortRow({ cohort, students }: { cohort: Cohort; students: numb
   );
 }
 
-export function NewCohortForm({ program: initialProgram, cohorts }: { program: string; cohorts: { id: string; program: string; name: string }[] }) {
+export function NewCohortForm({
+  program: initialProgram,
+  cohorts,
+  trainings,
+}: {
+  program: string;
+  cohorts: { id: string; program: string; name: string }[];
+  trainings: { code: string; name: string }[];
+}) {
   const router = useRouter();
   const [program, setProgram] = useState(initialProgram);
   const [copyFrom, setCopyFrom] = useState(cohorts.find((c) => c.program === initialProgram)?.id ?? "");
@@ -151,8 +159,11 @@ export function NewCohortForm({ program: initialProgram, cohorts }: { program: s
           }}
           className={field}
         >
-          <option value="200HR">Radiance (200HR)</option>
-          <option value="300HR">Embodiment (300HR)</option>
+          {trainings.map((t) => (
+            <option key={t.code} value={t.code}>
+              {t.name}
+            </option>
+          ))}
         </select>
       </label>
       <label className="flex flex-col gap-1">

@@ -20,6 +20,8 @@ export type BankEntry = {
 };
 type ModuleOption = { id: string; program: string; number: number; title: string };
 type CategoryOption = { id: string; program: string; name: string };
+/** Training names by code: active ones (in order) for picking, short ones for labels. */
+type Names = { active: Record<string, string>; short: Record<string, string> };
 
 const FILTERS = [
   { value: "all", label: "Everything" },
@@ -30,7 +32,7 @@ const FILTERS = [
 
 const kindLabel = (e: BankEntry) => (e.type === "assignment" && e.kind === "reading" ? KIND_LABEL.assignment_reading : (KIND_LABEL[e.kind] ?? e.kind));
 
-function PlaceForm({ entry, modules, categories, tracks }: { entry: BankEntry; modules: ModuleOption[]; categories: CategoryOption[]; tracks: string[] }) {
+function PlaceForm({ entry, modules, categories, tracks, names }: { entry: BankEntry; modules: ModuleOption[]; categories: CategoryOption[]; tracks: string[]; names: Names }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -50,10 +52,17 @@ function PlaceForm({ entry, modules, categories, tracks }: { entry: BankEntry; m
   }
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-4">
-      <ModulePicker modules={modules} selected={selected} onChange={setSelected} placed={entry.modules} legend="Add to these modules" />
+      <ModulePicker
+        modules={modules.filter((m) => m.program in names.active)}
+        selected={selected}
+        onChange={setSelected}
+        placed={entry.modules}
+        legend="Add to these modules"
+        names={names.active}
+      />
       {entry.type === "assignment" && (
         <>
-          <CategoryPicks programs={programs} categories={categories} />
+          <CategoryPicks programs={programs} categories={categories} names={names.short} />
           <label className="flex flex-col gap-1">
             <span className="font-medium text-brand">Credit (minutes)</span>
             <input name="creditMinutes" type="number" min={0} max={600} defaultValue={entry.credit} className={`${field} w-32`} />
@@ -116,12 +125,24 @@ function RemoveButton({ entry }: { entry: BankEntry }) {
   );
 }
 
-export function BankList({ entries, modules, categories, tracks }: { entries: BankEntry[]; modules: ModuleOption[]; categories: CategoryOption[]; tracks: string[] }) {
+export function BankList({
+  entries,
+  modules,
+  categories,
+  tracks,
+  names,
+}: {
+  entries: BankEntry[];
+  modules: ModuleOption[];
+  categories: CategoryOption[];
+  tracks: string[];
+  names: Names;
+}) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("all");
   const moduleName = useMemo(
-    () => new Map(modules.map((m) => [m.id, `${m.program === "200HR" ? "200-hour" : "300-hour"} · Module ${m.number}`])),
-    [modules],
+    () => new Map(modules.map((m) => [m.id, `${names.short[m.program] ?? m.program} · Module ${m.number}`])),
+    [modules, names],
   );
   const shown = entries.filter((e) => {
     if (filter === "unplaced" ? e.modules.length > 0 : filter !== "all" && e.type !== filter) return false;
@@ -181,7 +202,7 @@ export function BankList({ entries, modules, categories, tracks }: { entries: Ba
               )}
               <details>
                 <summary className="cursor-pointer text-sm text-brand underline-offset-4 hover:underline">Add to more modules</summary>
-                <PlaceForm entry={e} modules={modules} categories={categories} tracks={tracks} />
+                <PlaceForm entry={e} modules={modules} categories={categories} tracks={tracks} names={names} />
               </details>
               <div>
                 <RemoveButton entry={e} />

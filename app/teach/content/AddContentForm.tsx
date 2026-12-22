@@ -27,6 +27,8 @@ export function AddContentForm({
   initialModuleId = "",
   onlyFor = null,
   tracks = [],
+  names,
+  shortNames,
 }: {
   modules: ModuleOption[];
   categories: CategoryOption[];
@@ -36,6 +38,9 @@ export function AddContentForm({
   onlyFor?: { id: string; name: string } | null;
   /** Elective tracks already in use (300HR). */
   tracks?: string[];
+  /** Training names by code, in their order (and short ones for small labels). */
+  names?: Record<string, string>;
+  shortNames?: Record<string, string>;
 }) {
   const router = useRouter();
   const [type, setType] = useState<ContentType>("youtube");
@@ -88,7 +93,8 @@ export function AddContentForm({
           modules={modules}
           selected={moduleIds}
           onChange={setModuleIds}
-          hint="Tick every module this goes into, in either training. Write it once: edits later update every module. Leave all empty to save it to the content bank for later."
+          names={names}
+          hint="Tick every module this goes into, in any training. Write it once: edits later update every module. Leave all empty to save it to the content bank for later."
         />
       )}
       {onlyFor && (
@@ -98,8 +104,10 @@ export function AddContentForm({
           <option value="" disabled>
             Pick a module
           </option>
-          {(["200HR", "300HR"] as const).map((p) => (
-            <optgroup key={p} label={p === "200HR" ? "Radiance (200HR)" : "Embodiment (300HR)"}>
+          {[...new Set([...Object.keys(names ?? {}), ...modules.map((m) => m.program)])]
+            .filter((p) => modules.some((m) => m.program === p))
+            .map((p) => (
+            <optgroup key={p} label={names?.[p] ?? p}>
               {modules
                 .filter((m) => m.program === p)
                 .map((m) => (
@@ -213,7 +221,7 @@ export function AddContentForm({
               {!program && <span className="text-sm text-ink/70">Pick a module first to see its categories.</span>}
             </label>
           ) : (
-            <CategoryPicks programs={programs} categories={categories} />
+            <CategoryPicks programs={programs} categories={categories} names={shortNames} />
           )}
           <label className="flex flex-col gap-1">
             <span className="font-medium text-brand">Due date (optional)</span>
