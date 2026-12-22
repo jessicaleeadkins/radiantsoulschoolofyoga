@@ -1185,6 +1185,7 @@ export type Database = {
           id: boolean
           membership_monthly_cents: number
           teacher_monthly_cents: number | null
+          video_cents: number
           member_ytt_percent: number | null
           membership_yearly_cents: number | null
           class_cents: number
@@ -1219,6 +1220,7 @@ export type Database = {
           id?: boolean
           membership_monthly_cents?: number
           teacher_monthly_cents?: number | null
+          video_cents?: number
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1252,6 +1254,7 @@ export type Database = {
           id?: boolean
           membership_monthly_cents?: number
           teacher_monthly_cents?: number | null
+          video_cents?: number
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number

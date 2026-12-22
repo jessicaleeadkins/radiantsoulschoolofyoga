@@ -307,9 +307,9 @@ const MEMBER: GuideItem[] = [
     key: "membership",
     freeOnly: true,
     title: "Explore membership",
-    why: "Members join live-stream classes free, watch the whole video library, and support the scholarship fund.",
-    steps: ["Tap More, then Settings, then Your plan.", "Choose monthly or yearly."],
-    href: "/app/settings#membership",
+    why: "The Unlimited Online Streaming Membership: every live class free, plus the full video library. It supports our mission too.",
+    steps: ["Tap More, then Membership.", "Tap Become a member."],
+    href: "/app/membership",
     cta: "See membership",
   },
 ];

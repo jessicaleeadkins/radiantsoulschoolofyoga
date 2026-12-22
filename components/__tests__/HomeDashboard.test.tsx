@@ -35,6 +35,14 @@ describe("HomeDashboard", () => {
     }
   });
 
+  it("free accounts get the membership as their next step; members don't", () => {
+    const { unmount } = render(<HomeDashboard {...base} level="free" continueLesson={null} hours={null} assignments={null} membershipPrice="$25" />);
+    expect(screen.getByRole("link", { name: /Unlimited Online Streaming Membership · \$25\/month/ })).toHaveAttribute("href", "/app/membership");
+    unmount();
+    render(<HomeDashboard {...base} level="member" continueLesson={null} hours={null} assignments={null} membershipPrice="$25" />);
+    expect(screen.queryByText(/Unlimited Online Streaming Membership/)).not.toBeInTheDocument();
+  });
+
   it("alumni get no invitation", () => {
     render(<HomeDashboard {...base} level="alumni" continueLesson={null} hours={null} assignments={null} />);
     expect(screen.queryByText("Want to learn more about yoga?")).not.toBeInTheDocument();

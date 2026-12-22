@@ -63,3 +63,24 @@ export async function resetPassword(raw: string): Promise<{ ok: true } | { ok: f
   if (!isValidEmail(email)) return { ok: false, error: INVALID_EMAIL };
   return sendPasswordResetEmail(email);
 }
+
+/** Makes a free account: anyone can register, and gets a sign-in link straight away. */
+export async function registerAccount(formData: FormData): Promise<SignInResult> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 120);
+  if (!name) return { ok: false, error: "Please add your name." };
+  if (!isValidEmail(email)) return { ok: false, error: INVALID_EMAIL };
+
+  const supabase = await createServerClient();
+  const { data: gate, error } = await supabase.rpc("sign_in_gate", { p_email: email, p_name: name });
+  if (error) {
+    console.error("sign_in_gate failed", error.code, error.message);
+    return { ok: false, error: "We couldn't make your account. Please try again in a minute." };
+  }
+  if (gate === "invalid") return { ok: false, error: INVALID_EMAIL };
+  if (gate === "off") return { ok: false, error: ACCOUNT_OFF };
+  if (gate !== "ok") return { ok: false, error: "We can't make an account for that email. If you think that's a mistake, please contact the school." };
+
+  const sent = await sendMagicLink(email, name);
+  return sent.ok ? { ok: true, pending: false } : sent;
+}

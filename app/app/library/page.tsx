@@ -9,6 +9,7 @@ import { stripeReady } from "@/lib/stripe";
 import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { LockedClass } from "./LockedClass";
 import { FavoriteButton } from "./FavoriteButton";
+import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ checkout?: string; favorites?: string }> }) {
   const { checkout, favorites: onlyFavorites } = await searchParams;
@@ -46,7 +47,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       supabase.from("payment_settings").select("*").maybeSingle(),
     ]);
     locked = (catalog.data ?? []).filter((c) => !c.unlocked);
-    sale = classSale(settings.data?.class_cents ?? 0, settings.data as PricingSettings | null, easternToday());
+    sale = classSale(settings.data?.video_cents ?? 0, settings.data as PricingSettings | null, easternToday());
     classPrice = sale.price;
   }
 
@@ -64,8 +65,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       )}
       {!fullAccess && (
         <p className={`${card} text-sm`}>
-          You&rsquo;re seeing your classes. Members get the full library.{" "}
-          <Link href="/app/settings#membership" className="font-medium text-brand underline underline-offset-4">
+          The video library is for members: the {MEMBERSHIP_NAME} ({MEMBERSHIP_INCLUDES}). Or buy any video below to watch as often as you
+          like.{" "}
+          <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
             See membership
           </Link>
         </p>

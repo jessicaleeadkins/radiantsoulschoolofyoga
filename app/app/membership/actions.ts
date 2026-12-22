@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site";
 type Result = { ok: true; url: string } | { ok: false; error: string };
 const NOT_READY_TEXT = "Payments aren't set up yet. Please check back soon.";
 const NOT_READY: Result = { ok: false, error: NOT_READY_TEXT };
-const SCHOLARSHIP = "Every membership supports the Radiant Soul scholarship fund. Thank you.";
+const SCHOLARSHIP = "Your membership funds scholarships, community outreach and accessible programming. Thank you.";
 
 async function me() {
   const supabase = await createServerClient();
@@ -53,15 +53,15 @@ export async function startMembership(interval: "month" | "year", plan: "member"
             recurring: { interval },
             product_data: teacher
               ? { name: "Radiant Soul Teacher Membership", description: "Live classes, the class library, Community and the Cue Coach" }
-              : { name: "Radiant Soul Membership", description: "Live-stream classes, the class library and Community" },
+              : { name: "Unlimited Online Streaming Membership", description: "Every live class, the full video library and Community" },
           },
         },
       ],
       metadata: { user_id: user.id, kind: "membership", plan },
       subscription_data: { metadata: { user_id: user.id, plan } },
       custom_text: { submit: { message: SCHOLARSHIP } },
-      success_url: `${siteUrl()}/app/settings?checkout={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl()}/app/settings`,
+      success_url: `${siteUrl()}${teacher ? "/app/settings" : "/app/membership"}?checkout={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl()}${teacher ? "/app/settings" : "/app/membership"}`,
     });
     return { ok: true, url: session.url };
   } catch (error) {

@@ -12,6 +12,7 @@ import { buyLiveClass } from "./actions";
 import { SpotButton } from "./SpotButton";
 import { PracticeCard } from "@/components/PracticeCard";
 import { classesIncluded } from "@/lib/levels";
+import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
 import { card, mainButton } from "@/components/ui";
 
 export default async function LiveClassesPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
@@ -65,6 +66,14 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
         </p>
       </div>
       {included && <PracticeCard />}
+      {!included && (
+        <p className={`${card} text-sm`}>
+          Pay per class below, or join the {MEMBERSHIP_NAME} for {MEMBERSHIP_INCLUDES}.{" "}
+          <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
+            See membership
+          </Link>
+        </p>
+      )}
       {bought && (
         <p role="status" className="rounded-xl bg-sand-light p-4 text-teal">
           You&rsquo;re in! Thank you for supporting the scholarship fund. Your class is below.
@@ -112,7 +121,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                 ) : !url && !spot ? (
                   <p className="text-ink/80">
                     {c.kind === "workshop" ? `This workshop is ${dollars(list)}, or included with membership.` : "This class is included with membership."}{" "}
-                    <Link href="/app/settings#membership" className="font-medium text-brand underline underline-offset-4">
+                    <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
                       See membership
                     </Link>
                   </p>

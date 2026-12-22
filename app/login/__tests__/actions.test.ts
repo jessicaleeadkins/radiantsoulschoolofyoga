@@ -4,7 +4,7 @@ const sendMagicLink = vi.hoisted(() => vi.fn());
 const sendPasswordResetEmail = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/magicLink", () => ({ sendMagicLink, sendPasswordResetEmail }));
 import { useFake } from "@/test/mockServer";
-import { requestAccessName, resetPassword, sendSignInLink, signInWithPassword } from "@/app/login/actions";
+import { registerAccount, requestAccessName, resetPassword, sendSignInLink, signInWithPassword } from "@/app/login/actions";
 
 function form(email: string) {
   const fd = new FormData();
@@ -35,6 +35,43 @@ describe("sendSignInLink", () => {
     const f = useFake({ user: null });
     expect(await sendSignInLink(form("nope"))).toEqual({ ok: false, error: "Please enter a valid email." });
     expect(f.calls.rpc).toHaveLength(0);
+  });
+});
+
+describe("registerAccount", () => {
+  beforeEach(() => {
+    sendMagicLink.mockReset();
+    sendMagicLink.mockResolvedValue({ ok: true });
+  });
+  const reg = (name: string, email: string) => {
+    const fd = form(email);
+    fd.set("name", name);
+    return fd;
+  };
+
+  it("makes a free account straight away and emails the sign-in link with their name", async () => {
+    const f = useFake({ user: null, rpc: { sign_in_gate: () => "ok" } });
+    expect(await registerAccount(reg(" Nia New ", "Nia@Example.com"))).toEqual({ ok: true, pending: false });
+    expect(f.calls.rpc[0]).toEqual({ fn: "sign_in_gate", args: { p_email: "nia@example.com", p_name: "Nia New" } });
+    expect(sendMagicLink).toHaveBeenCalledWith("nia@example.com", "Nia New");
+  });
+
+  it("needs a name and a real email", async () => {
+    const f = useFake({ user: null });
+    expect(await registerAccount(reg("", "nia@example.com"))).toEqual({ ok: false, error: "Please add your name." });
+    expect(await registerAccount(reg("Nia", "nope"))).toEqual({ ok: false, error: "Please enter a valid email." });
+    expect(f.calls.rpc).toHaveLength(0);
+  });
+
+  it("won't make an account for an email the school declined or turned off", async () => {
+    useFake({ user: null, rpc: { sign_in_gate: () => "pending" } });
+    expect((await registerAccount(reg("Nia", "nia@example.com"))).ok).toBe(false);
+    useFake({ user: null, rpc: { sign_in_gate: () => "off" } });
+    expect(await registerAccount(reg("Nia", "nia@example.com"))).toEqual({
+      ok: false,
+      error: "This account is turned off. If you think that's a mistake, please contact the school.",
+    });
+    expect(sendMagicLink).not.toHaveBeenCalled();
   });
 });
 

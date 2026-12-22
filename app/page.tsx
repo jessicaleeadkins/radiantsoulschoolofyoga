@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mainButton } from "@/components/ui";
+import { mainButton, secondaryButton } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
 
 export default function Home() {
@@ -9,9 +9,14 @@ export default function Home() {
         <Wordmark size="lg" />
       </h1>
       <p className="text-xl font-light">Deepen your practice. Expand your impact. Elevate your community.</p>
-      <Link href="/login" className={mainButton}>
-        Log in
-      </Link>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link href="/login" className={mainButton}>
+          Log in
+        </Link>
+        <Link href="/register" className={secondaryButton}>
+          Register for a free account
+        </Link>
+      </div>
     </main>
   );
 }

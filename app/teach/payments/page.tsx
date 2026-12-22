@@ -186,6 +186,7 @@ export default async function PaymentsPage() {
             memberYttPercent: settings?.member_ytt_percent ? String(settings.member_ytt_percent) : "",
             classPrice: toDollars(settings?.class_cents),
             workshopPrice: toDollars(settings?.workshop_cents),
+            videoPrice: toDollars(settings?.video_cents),
             ytt200Full: toDollars(settings?.ytt200_full_cents),
             ytt200Deposit: toDollars(settings?.ytt200_deposit_cents),
             ytt200Months: settings?.ytt200_plan_months ? String(settings.ytt200_plan_months) : "",

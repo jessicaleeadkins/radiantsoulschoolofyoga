@@ -7,6 +7,7 @@ import { ClassCard } from "@/components/ClassCard";
 import { Icon } from "@/components/Icon";
 import { ProgressBar } from "@/components/ProgressBar";
 import { card, eyebrow, muted } from "@/components/ui";
+import { MEMBERSHIP_NAME } from "@/lib/membership";
 
 type Props = {
   level: Level;
@@ -21,6 +22,8 @@ type Props = {
   guide?: ReactNode;
   /** Your practice with the next live class inside it; when given, it takes the next class's place. */
   practice?: ReactNode;
+  /** A free account's monthly membership price ("$25"), to make the membership their next step. */
+  membershipPrice?: string | null;
   /** Whether this person has already asked about teacher training. */
   interested?: boolean;
 };
@@ -31,7 +34,20 @@ function greeting(now = new Date()) {
 }
 
 /** Home: what's new from the school, one clear next step, progress at a glance, then your practice. */
-export function HomeDashboard({ level, firstName, announcement, nextClass, continueLesson, hours, assignments, recentClasses, guide, practice, interested = false }: Props) {
+export function HomeDashboard({
+  level,
+  firstName,
+  announcement,
+  nextClass,
+  continueLesson,
+  hours,
+  assignments,
+  recentClasses,
+  guide,
+  practice,
+  interested = false,
+  membershipPrice = null,
+}: Props) {
   const enrolled = level === "trainee" || level === "alumni";
   const invite = level === "free" || level === "member";
 
@@ -43,6 +59,20 @@ export function HomeDashboard({ level, firstName, announcement, nextClass, conti
       </div>
 
       {announcement && <AnnouncementCard a={announcement} />}
+
+      {level === "free" && (
+        <Link href="/app/membership" className="flex flex-col gap-2 rounded-2xl bg-brand p-5 text-white hover:bg-brand-dark">
+          <span className="text-sm text-white/80">You&rsquo;re on a free account · Your next step</span>
+          <span className="text-lg font-medium">
+            {MEMBERSHIP_NAME}
+            {membershipPrice ? ` · ${membershipPrice}/month` : ""}
+          </span>
+          <span className="text-white/90">Every live class free, plus the full video library. Your membership supports scholarships and community outreach.</span>
+          <span className="flex items-center gap-1 self-start rounded-full bg-accent px-3 py-1 text-sm">
+            See membership <Icon name="chevron" className="h-4 w-4" />
+          </span>
+        </Link>
+      )}
 
       {guide}
 

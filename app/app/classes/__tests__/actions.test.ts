@@ -21,7 +21,7 @@ function setup() {
     user: { id: "me", email: "ana@example.com" },
     tables: {
       profiles: [{ id: "me", role: "student", level: "free", full_name: "Ana" }],
-      payment_settings: [{ id: true, class_cents: 1200, workshop_cents: 3500 }],
+      payment_settings: [{ id: true, class_cents: 1200, workshop_cents: 3500, video_cents: 2000 }],
       memberships: [{ user_id: "me", stripe_customer_id: "cus_1", status: null }],
       live_classes: [
         { id: FLOW, title: "Slow flow", kind: "class", price_cents: null, in_person: true, published: true, starts_at: "2099-01-01T15:00:00Z" },
@@ -73,16 +73,17 @@ describe("buyLiveClass", () => {
 });
 
 describe("buyLibraryClass", () => {
-  it("sells a library video at the class price", async () => {
+  it("sells a library video at the video price, not the class price", async () => {
     setup();
-    expect((await buyLibraryClass(YIN, 1200)).ok).toBe(true);
-    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ kind: "library", item_id: YIN, list_cents: "1200" });
+    expect(await buyLibraryClass(YIN, 1200)).toEqual({ ok: false, error: "Please choose $20 or more." });
+    expect((await buyLibraryClass(YIN, 2000)).ok).toBe(true);
+    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ kind: "library", item_id: YIN, list_cents: "2000" });
   });
   it("puts library videos on special too", async () => {
     const f = setup();
     Object.assign(f.tables.payment_settings[0], { special_on: true, special_percent: 50, special_classes: true });
-    await buyLibraryClass(YIN, 600);
-    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ list_cents: "600" });
+    await buyLibraryClass(YIN, 1000);
+    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ list_cents: "1000" });
   });
 });
 
