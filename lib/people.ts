@@ -34,12 +34,12 @@ export function matches(p: PersonSummary, query: string): boolean {
 }
 
 /** The short tags on a person's row. */
-export function tagsFor(p: PersonSummary, cohortName?: string | null): string[] {
+export function tagsFor(p: PersonSummary, cohortName?: string | null, programNames?: Record<string, string>): string[] {
   const tags: string[] = [];
   if (p.role === "admin") tags.push("Admin");
   else if (p.role === "teacher") tags.push("Teacher");
   else tags.push({ free: "Free", member: "Member", trainee: "Trainee", alumni: "Graduate" }[p.level] ?? p.level);
-  if (p.program && (p.level === "trainee" || p.level === "alumni")) tags.push(p.program);
+  if (p.program && (p.level === "trainee" || p.level === "alumni")) tags.push(programNames?.[p.program] ?? p.program);
   if (cohortName) tags.push(cohortName);
   return tags;
 }

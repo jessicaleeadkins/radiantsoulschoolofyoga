@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTrainings } from "@/lib/trainings-data";
+import { trainingLabel } from "@/lib/trainings";
 import { notFound } from "next/navigation";
 import { requireSection } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -41,7 +43,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
               Module {mod.number}: {mod.title}
             </Link>
           ) : (
-            <span>{r.program === "300HR" ? "300-hour" : "200-hour"} training</span>
+            <span>{trainingLabel(await getTrainings(), r.program, true)} training</span>
           )}
           {" · "}
           {lengthLabel(r.minutes)}

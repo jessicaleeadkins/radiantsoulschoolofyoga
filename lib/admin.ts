@@ -6,7 +6,7 @@ const schema = z.object({
   fullName: z.preprocess(blankToNull, z.string().trim().max(120, "Please keep the name under 120 characters.").nullable().default(null)),
   role: z.enum(["student", "teacher", "admin"], { errorMap: () => ({ message: "Pick a role." }) }),
   level: z.enum(["free", "member", "trainee", "alumni"], { errorMap: () => ({ message: "Pick an account level." }) }),
-  program: z.preprocess(blankToNull, z.enum(["200HR", "300HR"]).nullable().default(null)),
+  program: z.preprocess(blankToNull, z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,23}$/, "Pick a program.").nullable().default(null)),
   cohortId: z.preprocess(blankToNull, z.string().uuid("Pick a cohort.").nullable().default(null)),
 });
 

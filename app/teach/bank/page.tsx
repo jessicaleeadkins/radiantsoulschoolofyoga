@@ -3,6 +3,8 @@ import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { BankList, type BankEntry } from "@/app/teach/bank/BankList";
 import { mainButton, muted, pageTitle } from "@/components/ui";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, labelMap } from "@/lib/trainings";
 
 export const metadata = { title: "Content bank" };
 
@@ -23,6 +25,7 @@ export default async function ContentBankPage() {
     supabase.from("assignments").select("track").not("track", "is", null),
   ]);
   const tracks = [...new Set([...(t1 ?? []), ...(t2 ?? [])].map((r) => r.track!).filter(Boolean))].sort();
+  const trainings = await getTrainings();
 
   const placedIn = new Map<string, string[]>();
   for (const p of [...(lessons ?? []), ...(assignments ?? [])]) {
@@ -55,7 +58,16 @@ export default async function ContentBankPage() {
           copy updates. Each module keeps its own order, due date, hours and students&rsquo; work.
         </p>
       </div>
-      <BankList entries={entries} modules={modules ?? []} categories={categories ?? []} tracks={tracks} />
+      <BankList
+        entries={entries}
+        modules={modules ?? []}
+        categories={categories ?? []}
+        tracks={tracks}
+        names={{
+          active: labelMap(activeTrainings(trainings)),
+          short: labelMap(trainings, true),
+        }}
+      />
     </div>
   );
 }

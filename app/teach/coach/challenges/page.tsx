@@ -5,6 +5,8 @@ import { SubNav, REVIEW_PAGES } from "@/components/SubNav";
 import { modeLabel } from "@/lib/coach";
 import { ChallengeForm, PublishToggle } from "./ChallengeForms";
 import { cardFlush, muted, pageTitle, sectionTitle } from "@/components/ui";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, labelMap } from "@/lib/trainings";
 
 /** Teachers set Cue Coach challenges for a cohort or a training, and see how trainees did. */
 export default async function TeachChallengesPage() {
@@ -20,6 +22,8 @@ export default async function TeachChallengesPage() {
     supabase.from("coach_sessions").select("challenge_id, user_id, score").eq("status", "done").not("challenge_id", "is", null),
   ]);
   const cohortName = new Map((cohorts ?? []).map((c) => [c.id, c.name]));
+  const trainings = await getTrainings();
+  const shortName = labelMap(trainings, true);
   const results = new Map<string, Map<string, number>>();
   for (const a of attempts ?? []) {
     if (!a.challenge_id || typeof a.score !== "number") continue;
@@ -35,7 +39,10 @@ export default async function TeachChallengesPage() {
         <h1 className={pageTitle}>Cue Coach challenges</h1>
         <p className={muted}>Set a practice for a cohort or a whole training. Trainees get it in their bell and their Challenges list.</p>
       </div>
-      <ChallengeForm cohorts={(cohorts ?? []).map((c) => ({ id: c.id, name: c.name }))} />
+      <ChallengeForm
+        cohorts={(cohorts ?? []).map((c) => ({ id: c.id, name: c.name }))}
+        trainings={activeTrainings(trainings).map((t) => ({ code: t.code, shortName: t.shortName }))}
+      />
       <section className="flex flex-col gap-3">
         <h2 className={sectionTitle}>Challenges</h2>
         {(challenges ?? []).length === 0 ? (
@@ -50,7 +57,7 @@ export default async function TeachChallengesPage() {
                   <Link href={`/teach/coach/challenges/${c.id}`} className="min-w-0 flex-1">
                     <span className={`block font-medium ${c.published ? "text-brand" : "text-ink/50"}`}>{c.title}</span>
                     <span className="block text-sm text-ink/60">
-                      {modeLabel(c.mode)} · {c.style} · {c.cohort_id ? cohortName.get(c.cohort_id) ?? "Cohort" : `All ${c.program ?? ""} trainees`}
+                      {modeLabel(c.mode)} · {c.style} · {c.cohort_id ? cohortName.get(c.cohort_id) ?? "Cohort" : `Everyone in the ${c.program ? (shortName[c.program] ?? c.program) : "training"}`}
                       {c.due_on ? ` · due ${new Date(`${c.due_on}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}
                     </span>
                     <span className="block text-sm text-ink/70">

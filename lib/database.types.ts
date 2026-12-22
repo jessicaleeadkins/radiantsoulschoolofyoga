@@ -242,7 +242,7 @@ export type Database = {
           id: string
           minutes: number
           module_id: string | null
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           published: boolean
           recorded_on: string | null
           sort: number
@@ -257,7 +257,7 @@ export type Database = {
           id?: string
           minutes: number
           module_id?: string | null
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           published?: boolean
           recorded_on?: string | null
           sort?: number
@@ -272,7 +272,7 @@ export type Database = {
           id?: string
           minutes?: number
           module_id?: string | null
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
           published?: boolean
           recorded_on?: string | null
           sort?: number
@@ -589,7 +589,7 @@ export type Database = {
           number: number
           description: string | null
           opens_on: string | null
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           title: string
         }
         ComputedFields: never
@@ -598,7 +598,7 @@ export type Database = {
           number: number
           description?: string | null
           opens_on?: string | null
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           title: string
         }
         Update: {
@@ -606,7 +606,7 @@ export type Database = {
           number?: number
           description?: string | null
           opens_on?: string | null
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
           title?: string
         }
         Relationships: []
@@ -700,20 +700,20 @@ export type Database = {
           block_id: string
           category_id: string
           id: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
         }
         ComputedFields: never
         Insert: {
           block_id: string
           category_id: string
           id?: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
         }
         Update: {
           block_id?: string
           category_id?: string
           id?: string
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
         }
         Relationships: [
           {
@@ -930,6 +930,60 @@ export type Database = {
         Update: { user_id?: string; class_id?: string; created_at?: string }
         Relationships: []
       }
+      trainings: {
+        Row: {
+          archived_at: string | null
+          ce_hours: number | null
+          code: string
+          created_at: string
+          created_by: string | null
+          description: string
+          hours: number | null
+          kind: string
+          member_percent: number | null
+          name: string
+          open_for_signup: boolean
+          pacing: string
+          price_cents: number | null
+          short_name: string
+          sort: number
+        }
+        Insert: {
+          archived_at?: string | null
+          ce_hours?: number | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          hours?: number | null
+          kind?: string
+          member_percent?: number | null
+          name: string
+          open_for_signup?: boolean
+          pacing?: string
+          price_cents?: number | null
+          short_name: string
+          sort?: number
+        }
+        Update: {
+          archived_at?: string | null
+          ce_hours?: number | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          hours?: number | null
+          kind?: string
+          member_percent?: number | null
+          name?: string
+          open_for_signup?: boolean
+          pacing?: string
+          price_cents?: number | null
+          short_name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
       training_breaks: {
         Row: {
           created_at: string
@@ -1016,7 +1070,7 @@ export type Database = {
           class_level: string
           pose: string | null
           theme: string | null
-          program: Database["public"]["Enums"]["program_code"] | null
+          program: string | null
           cohort_id: string | null
           due_on: string | null
           published: boolean
@@ -1033,7 +1087,7 @@ export type Database = {
           class_level?: string
           pose?: string | null
           theme?: string | null
-          program?: Database["public"]["Enums"]["program_code"] | null
+          program?: string | null
           cohort_id?: string | null
           due_on?: string | null
           published?: boolean
@@ -1307,7 +1361,7 @@ export type Database = {
         Row: {
           id: string
           user_id: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           cohort_id: string | null
           plan: string
           note: string | null
@@ -1323,7 +1377,7 @@ export type Database = {
         Insert: {
           id?: string
           user_id: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           cohort_id?: string | null
           plan: string
           note?: string | null
@@ -1338,7 +1392,7 @@ export type Database = {
         Update: {
           id?: string
           user_id?: string
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
           cohort_id?: string | null
           plan?: string
           note?: string | null
@@ -1364,7 +1418,7 @@ export type Database = {
           ends_on: string | null
           id: string
           name: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           starts_on: string | null
         }
         ComputedFields: never
@@ -1372,14 +1426,14 @@ export type Database = {
           ends_on?: string | null
           id?: string
           name: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           starts_on?: string | null
         }
         Update: {
           ends_on?: string | null
           id?: string
           name?: string
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
           starts_on?: string | null
         }
         Relationships: []
@@ -1394,7 +1448,7 @@ export type Database = {
           logged_on: string
           minutes: number
           note: string | null
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           recording_id: string | null
           request_id: string
           reviewed_by: string | null
@@ -1412,7 +1466,7 @@ export type Database = {
           minutes: number
           note?: string | null
           recording_id?: string | null
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           request_id: string
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["log_status"]
@@ -1428,7 +1482,7 @@ export type Database = {
           minutes?: number
           note?: string | null
           recording_id?: string | null
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
           request_id?: string
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["log_status"]
@@ -1474,7 +1528,7 @@ export type Database = {
           level: Database["public"]["Enums"]["account_level"]
           menu_tabs: string[] | null
           modules_paused: boolean
-          program: Database["public"]["Enums"]["program_code"] | null
+          program: string | null
           role: Database["public"]["Enums"]["user_role"]
           teach_menu_tabs: string[] | null
           welcome_seen_at: string | null
@@ -1497,7 +1551,7 @@ export type Database = {
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
-          program?: Database["public"]["Enums"]["program_code"] | null
+          program?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           teach_menu_tabs?: string[] | null
           welcome_seen_at?: string | null
@@ -1519,7 +1573,7 @@ export type Database = {
           level?: Database["public"]["Enums"]["account_level"]
           menu_tabs?: string[] | null
           modules_paused?: boolean
-          program?: Database["public"]["Enums"]["program_code"] | null
+          program?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           teach_menu_tabs?: string[] | null
           welcome_seen_at?: string | null
@@ -1596,7 +1650,7 @@ export type Database = {
           id: string
           min_minutes: number
           name: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           sort: number
         }
         ComputedFields: never
@@ -1604,14 +1658,14 @@ export type Database = {
           id?: string
           min_minutes: number
           name: string
-          program: Database["public"]["Enums"]["program_code"]
+          program: string
           sort: number
         }
         Update: {
           id?: string
           min_minutes?: number
           name?: string
-          program?: Database["public"]["Enums"]["program_code"]
+          program?: string
           sort?: number
         }
         Relationships: []
@@ -1623,9 +1677,9 @@ export type Database = {
     Functions: {
       assignment_credits: {
         Args: { p_user: string }
-        Returns: { category_id: string; minutes: number; program: Database["public"]["Enums"]["program_code"] }[]
+        Returns: { category_id: string; minutes: number; program: string }[]
       }
-      can_access_program: { Args: { p: Database["public"]["Enums"]["program_code"] }; Returns: boolean }
+      can_access_program: { Args: { p: string }; Returns: boolean }
       has_membership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       sign_in_gate: { Args: { p_email: string; p_name?: string }; Returns: string }
@@ -1702,7 +1756,6 @@ export type Database = {
       library_access: "free" | "members"
       log_kind: "class" | "meditation" | "self_practice" | "teaching" | "recording"
       log_status: "pending" | "approved" | "rejected"
-      program_code: "200HR" | "300HR"
       submission_status: "submitted" | "passed" | "needs_revision"
       user_role: "student" | "teacher" | "admin"
     }
@@ -1733,7 +1786,6 @@ export const Constants = {
       library_access: ["free", "members"],
       log_kind: ["class", "meditation", "self_practice", "teaching", "recording"],
       log_status: ["pending", "approved", "rejected"],
-      program_code: ["200HR", "300HR"],
       submission_status: ["submitted", "passed", "needs_revision"],
       user_role: ["student", "teacher", "admin"],
     },

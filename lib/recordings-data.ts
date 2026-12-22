@@ -2,7 +2,7 @@ import type { Recording } from "@/lib/recordings";
 
 type Row = {
   id: string;
-  program: "200HR" | "300HR";
+  program: string;
   module_id: string | null;
   title: string;
   description: string;

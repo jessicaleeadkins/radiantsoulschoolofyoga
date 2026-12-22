@@ -13,7 +13,7 @@ const MODES = [
   { value: "dharma", label: "Dharma talk" },
 ];
 
-export function ChallengeForm({ cohorts }: { cohorts: { id: string; name: string }[] }) {
+export function ChallengeForm({ cohorts, trainings }: { cohorts: { id: string; name: string }[]; trainings: { code: string; shortName: string }[] }) {
   const router = useRouter();
   const [mode, setMode] = useState("cue");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -72,9 +72,12 @@ export function ChallengeForm({ cohorts }: { cohorts: { id: string; name: string
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-brand">For</span>
-          <select name="audience" defaultValue="200HR" className={field}>
-            <option value="200HR">All 200HR trainees</option>
-            <option value="300HR">All 300HR trainees</option>
+          <select name="audience" defaultValue={trainings[0]?.code} className={field}>
+            {trainings.map((t) => (
+              <option key={t.code} value={t.code}>
+                Everyone in the {t.shortName}
+              </option>
+            ))}
             {cohorts.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

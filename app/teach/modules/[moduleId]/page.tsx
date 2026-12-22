@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTrainings } from "@/lib/trainings-data";
+import { labelMap, trainingLabel } from "@/lib/trainings";
 import { notFound } from "next/navigation";
 import { RecordingsManager } from "@/app/teach/recordings/RecordingsManager";
 import { RECORDING_COLUMNS, toRecording } from "@/lib/recordings-data";
@@ -16,6 +18,8 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   const { moduleId } = await params;
   await requireStaff();
   const supabase = await createServerClient();
+  const trainings = await getTrainings();
+  const shortName = labelMap(trainings, true);
 
   const { data: mod } = await supabase.from("modules").select("id, program, number, title, description").eq("id", moduleId).maybeSingle();
   if (!mod) notFound();
@@ -37,7 +41,10 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   const otherModules = (allModules ?? [])
     .filter((m) => m.id !== mod.id)
     .sort((a, b) => Number(b.program === mod.program) - Number(a.program === mod.program))
-    .map((m) => ({ id: m.id, label: `${m.program} · Module ${m.number}: ${m.title}` }));
+    .map((m) => ({
+      id: m.id,
+      label: `${shortName[m.program] ?? m.program} · Module ${m.number}: ${m.title}`,
+    }));
 
   const keyFor = new Map((keys ?? []).map((k) => [k.question_id, k]));
   const quizFor = (lessonId: string): QuizDraft[] =>
@@ -60,11 +67,17 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   const forIds = [...new Set([...(lessons ?? []), ...(assignments ?? [])].map((i) => i.only_for).filter((x): x is string => Boolean(x)))];
   const { data: forPeople } = forIds.length
     ? await supabase.from("profiles").select("id, full_name, email").in("id", forIds)
-    : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
+    : {
+        data: [] as {
+          id: string;
+          full_name: string | null;
+          email: string | null;
+        }[],
+      };
   const forName = new Map((forPeople ?? []).map((p) => [p.id, p.full_name || p.email || "one student"]));
   const tags = (i: { track: string | null; only_for: string | null }) =>
     `${i.track ? ` · Track: ${i.track}` : ""}${i.only_for ? ` · Only for ${forName.get(i.only_for) ?? "one student"}` : ""}`;
-  const programName = mod.program === "200HR" ? "Radiance (200HR)" : "Embodiment (300HR)";
+  const programName = trainingLabel(trainings, mod.program);
 
   // Steps from the content bank: the other modules each one is in.
   const lessonBanks = [...new Set((lessons ?? []).map((l) => l.bank_id).filter((x): x is string => Boolean(x)))];
@@ -72,12 +85,16 @@ export default async function ModuleEditorPage({ params }: { params: Promise<{ m
   const [{ data: lessonCopies }, { data: assignmentCopies }] = await Promise.all([
     lessonBanks.length
       ? supabase.from("lessons").select("bank_id, module_id").in("bank_id", lessonBanks).neq("module_id", mod.id)
-      : Promise.resolve({ data: [] as { bank_id: string | null; module_id: string }[] }),
+      : Promise.resolve({
+          data: [] as { bank_id: string | null; module_id: string }[],
+        }),
     assignmentBanks.length
       ? supabase.from("assignments").select("bank_id, module_id").in("bank_id", assignmentBanks).neq("module_id", mod.id)
-      : Promise.resolve({ data: [] as { bank_id: string | null; module_id: string }[] }),
+      : Promise.resolve({
+          data: [] as { bank_id: string | null; module_id: string }[],
+        }),
   ]);
-  const moduleLabel = new Map((allModules ?? []).map((m) => [m.id, `${m.program === "200HR" ? "200-hour" : "300-hour"} Module ${m.number}`]));
+  const moduleLabel = new Map((allModules ?? []).map((m) => [m.id, `${shortName[m.program] ?? m.program} Module ${m.number}`]));
   const elsewhere = (copies: { bank_id: string | null; module_id: string }[] | null, bankId: string) =>
     [...new Set((copies ?? []).filter((c) => c.bank_id === bankId).map((c) => c.module_id))].map((id) => ({ id, label: moduleLabel.get(id) ?? "another module" }));
   const sharedTag = (n: number) => (n > 0 ? ` · Shared with ${n} other ${n === 1 ? "module" : "modules"}` : "");

@@ -7,6 +7,7 @@ import { toEmbedUrl } from "@/lib/embeds";
 import { assignmentError, assignmentFields, contentSchema as schema, lessonUrl, optionalInt, type ContentInput } from "@/lib/content-input";
 import { ONLY_TEACHERS, isStaffRoleName, whoAmI } from "@/lib/staff";
 import { movedOrder, movedToPosition } from "@/lib/training";
+import { pickedCategory } from "@/lib/trainings";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -98,7 +99,7 @@ export async function addContent(input: unknown): Promise<Result> {
   const legacyCategory = v.type === "assignment" ? (v.categoryId ?? null) : null;
   // One category per training; a single-module form may still send the older single "categoryId".
   const categoryFor = (program: string | undefined) =>
-    (program === "300HR" ? targets.data.categoryId300 : targets.data.categoryId200) ?? (moduleIds.length === 1 ? legacyCategory : null) ?? null;
+    pickedCategory(input, program) ?? (moduleIds.length === 1 ? legacyCategory : null) ?? null;
 
   const { data: bank, error: bankError } = await supabase.from("content_bank").insert(bankRow(v, checked.url, me!.id) as never).select("id").single();
   if (bankError || !bank) return failed(bankError ?? { message: "no bank row", code: "" });

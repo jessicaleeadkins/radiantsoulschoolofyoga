@@ -9,7 +9,7 @@ import { card, cardFlush, field } from "@/components/ui";
 type Row = PersonSummary & { cohortName: string | null };
 
 /** Everyone, searchable and filtered; each row opens that person's page. */
-export function PeopleList({ people, initialQuery = "" }: { people: Row[]; initialQuery?: string }) {
+export function PeopleList({ people, initialQuery = "", programNames }: { people: Row[]; initialQuery?: string; programNames?: Record<string, string> }) {
   const searchId = useId();
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<PeopleFilter>("all");
@@ -60,7 +60,7 @@ export function PeopleList({ people, initialQuery = "" }: { people: Row[]; initi
                   <span className="block truncate text-sm text-ink/60">{p.email}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     {p.disabled_at && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900">Turned off</span>}
-                    {tagsFor(p, p.cohortName).map((t) => (
+                    {tagsFor(p, p.cohortName, programNames).map((t) => (
                       <span key={t} className="rounded-full bg-sand-light px-2 py-0.5 text-xs text-ink/80">
                         {t}
                       </span>

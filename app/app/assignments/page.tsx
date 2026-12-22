@@ -4,7 +4,7 @@ import { kindLabel } from "@/lib/guided";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadTraining } from "@/lib/training-data";
 import { todayInSchoolTz } from "@/lib/practice";
-import { PROGRAMS } from "@/lib/programs";
+import { trainingInfo } from "@/lib/trainings-data";
 import { SUBMISSION_LABEL, opensLabel, summarizeAssignments } from "@/lib/training";
 import { card, mainButton } from "@/components/ui";
 
@@ -25,7 +25,7 @@ export default async function MyAssignments() {
         <p>
           {isStaffRole(profile.role)
             ? "Assignments show here for enrolled students. To see a student's, open Teach, then Users, then View as."
-            : "Your readings and reflections open here once you're enrolled in Radiance (200HR) or Embodiment (300HR)."}
+            : "Your readings and reflections open here once you're enrolled in a training."}
         </p>
         <Link href="/app" className={mainButton}>
           Back to home
@@ -46,7 +46,7 @@ export default async function MyAssignments() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-accent">{PROGRAMS[profile.program].name}</p>
+        <p className="text-accent">{(await trainingInfo(profile.program)).name}</p>
         <h1 className="text-2xl font-medium text-brand">My Assignments</h1>
       </div>
 

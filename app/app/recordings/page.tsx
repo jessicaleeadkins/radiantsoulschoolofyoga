@@ -4,6 +4,8 @@ import { RecordingList } from "@/components/RecordingList";
 import { RECORDING_COLUMNS, toRecording } from "@/lib/recordings-data";
 import { myRecordingHours } from "@/lib/recordings-server";
 import { card, muted, pageTitle } from "@/components/ui";
+import { getTrainings } from "@/lib/trainings-data";
+import { trainingLabel } from "@/lib/trainings";
 
 export const metadata = { title: "Recorded lectures" };
 
@@ -17,9 +19,12 @@ export default async function RecordingsPage() {
     myRecordingHours(supabase, profile.id),
   ]);
   const recordings = (rows ?? []).map(toRecording);
-  const programs = (["200HR", "300HR"] as const).filter((p) => recordings.some((r) => r.program === p));
+  const trainings = await getTrainings();
+  const programs = [...trainings.map((t) => t.code), ...recordings.map((r) => r.program)]
+    .filter((p, i, all) => all.indexOf(p) === i)
+    .filter((p) => recordings.some((r) => r.program === p));
   const both = programs.length > 1;
-  const trainingName = (p: string) => (p === "300HR" ? "300-hour" : "200-hour");
+  const trainingName = (p: string) => trainingLabel(trainings, p, true);
   // Each training's recordings for the whole training first, then each module's, in module order.
   const groups = programs.flatMap((p) => [
     { key: `${p}-all`, title: both ? `${trainingName(p)} · Whole training` : "For the whole training", items: recordings.filter((r) => r.program === p && !r.moduleId) },

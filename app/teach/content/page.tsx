@@ -5,17 +5,18 @@ import { pickCohort } from "@/lib/cohorts";
 import { todayInSchoolTz } from "@/lib/practice";
 import { CohortPicker, CurriculumList, AddModuleForm } from "./CurriculumList";
 import { card, mainButton, muted, pageTitle, secondaryButton } from "@/components/ui";
-
-const PROGRAMS = [
-  { code: "200HR", label: "Radiance (200HR)" },
-  { code: "300HR", label: "Embodiment (300HR)" },
-] as const;
+import { TrainingPills } from "@/components/TrainingPills";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, pickTraining } from "@/lib/trainings";
 
 /** Curriculum: one program's modules, with each one's open date for the chosen cohort. */
 export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ program?: string; cohort?: string }> }) {
   const asked = await searchParams;
-  await requireStaff();
-  const program = asked.program === "300HR" ? "300HR" : "200HR";
+  const me = await requireStaff();
+  const trainings = await getTrainings();
+  const chosen = pickTraining(trainings, asked.program);
+  const program = chosen?.code ?? "200HR";
+  const selfPaced = chosen?.pacing === "self_paced";
   const supabase = await createServerClient();
 
   const [{ data: modules }, { data: cohorts }, { data: lessons }, { data: assignments }] = await Promise.all([
@@ -43,8 +44,11 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
           <Link href="/teach/reading" className={secondaryButton}>
             Reading library
           </Link>
-          <Link href="/teach/recordings" className={secondaryButton}>
+          <Link href={`/teach/recordings?program=${program}`} className={secondaryButton}>
             Recorded lectures
+          </Link>
+          <Link href="/teach/trainings" className={secondaryButton}>
+            {me.role === "admin" ? "Trainings" : "All trainings"}
           </Link>
           <Link href={`/teach/content/add`} className={mainButton}>
             Add content
@@ -52,21 +56,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
         </span>
       </div>
 
-      <nav aria-label="Program">
-        <ul className="inline-flex gap-1 rounded-full bg-sand-light p-1 text-sm">
-          {PROGRAMS.map((p) => (
-            <li key={p.code}>
-              <Link
-                href={`/teach/content?program=${p.code}`}
-                aria-current={p.code === program ? "page" : undefined}
-                className={`block min-h-10 rounded-full px-4 py-2 ${p.code === program ? "bg-white font-medium text-brand shadow-sm" : "text-ink/70 hover:text-brand"}`}
-              >
-                {p.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <TrainingPills trainings={activeTrainings(trainings)} current={program} href={(code) => `/teach/content?program=${code}`} label="Program" />
 
       <section className={`${card} flex flex-col gap-3`} aria-label="Cohort">
         {cohort ? (
@@ -76,7 +66,11 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
             cohorts={(cohorts ?? []).filter((c) => c.program === program).map((c) => ({ id: c.id, name: c.name }))}
           />
         ) : (
-          <p className={muted}>No cohorts for this program yet. Create one to set when its modules open.</p>
+          <p className={muted}>
+            {selfPaced
+              ? "Self-paced: every module is open from the start. Add a cohort only if you also run this training with a group."
+              : "No cohorts for this program yet. Create one to set when its modules open."}
+          </p>
         )}
         <div className="flex flex-wrap gap-2">
           <Link href={`/teach/cohorts?program=${program}#new`} className={secondaryButton}>
@@ -94,7 +88,11 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
       <CurriculumList
         cohort={cohort ? { id: cohort.id, name: cohort.name } : null}
         today={todayInSchoolTz(new Date())}
-        modules={(modules ?? []).map((m) => ({ ...m, count: counts.get(m.id) ?? 0, opensOn: dateFor.get(m.id) ?? null }))}
+        modules={(modules ?? []).map((m) => ({
+          ...m,
+          count: counts.get(m.id) ?? 0,
+          opensOn: dateFor.get(m.id) ?? null,
+        }))}
       />
       <AddModuleForm program={program} />
     </div>

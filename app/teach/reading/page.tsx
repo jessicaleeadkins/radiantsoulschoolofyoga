@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTrainings } from "@/lib/trainings-data";
+import { activeTrainings, labelMap } from "@/lib/trainings";
 import { requireStaff } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { AddReadingForm, ReadingAdminList } from "@/app/teach/reading/ReadingAdmin";
@@ -18,6 +20,13 @@ export default async function TeachReadingPage() {
       .order("title"),
     supabase.from("modules").select("id, program, number, title").order("program").order("number"),
   ]);
+  const trainings = await getTrainings();
+  const active = activeTrainings(trainings);
+  const choices = {
+    choices: active.map((t) => ({ code: t.code, shortName: t.shortName })),
+    names: labelMap(trainings, true),
+  };
+  const live = (modules ?? []).filter((m) => active.some((t) => t.code === m.program));
 
   return (
     <div className="flex flex-col gap-8">
@@ -30,10 +39,10 @@ export default async function TeachReadingPage() {
           The student manual and books for each training. Students and graduates of that training see them under Training → Reading.
         </p>
       </div>
-      <AddReadingForm modules={modules ?? []} />
+      <AddReadingForm modules={live} trainings={choices} />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Readings</h2>
-        <ReadingAdminList rows={rows ?? []} modules={modules ?? []} />
+        <ReadingAdminList rows={rows ?? []} modules={live} trainings={choices} />
       </section>
     </div>
   );
