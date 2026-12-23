@@ -2,12 +2,13 @@ import { SectionTabs } from "@/components/SectionTabs";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { ClassCard } from "@/components/ClassCard";
-import { card, muted, pageTitle, sectionTitle } from "@/components/ui";
+import { card, muted, pageTitle } from "@/components/ui";
 import Link from "next/link";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
-import { LockedClass } from "./LockedClass";
+import { untilLabel } from "@/lib/rentals";
+import { dollars } from "@/lib/stripe-form";
 import { FavoriteButton } from "./FavoriteButton";
 import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
 
@@ -37,18 +38,20 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const favorite = new Set((faves ?? []).map((f) => f.class_id));
   const showFavorites = Boolean(onlyFavorites) && fullAccess;
   const list = (classes ?? []).filter((c) => !showFavorites || favorite.has(c.id));
-  // What isn't unlocked yet, to buy one at a time.
-  let locked: { id: string; title: string; duration_minutes: number | null; style: string | null }[] = [];
-  let classPrice = 0;
-  let sale: { price: number; was: number | null; name: string | null } = { price: 0, was: null, name: null };
+  // A free account sees every video in the library; the ones it hasn't bought are locked, and open a preview.
+  const urlFor = new Map((classes ?? []).map((c) => [c.id, c.url]));
+  let catalog: { id: string; title: string; description: string | null; duration_minutes: number | null; style: string | null; created_at: string; unlocked: boolean; watch_until: string | null }[] = [];
+  let prices: { rent: number; own: number } | null = null;
   if (!fullAccess) {
-    const [catalog, settings] = await Promise.all([
-      supabase.rpc("library_catalog"),
-      supabase.from("payment_settings").select("*").maybeSingle(),
-    ]);
-    locked = (catalog.data ?? []).filter((c) => !c.unlocked);
-    sale = classSale(settings.data?.video_cents ?? 0, settings.data as PricingSettings | null, easternToday());
-    classPrice = sale.price;
+    const [cat, settings] = await Promise.all([supabase.rpc("library_catalog"), supabase.from("payment_settings").select("*").maybeSingle()]);
+    catalog = [...(cat.data ?? [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    const s = settings.data as PricingSettings | null;
+    if (settings.data) {
+      prices = {
+        rent: classSale(settings.data.video_rental_cents, s, easternToday()).price,
+        own: classSale(settings.data.video_cents, s, easternToday()).price,
+      };
+    }
   }
 
   return (
@@ -65,8 +68,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       )}
       {!fullAccess && (
         <p className={`${card} text-sm`}>
-          The video library is for members: the {MEMBERSHIP_NAME} ({MEMBERSHIP_INCLUDES}). Or buy any video below to watch as often as you
-          like.{" "}
+          The video library is for members: the {MEMBERSHIP_NAME} ({MEMBERSHIP_INCLUDES}).
+          {prices ? ` On a free account, tap any video to watch it for 48 hours (${dollars(prices.rent)}) or keep it (${dollars(prices.own)}).` : ""}{" "}
           <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
             See membership
           </Link>
@@ -89,7 +92,23 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           ))}
         </nav>
       )}
-      {list.length === 0 ? (
+      {!fullAccess ? (
+        catalog.length === 0 ? (
+          <p>New classes are on their way.</p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:-mx-32 lg:grid-cols-4">
+            {catalog.map((c) => (
+              <li key={c.id}>
+                <ClassCard
+                  c={{ ...c, url: c.unlocked ? (urlFor.get(c.id) ?? null) : null }}
+                  locked={!c.unlocked}
+                  badge={c.watch_until ? `Until ${untilLabel(c.watch_until)}` : c.unlocked ? "Yours" : null}
+                />
+              </li>
+            ))}
+          </ul>
+        )
+      ) : list.length === 0 ? (
         <p>{showFavorites ? "Tap the heart on any class to keep it here." : "New classes are on their way."}</p>
       ) : (
         // Small cards: 2 across on phones, 3 on tablets, 4 on laptops (the grid widens past the reading column there).
@@ -101,16 +120,6 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             </li>
           ))}
         </ul>
-      )}
-      {locked.length > 0 && classPrice > 0 && stripeReady() && (
-        <section className="flex flex-col gap-3">
-          <h2 className={sectionTitle}>More in the library</h2>
-          <ul className="flex flex-col gap-2">
-            {locked.map((c) => (
-              <LockedClass key={c.id} id={c.id} title={c.title} minutes={c.duration_minutes} style={c.style} price={classPrice} was={sale.was} saleName={sale.name} />
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   );

@@ -118,8 +118,8 @@ export async function giveBackSpot(classId: string): Promise<Done> {
   return { ok: true };
 }
 
-/** Buy one video from the class library, for people who aren't members. */
-export async function buyLibraryClass(libraryId: string, amountCents: number): Promise<Result> {
+/** Buy one video from the class library, for people who aren't members: watch it for 48 hours, or keep it. */
+export async function buyLibraryClass(libraryId: string, amountCents: number, option: "own" | "rent" = "own"): Promise<Result> {
   if (!stripeReady()) return NOT_READY;
   const supabase = await createServerClient();
   const [{ data: catalog }, { data: settings }] = await Promise.all([
@@ -128,8 +128,17 @@ export async function buyLibraryClass(libraryId: string, amountCents: number): P
   ]);
   const video = (catalog ?? []).find((v) => v.id === libraryId);
   if (!video || !settings) return { ok: false, error: "We couldn't find that class." };
-  const list = classSale(settings.video_cents, settings as PricingSettings, easternToday()).price;
+  const rent = option === "rent";
+  const list = classSale(rent ? settings.video_rental_cents : settings.video_cents, settings as PricingSettings, easternToday()).price;
   const amount = chosenAmount(Number(amountCents), list);
   if (amount === null) return { ok: false, error: `Please choose ${dollars(list)} or more.` };
-  return checkout({ name: video.title, description: "Unlimited watching of this class video", amount, list, kind: "library", itemId: video.id, returnPath: "/app/library" });
+  return checkout({
+    name: video.title,
+    description: rent ? "Watch this class video as often as you like for 48 hours" : "Keep this class video: watch it as often as you like, for good",
+    amount,
+    list,
+    kind: rent ? "library_rental" : "library",
+    itemId: video.id,
+    returnPath: `/app/library/${video.id}`,
+  });
 }

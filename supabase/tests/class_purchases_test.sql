@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(9);
+select plan(15);
 
 insert into private.app_secrets (name, value) values ('stripe_sync', 'test-sync-secret')
   on conflict (name) do update set value = excluded.value;
@@ -14,7 +14,9 @@ update public.profiles set level = 'member' where id = '00000000-0000-0000-0000-
 
 insert into public.library_classes (id, title, url, access) values
   ('00000000-0000-0000-0000-00000000aa01', 'Recording', 'https://youtu.be/rec', 'members'),
-  ('00000000-0000-0000-0000-00000000aa02', 'Yin flow', 'https://youtu.be/yin', 'members');
+  ('00000000-0000-0000-0000-00000000aa02', 'Yin flow', 'https://youtu.be/yin', 'members'),
+  ('00000000-0000-0000-0000-00000000aa03', 'Free sampler', 'https://youtu.be/free', 'free'),
+  ('00000000-0000-0000-0000-00000000aa04', 'Hip opener', 'https://youtu.be/hip', 'members');
 insert into public.live_classes (id, title, starts_at, access, kind, recording_class_id) values
   ('00000000-0000-0000-0000-00000000cc01', 'Slow flow', now() + interval '1 day', 'members', 'class', '00000000-0000-0000-0000-00000000aa01'),
   ('00000000-0000-0000-0000-00000000cc02', 'Backbend workshop', now() + interval '2 days', 'members', 'workshop', null);
@@ -27,15 +29,27 @@ select public.stripe_sync_purchase('test-sync-secret', 'cs_a', '00000000-0000-00
 select public.stripe_sync_purchase('test-sync-secret', 'cs_b', '00000000-0000-0000-0000-0000000000b1', 'library',
   '00000000-0000-0000-0000-00000000aa02', null, 1200, 1200);
 
+select public.stripe_sync_purchase('test-sync-secret', 'cs_r', '00000000-0000-0000-0000-0000000000b1', 'library_rental',
+  '00000000-0000-0000-0000-00000000aa04', null, 1200, 1200);
+-- An old rental that has run out.
+insert into public.purchases (stripe_session_id, user_id, kind, item_id, amount_cents, expires_at)
+  values ('cs_old', '00000000-0000-0000-0000-0000000000a1', 'library_rental', '00000000-0000-0000-0000-00000000aa04', 1200, now() - interval '1 hour');
+select ok((select expires_at between now() + interval '47 hours' and now() + interval '49 hours' from public.purchases where stripe_session_id = 'cs_r'),
+  'a rental lasts 48 hours');
+
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa03'), 0,
+  'on a free account even videos marked free are locked');
+select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa04'), 0,
+  'a rental that ran out no longer plays');
 select is((select array_agg(class_id::text) from public.live_class_links), array['00000000-0000-0000-0000-00000000cc01'],
   'buying a class gives its join link, and only that one');
 select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa01'), 1,
   'and its recording afterward');
 select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa02'), 0,
   'but not other members'' videos');
-select is((select count(*)::int from public.library_catalog()), 2, 'everyone can see what the library offers');
+select is((select count(*)::int from public.library_catalog()), 4, 'everyone can see what the library offers');
 select ok((select bool_and(not unlocked) from public.library_catalog() where id = '00000000-0000-0000-0000-00000000aa02'),
   'marked as locked until bought');
 
@@ -43,10 +57,15 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","r
 select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa02'), 1,
   'buying a library video unlocks it');
 select is((select count(*)::int from public.live_class_links), 0, 'a free account without purchases joins nothing');
+select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa04'), 1, 'a rental plays while it lasts');
+select ok((select unlocked and watch_until > now() from public.library_catalog() where id = '00000000-0000-0000-0000-00000000aa04'),
+  'the catalog says until when');
+select ok((select unlocked and watch_until is null from public.library_catalog() where id = '00000000-0000-0000-0000-00000000aa02'),
+  'a video bought to keep has no end');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 select is((select count(*)::int from public.live_class_links), 2, 'members join classes and workshops without paying');
-select is((select count(*)::int from public.library_classes), 2, 'members see the whole library');
+select is((select count(*)::int from public.library_classes), 4, 'members see the whole library');
 reset role;
 select * from finish();
 rollback;

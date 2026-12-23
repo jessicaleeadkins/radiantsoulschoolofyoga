@@ -73,6 +73,7 @@ export async function savePrices(input: Record<string, unknown>): Promise<Result
       class_cents: classPrice,
       workshop_cents: workshopPrice,
       ...(c("videoPrice") !== null ? { video_cents: c("videoPrice")! } : {}),
+      ...(c("rentalPrice") !== null ? { video_rental_cents: c("rentalPrice")! } : {}),
       ytt200_full_cents: c("ytt200Full"),
       ytt200_deposit_cents: c("ytt200Deposit"),
       ytt200_plan_months: months(input.ytt200Months),

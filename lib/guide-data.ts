@@ -46,8 +46,15 @@ export async function loadGuideSeen(supabase: Client, me: Profile, audience: Aud
     any(mine("purchases").in("kind", ["class", "workshop"])),
     any(mine("forum_posts", "author_id")),
   ]);
-  const common = { notifications: n, menu: me.menu_tabs !== null, classes: reserved || bought, community: posted };
-  if (audience === "member") return { ...common, membership: me.level !== "free" };
+  const common = { notifications: n, menu: me.menu_tabs !== null, classes: reserved || bought, community: posted, ask: posted };
+  if (audience === "free") {
+    const video = await any(mine("purchases").in("kind", ["library", "library_rental"]));
+    return { ...common, preview: video, membership: me.level !== "free" };
+  }
+  if (audience === "member") {
+    const favorite = await any(mine("library_favorites"));
+    return { ...common, library: favorite, practice_goal: me.practice_goal !== null };
+  }
 
   const [opened, sent, returned, coached, logged] = await Promise.all([
     any(mine("lesson_progress")),
@@ -56,5 +63,5 @@ export async function loadGuideSeen(supabase: Client, me: Profile, audience: Aud
     any(mine("coach_sessions").eq("status", "done")),
     any(mine("practice_logs")),
   ]);
-  return { ...common, module: opened, submit: sent, feedback: returned, coach: coached, hours: logged };
+  return { ...common, module: opened, submit: sent, feedback: returned, coach: coached, hours: logged, study_goal: me.study_goal !== null };
 }
