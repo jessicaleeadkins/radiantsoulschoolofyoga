@@ -357,6 +357,8 @@ const librarySchema = z.object({
   access: z.enum(["free", "members"]).default("members"),
 });
 
+const FREE_LIMIT = "Up to 5 videos can be free at once. Make another one members-only first.";
+
 /** A class for the video library (classes only, not school lectures). */
 export async function addLibraryClass(input: unknown): Promise<Result> {
   const supabase = await createServerClient();
@@ -377,7 +379,7 @@ export async function addLibraryClass(input: unknown): Promise<Result> {
     access: v.access,
     created_by: me!.id,
   });
-  if (error) return failed(error);
+  if (error) return error.code === "23514" ? { ok: false, error: FREE_LIMIT } : failed(error);
   revalidatePath("/teach/library");
   revalidatePath("/app/library");
   return { ok: true };
@@ -409,7 +411,7 @@ export async function updateLibraryClass(classId: string, input: unknown): Promi
       ...(v.access ? { access: v.access } : {}),
     })
     .eq("id", classId);
-  if (error) return failed(error);
+  if (error) return error.code === "23514" ? { ok: false, error: FREE_LIMIT } : failed(error);
   revalidatePath("/teach/library");
   revalidatePath("/app/library");
   return { ok: true };

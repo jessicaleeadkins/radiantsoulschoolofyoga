@@ -40,11 +40,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const list = (classes ?? []).filter((c) => !showFavorites || favorite.has(c.id));
   // A free account sees every video in the library; the ones it hasn't bought are locked, and open a preview.
   const urlFor = new Map((classes ?? []).map((c) => [c.id, c.url]));
-  let catalog: { id: string; title: string; description: string | null; duration_minutes: number | null; style: string | null; created_at: string; unlocked: boolean; watch_until: string | null }[] = [];
+  let catalog: { id: string; title: string; description: string | null; duration_minutes: number | null; style: string | null; created_at: string; access: string; unlocked: boolean; watch_until: string | null }[] = [];
   let prices: { rent: number; own: number } | null = null;
   if (!fullAccess) {
     const [cat, settings] = await Promise.all([supabase.rpc("library_catalog"), supabase.from("payment_settings").select("*").maybeSingle()]);
-    catalog = [...(cat.data ?? [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    // Free videos first, then newest first.
+    catalog = [...(cat.data ?? [])].sort((a, b) => Number(b.access === "free") - Number(a.access === "free") || (a.created_at < b.created_at ? 1 : -1));
     const s = settings.data as PricingSettings | null;
     if (settings.data) {
       prices = {
@@ -69,7 +70,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       {!fullAccess && (
         <p className={`${card} text-sm`}>
           The video library is for members: the {MEMBERSHIP_NAME} ({MEMBERSHIP_INCLUDES}).
-          {prices ? ` On a free account, tap any video to watch it for 48 hours (${dollars(prices.rent)}) or keep it (${dollars(prices.own)}).` : ""}{" "}
+          {" "}Videos marked Free are yours to watch with your account.
+          {prices ? ` Tap any other video to watch it for 48 hours (${dollars(prices.rent)}) or keep it (${dollars(prices.own)}).` : ""}{" "}
           <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
             See membership
           </Link>
@@ -102,7 +104,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                 <ClassCard
                   c={{ ...c, url: c.unlocked ? (urlFor.get(c.id) ?? null) : null }}
                   locked={!c.unlocked}
-                  badge={c.watch_until ? `Until ${untilLabel(c.watch_until)}` : c.unlocked ? "Yours" : null}
+                  badge={c.watch_until ? `Until ${untilLabel(c.watch_until)}` : c.access === "free" ? "Free" : c.unlocked ? "Yours" : null}
                 />
               </li>
             ))}

@@ -299,11 +299,11 @@ const FREE: GuideItem[] = [
   {
     key: "preview",
     section: "library",
-    title: "Preview a class video",
-    why: "See what's in the video library before you choose.",
+    title: "Watch a free video",
+    why: "A few videos are free with your account, and you can preview the rest.",
     steps: [
-      "Tap Classes, then Video library.",
-      "Tap any video to see what it's about.",
+      "Tap Classes, then Video library. Videos marked Free play straight away.",
+      "Tap any other video to see what it's about.",
       "Watch it for 48 hours, or keep it to watch any time.",
     ],
     href: "/app/library",

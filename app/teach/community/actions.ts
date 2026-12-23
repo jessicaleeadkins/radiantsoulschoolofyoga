@@ -292,7 +292,8 @@ export async function addRecording(classId: string, url: string): Promise<Result
     url: clean,
     description: cls.description ?? null,
     duration_minutes: cls.duration_minutes ?? null,
-    access: cls.access,
+    // Recordings go in for members; the teacher can make up to 5 videos free in the library.
+    access: "members",
     created_by: me.id,
   });
   if (error) return failed(error);
