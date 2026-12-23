@@ -21,7 +21,7 @@ function setup() {
     user: { id: "me", email: "ana@example.com" },
     tables: {
       profiles: [{ id: "me", role: "student", level: "free", full_name: "Ana" }],
-      payment_settings: [{ id: true, class_cents: 1200, workshop_cents: 3500, video_cents: 2000 }],
+      payment_settings: [{ id: true, class_cents: 1200, workshop_cents: 3500, video_cents: 2000, video_rental_cents: 1200 }],
       memberships: [{ user_id: "me", stripe_customer_id: "cus_1", status: null }],
       live_classes: [
         { id: FLOW, title: "Slow flow", kind: "class", price_cents: null, in_person: true, published: true, starts_at: "2099-01-01T15:00:00Z" },
@@ -73,6 +73,13 @@ describe("buyLiveClass", () => {
 });
 
 describe("buyLibraryClass", () => {
+  it("rents a video for 48 hours at the rental price", async () => {
+    setup();
+    expect(await buyLibraryClass(YIN, 1000, "rent")).toEqual({ ok: false, error: "Please choose $12 or more." });
+    expect((await buyLibraryClass(YIN, 1200, "rent")).ok).toBe(true);
+    expect(stripe.mock.calls[0][1].metadata).toMatchObject({ kind: "library_rental", item_id: YIN, list_cents: "1200" });
+  });
+
   it("sells a library video at the video price, not the class price", async () => {
     setup();
     expect(await buyLibraryClass(YIN, 1200)).toEqual({ ok: false, error: "Please choose $20 or more." });

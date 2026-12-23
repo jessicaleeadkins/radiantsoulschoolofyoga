@@ -49,13 +49,14 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
 
   const [{ data: membership }, { data: prices }] = await Promise.all([
     supabase.from("memberships").select("status, current_period_end, plan").eq("user_id", profile.id).maybeSingle(),
-    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, video_cents, class_cents").maybeSingle(),
+    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, video_cents, video_rental_cents, class_cents").maybeSingle(),
   ]);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
   const includedByTraining = profile.level === "trainee" || profile.level === "alumni" || isStaffRole(profile.role);
   const free = !memberLive && !includedByTraining;
   const monthly = prices?.membership_monthly_cents ? dollars(prices.membership_monthly_cents) : null;
   const video = prices?.video_cents ? dollars(prices.video_cents) : null;
+  const rental = prices?.video_rental_cents ? dollars(prices.video_rental_cents) : null;
   const dropIn = prices?.class_cents ? dollars(prices.class_cents) : null;
   const renews = membership?.current_period_end
     ? new Date(membership.current_period_end).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
@@ -87,7 +88,9 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
               items={[
                 "The class schedule",
                 dropIn ? `Drop in to a live class for ${dropIn}` : "Drop in to a live class, paying per class",
-                video ? `Buy any video for ${video}: yours to watch as often as you like` : "Buy any video to watch as often as you like",
+                video && rental
+                  ? `Preview any video, then watch it for 48 hours (${rental}) or keep it (${video})`
+                  : "Preview any video, then buy it to watch",
                 "Community",
               ]}
             />
@@ -122,9 +125,9 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
             <p className={muted}>
               Just want one class?{" "}
               <Link href="/app/library" className="font-medium text-brand underline underline-offset-4">
-                Buy a single video for {video}
+                Pick a video
               </Link>{" "}
-              and watch it as often as you like.
+              and watch it for 48 hours{rental ? ` (${rental})` : ""} or keep it ({video}).
             </p>
           )}
         </>

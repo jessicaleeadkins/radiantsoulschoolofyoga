@@ -1,12 +1,13 @@
 // The welcome guide: a short first sign-in tour, a Getting started checklist for each kind of account,
 // and a one-time What's new note. The wording names the app's real buttons, so it stays easy to follow.
 
-export type Audience = "trainee" | "teacher" | "member";
+export type Audience = "trainee" | "teacher" | "member" | "free";
 
-/** Teachers and admins get the teaching guide; trainees and graduates the training one; everyone else the member one. */
+/** Teachers and admins get the teaching guide; trainees and graduates the training one; members theirs; free accounts theirs. */
 export function audienceFor(role: string, level: string): Audience {
   if (role === "teacher" || role === "admin") return "teacher";
   if (level === "trainee" || level === "alumni") return "trainee";
+  if (level === "free") return "free";
   return "member";
 }
 
@@ -40,22 +41,7 @@ const NOTIFICATIONS: GuideItem = {
   cta: "Open Notifications",
 };
 
-const MENU: GuideItem = {
-  key: "menu",
-  title: "Make the menu yours",
-  why: "Put the places you use most one tap away.",
-  steps: [
-    "Tap More, then Settings, then Your menu.",
-    "Add up to four places after Home, and use the arrows to put them in order.",
-    "Tap Save. Anything you leave out stays under More.",
-  ],
-  href: "/app/settings#menu",
-  cta: "Open Your menu",
-};
-
 const TRAINEE: GuideItem[] = [
-  NOTIFICATIONS,
-  MENU,
   {
     key: "module",
     section: "training",
@@ -68,6 +54,19 @@ const TRAINEE: GuideItem[] = [
     ],
     href: "/app/training",
     cta: "Go to Training",
+  },
+  {
+    key: "hours",
+    section: "hours",
+    title: "Log your hours",
+    why: "Your certificate needs hours in each category, confirmed by your teacher.",
+    steps: [
+      "Tap Training, then Hours (or Hours in your menu, if you've added it).",
+      "Choose what you practiced and how long, then tap Log practice. You can change the day or add a note.",
+      "Your teacher confirms each log, and your bars fill in by category.",
+    ],
+    href: "/app/hours",
+    cta: "Go to Hours",
   },
   {
     key: "submit",
@@ -96,19 +95,6 @@ const TRAINEE: GuideItem[] = [
     cta: "See my work",
   },
   {
-    key: "new_modules",
-    section: "training",
-    title: "Know when a new module opens",
-    why: "Modules open on your cohort's dates, so there's always something next.",
-    steps: [
-      "Training shows the date each module opens.",
-      "On opening day your bell shows Module opened. Tap it to start.",
-      "Keep Training turned on in Settings → Notifications so you don't miss one.",
-    ],
-    href: "/app/training",
-    cta: "See my modules",
-  },
-  {
     key: "coach",
     section: "coach",
     title: "Try the Cue Coach",
@@ -123,52 +109,29 @@ const TRAINEE: GuideItem[] = [
     cta: "Open the Coach",
   },
   {
-    key: "hours",
-    section: "hours",
-    title: "Log your hours",
-    why: "Your certificate needs hours in each category, confirmed by your teacher.",
+    key: "study_goal",
+    title: "Set a weekly study goal",
+    why: "A small, steady rhythm carries you through the training, and your streak shows it.",
     steps: [
-      "Tap Training, then Hours (or Hours in your menu, if you've added it).",
-      "Choose what you practiced and how long, then tap Log practice. You can change the day or add a note.",
-      "Your teacher confirms each log, and your bars fill in by category.",
+      "Tap More, then Settings, then Weekly goals.",
+      "Choose how many days a week you'd like to study. Lessons, readings, videos and the Coach all count.",
+      "Tap Save. Home shows your streak, week by week.",
     ],
-    href: "/app/hours",
-    cta: "Go to Hours",
+    href: "/app/settings#goals",
+    cta: "Set my goal",
   },
   {
-    key: "classes",
-    section: "classes",
-    title: "Save a spot in a class",
-    why: "Live classes and workshops are included in your training, in person and on the live stream.",
-    steps: [
-      "Tap Classes to see what's coming up.",
-      "For in person, tap Save me a spot in person. For the live stream, the link appears on the class when it's time.",
-      "Your bell reminds you when a class starts within the hour.",
-    ],
-    href: "/app/classes",
-    cta: "See classes",
-  },
-  {
-    key: "community",
+    key: "ask",
     section: "community",
-    title: "Ask a question in Community",
-    why: "Ask your teachers and classmates, and learn from their answers.",
+    title: "Ask a teacher",
+    why: "Your teachers are here for you, between classes too.",
     steps: [
       "Tap Community, then Ask a question.",
-      "School is for trainees, graduates and teachers. Everyone also includes members and free accounts.",
-      "Tick Keep it private when only you and your teachers should see it. Replies arrive in your bell.",
+      "Tick Keep it private when only you and your teachers should see it.",
+      "Replies arrive in your bell.",
     ],
-    href: "/app/community",
-    cta: "Go to Community",
-  },
-  {
-    key: "library",
-    section: "library",
-    title: "Watch a class in the Video library",
-    why: "On-demand classes for your own practice, any time.",
-    steps: ["Tap Classes, then Video library.", "Pick a class and press play. New classes show up in your bell."],
-    href: "/app/library",
-    cta: "Open the Video library",
+    href: "/app/community/new",
+    cta: "Ask a question",
   },
 ];
 
@@ -270,16 +233,14 @@ const TEACHER: GuideItem[] = [
 ];
 
 const MEMBER: GuideItem[] = [
-  NOTIFICATIONS,
-  MENU,
   {
     key: "classes",
     section: "classes",
-    title: "Join a live class",
-    why: "Classes run in person and on the live stream.",
+    title: "Join a live class, free",
+    why: "Every live class is included in your membership, on the live stream or in person.",
     steps: [
       "Tap Classes to see what's coming up.",
-      "Members join live classes free. On a free account, you can buy a single class.",
+      "For the live stream, the link appears on the class when it's time. For in person, tap Save me a spot.",
       "Your bell reminds you when a class starts within the hour.",
     ],
     href: "/app/classes",
@@ -288,9 +249,63 @@ const MEMBER: GuideItem[] = [
   {
     key: "library",
     section: "library",
-    title: "Watch a class in the Video library",
-    why: "On-demand classes for your own practice, any time.",
-    steps: ["Tap Classes, then Video library.", "Members watch the full video library. On a free account, you can buy single classes."],
+    title: "Explore the video library",
+    why: "The whole library is yours, any time, for your own practice.",
+    steps: [
+      "Tap Classes, then Video library.",
+      "Pick a class and press play.",
+      "Tap the heart on the ones you love; Favorites keeps them together.",
+    ],
+    href: "/app/library",
+    cta: "Open the Video library",
+  },
+  {
+    key: "practice_goal",
+    title: "Set a weekly practice goal",
+    why: "A gentle rhythm keeps your practice steady, and your streak shows it.",
+    steps: [
+      "Tap More, then Settings, then Weekly goals.",
+      "Choose how many days a week you'd like to practice. Live classes and videos both count.",
+      "Tap Save. Home shows your streak, week by week.",
+    ],
+    href: "/app/settings#goals",
+    cta: "Set my goal",
+  },
+  {
+    key: "community",
+    section: "community",
+    title: "Say hello in Community",
+    why: "Meet the community and ask the teachers anything.",
+    steps: ["Tap Community, then Ask a question.", "Tick Keep it private when only you and the teachers should see it. Replies arrive in your bell."],
+    href: "/app/community",
+    cta: "Go to Community",
+  },
+];
+
+const FREE: GuideItem[] = [
+  {
+    key: "classes",
+    section: "classes",
+    title: "See the class schedule",
+    why: "Drop in to any live class, on the live stream or in person.",
+    steps: [
+      "Tap Classes to see what's coming up.",
+      "Tap a class to drop in. You pay for that one class.",
+      "Your bell reminds you when a class starts within the hour.",
+    ],
+    href: "/app/classes",
+    cta: "See classes",
+  },
+  {
+    key: "preview",
+    section: "library",
+    title: "Preview a class video",
+    why: "See what's in the video library before you choose.",
+    steps: [
+      "Tap Classes, then Video library.",
+      "Tap any video to see what it's about.",
+      "Watch it for 48 hours, or keep it to watch any time.",
+    ],
     href: "/app/library",
     cta: "Open the Video library",
   },
@@ -298,23 +313,22 @@ const MEMBER: GuideItem[] = [
     key: "community",
     section: "community",
     title: "Say hello in Community",
-    why: "Ask questions and share your practice.",
+    why: "Meet the community and ask the teachers anything. It's free.",
     steps: ["Tap Community, then Ask a question.", "Tick Keep it private when only you and the teachers should see it. Replies arrive in your bell."],
     href: "/app/community",
     cta: "Go to Community",
   },
   {
     key: "membership",
-    freeOnly: true,
-    title: "Explore membership",
-    why: "The Unlimited Online Streaming Membership: every live class free, plus the full video library. It supports our mission too.",
+    title: "Your next step: membership",
+    why: "Every live class free, plus the full video library. Your membership supports scholarships and community outreach.",
     steps: ["Tap More, then Membership.", "Tap Become a member."],
     href: "/app/membership",
     cta: "See membership",
   },
 ];
 
-const ITEMS: Record<Audience, GuideItem[]> = { trainee: TRAINEE, teacher: TEACHER, member: MEMBER };
+const ITEMS: Record<Audience, GuideItem[]> = { trainee: TRAINEE, teacher: TEACHER, member: MEMBER, free: FREE };
 
 /** The checklist for this person: their audience's items, without sections their role doesn't open. */
 export function guideFor(audience: Audience, opts: { sections: string[]; admin: boolean; free: boolean }): GuideItem[] {
@@ -351,6 +365,11 @@ export const TIPS: Record<Audience, string[]> = {
     "On a phone, add the app to your home screen from your browser's share menu, so it opens like an app.",
     "Help, under More, answers the most common questions.",
   ],
+  free: [
+    "Tap any video in the Video library to see what it's about before you choose.",
+    "On a phone, add the app to your home screen from your browser's share menu, so it opens like an app.",
+    "Help, under More, answers the most common questions.",
+  ],
 };
 
 /** A step of the tour or the What's new note. `target` points at a part of the screen. */
@@ -358,25 +377,50 @@ export type TourStep = { target?: "menu" | "bell" | "more"; title: string; body:
 
 export function tourSteps(audience: Audience, name: string | null): TourStep[] {
   const hello = name ? `Welcome, ${name.split(" ")[0]}` : "Welcome";
-  const menu =
-    audience === "trainee"
-      ? "Your main places. Training holds your modules and hours; Classes holds live classes and the Video library."
-      : audience === "teacher"
-        ? "Your main places. Teach, at the top, switches to your teaching tabs; Student view switches back."
-        : "Your main places. Classes holds live classes and the Video library.";
+  const more: TourStep = {
+    target: "more",
+    title: "More",
+    body: "Settings, Help, Membership, and any places you've left out of your menu. In Settings you choose your menu and notifications.",
+  };
+  const end: TourStep = { title: "Getting started", body: "Your Getting started list on Home walks you through the rest, and ticks off as you go." };
+
+  if (audience === "free") {
+    return [
+      { title: `${hello} to Radiant Soul`, body: "You're on a free account. Here's a one-minute look around. You can replay it from More → Getting started." },
+      { target: "menu", title: "Classes", body: "See the class schedule and drop in to any live class. In the Video library, tap any video to preview it." },
+      { target: "bell", title: "Your bell", body: "Class reminders and replies to your questions arrive here." },
+      more,
+      {
+        title: "Your next step",
+        body: "The Unlimited Online Streaming Membership: every live class free, plus the full video library. It also supports scholarships and community outreach. See it under More → Membership.",
+      },
+      end,
+    ];
+  }
+  if (audience === "member") {
+    return [
+      { title: `${hello} to Radiant Soul`, body: "Thank you for being a member. Here's a one-minute look around. You can replay it from More → Getting started." },
+      { target: "menu", title: "Your menu", body: "Classes holds every live class, free for you, and the full Video library." },
+      { target: "bell", title: "Your bell", body: "Class reminders, new videos and replies arrive here. Tap one to go straight there." },
+      more,
+      end,
+    ];
+  }
+  if (audience === "trainee") {
+    return [
+      { title: `${hello} to your training`, body: "Here's a one-minute tour of where things are. You can replay it from More → Getting started." },
+      { target: "menu", title: "Your menu", body: "Training holds your modules, hours and reflections; Coach helps you practice cueing; Classes holds live classes and the Video library." },
+      { target: "bell", title: "Your bell", body: "Returned work, new modules, replies and class reminders arrive here. Tap one to go straight there." },
+      more,
+      { title: "Getting started", body: "Your Getting started list on Home takes you through your first module, hours, reflections and the Coach." },
+    ];
+  }
   return [
     { title: `${hello} to Radiant Soul`, body: "Here's a one-minute tour of where things are. You can replay it from More → Getting started." },
-    { target: "menu", title: "Your menu", body: menu },
-    {
-      target: "bell",
-      title: "Your bell",
-      body:
-        audience === "teacher"
-          ? "Work to review, hours to confirm, new posts and sign-ups arrive here. Tap one to go straight there."
-          : "Returned work, new modules, replies and class reminders arrive here. Tap one to go straight there.",
-    },
-    { target: "more", title: "More", body: "Settings, Help, and any places you've left out of your menu. In Settings you choose your menu and notifications." },
-    { title: "Getting started", body: "Your Getting started list on Home walks you through the rest, and ticks off as you go." },
+    { target: "menu", title: "Your menu", body: "Your main places. Teach, at the top, switches to your teaching tabs; Student view switches back." },
+    { target: "bell", title: "Your bell", body: "Work to review, hours to confirm, new posts and sign-ups arrive here. Tap one to go straight there." },
+    more,
+    end,
   ];
 }
 
@@ -391,7 +435,7 @@ export function whatsNewSteps(audience: Audience, hasCoach: boolean): TourStep[]
       body:
         audience === "trainee"
           ? "Five places now. Hours is inside Training, and the Video library is inside Classes."
-          : audience === "member"
+          : audience === "member" || audience === "free"
             ? "A shorter menu. The Video library is now inside Classes."
             : "A shorter menu. In Teach mode your tabs stay the same, and you can reorder them.",
     },

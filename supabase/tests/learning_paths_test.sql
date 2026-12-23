@@ -48,7 +48,7 @@ select is((select count(*)::int from public.assignment_credits('00000000-0000-00
   'work waiting for review credits nothing');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
-select results_eq($$ select title from public.library_classes $$, $$ values ('Free flow') $$, 'a free account sees only free classes');
+select is((select count(*)::int from public.library_classes), 0, 'a free account watches no video until it''s bought, free-marked ones included');
 select throws_ok($$ insert into public.library_classes (title, url) values ('x', 'https://youtu.be/ddddddddddd') $$,
   '42501', null, 'a student cannot add library classes');
 

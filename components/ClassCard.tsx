@@ -13,15 +13,19 @@ export function lengthLabel(minutes: number | null): string | null {
 type Props = {
   id: string;
   title: string;
-  url: string;
+  /** Left out for a video this person can't watch yet: its still would give the video away. */
+  url?: string | null;
   description: string | null;
   duration_minutes: number | null;
   style: string | null;
 };
 
-/** A library class: the video's still with a play mark and its length, then the style, title and a short summary. */
-export function ClassCard({ c }: { c: Props }) {
-  const thumb = youtubeThumbnail(c.url);
+/**
+ * A library class: the video's still with a play mark and its length, then the style, title and a short summary.
+ * A locked one shows a lock instead of a play mark; `badge` is a short note on the still, like "Until Thu 8:00 PM".
+ */
+export function ClassCard({ c, locked = false, badge = null }: { c: Props; locked?: boolean; badge?: string | null }) {
+  const thumb = c.url && !locked ? youtubeThumbnail(c.url) : null;
   const length = lengthLabel(c.duration_minutes);
   return (
     <Link
@@ -36,9 +40,10 @@ export function ClassCard({ c }: { c: Props }) {
         )}
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-brand group-hover:bg-accent group-hover:text-white">
-            <Icon name="play" className="h-5 w-5" />
+            <Icon name={locked ? "lock" : "play"} className="h-5 w-5" />
           </span>
         </span>
+        {badge && <span className="absolute left-1.5 top-1.5 rounded-full bg-teal px-2 py-0.5 text-[11px] text-white">{badge}</span>}
         {length && (
           <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-ink/75 px-2 py-0.5 text-[11px] text-white">
             <Icon name="clock" className="h-3.5 w-3.5" />
@@ -53,7 +58,10 @@ export function ClassCard({ c }: { c: Props }) {
             {c.style}
           </span>
         )}
-        <span className="text-sm font-medium leading-snug text-brand">{c.title}</span>
+        <span className="text-sm font-medium leading-snug text-brand">
+          {locked && <span className="sr-only">Locked: </span>}
+          {c.title}
+        </span>
         {c.description && <span className="line-clamp-2 text-xs leading-snug text-ink/70">{c.description}</span>}
       </span>
     </Link>

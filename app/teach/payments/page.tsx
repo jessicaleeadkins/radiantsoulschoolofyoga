@@ -187,6 +187,7 @@ export default async function PaymentsPage() {
             classPrice: toDollars(settings?.class_cents),
             workshopPrice: toDollars(settings?.workshop_cents),
             videoPrice: toDollars(settings?.video_cents),
+            rentalPrice: toDollars(settings?.video_rental_cents),
             ytt200Full: toDollars(settings?.ytt200_full_cents),
             ytt200Deposit: toDollars(settings?.ytt200_deposit_cents),
             ytt200Months: settings?.ytt200_plan_months ? String(settings.ytt200_plan_months) : "",

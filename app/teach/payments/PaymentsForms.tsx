@@ -95,6 +95,7 @@ export function PricesForm({ initial, previews }: { initial: Record<string, stri
         <p className="font-medium sm:col-span-2">Single classes and workshops</p>
         <Money name="classPrice" label="Class" value={initial.classPrice} hint="People can choose to pay more toward the scholarship." />
         <Money name="workshopPrice" label="Workshop or masterclass" value={initial.workshopPrice} />
+        <Money name="rentalPrice" label="One video, 48 hours" value={initial.rentalPrice} hint="For free accounts: watch one class video for two days." />
         <Money name="videoPrice" label="One video, to keep" value={initial.videoPrice} hint="For free accounts: unlimited watching of one class video." />
       </fieldset>
       {(["200", "300"] as const).map((p) => (

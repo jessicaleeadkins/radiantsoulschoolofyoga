@@ -1186,6 +1186,7 @@ export type Database = {
           membership_monthly_cents: number
           teacher_monthly_cents: number | null
           video_cents: number
+          video_rental_cents: number
           member_ytt_percent: number | null
           membership_yearly_cents: number | null
           class_cents: number
@@ -1221,6 +1222,7 @@ export type Database = {
           membership_monthly_cents?: number
           teacher_monthly_cents?: number | null
           video_cents?: number
+          video_rental_cents?: number
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1255,6 +1257,7 @@ export type Database = {
           membership_monthly_cents?: number
           teacher_monthly_cents?: number | null
           video_cents?: number
+          video_rental_cents?: number
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1331,6 +1334,7 @@ export type Database = {
           list_cents: number | null
           stripe_session_id: string | null
           created_at: string
+          expires_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1343,6 +1347,7 @@ export type Database = {
           list_cents?: number | null
           stripe_session_id?: string | null
           created_at?: string
+          expires_at?: string | null
         }
         Update: {
           id?: string
@@ -1354,6 +1359,7 @@ export type Database = {
           list_cents?: number | null
           stripe_session_id?: string | null
           created_at?: string
+          expires_at?: string | null
         }
         Relationships: []
       }
@@ -1697,6 +1703,7 @@ export type Database = {
           access: Database["public"]["Enums"]["library_access"]
           created_at: string
           unlocked: boolean
+          watch_until: string | null
         }[]
       }
       stripe_sync_membership: {

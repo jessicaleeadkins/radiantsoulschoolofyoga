@@ -4,41 +4,39 @@ const TRAINEE = ["classes", "coach", "community", "hours", "library", "training"
 const MEMBER = ["classes", "community", "library"];
 
 describe("audienceFor", () => {
-  it("sorts accounts into teachers, trainees and members", () => {
+  it("sorts accounts into teachers, trainees, members and free accounts", () => {
     expect(audienceFor("admin", "free")).toBe("teacher");
     expect(audienceFor("teacher", "trainee")).toBe("teacher");
     expect(audienceFor("student", "trainee")).toBe("trainee");
     expect(audienceFor("student", "alumni")).toBe("trainee");
     expect(audienceFor("student", "member")).toBe("member");
-    expect(audienceFor("student", "free")).toBe("member");
+    expect(audienceFor("student", "free")).toBe("free");
   });
 });
 
 describe("guideFor", () => {
   it("covers everything a trainee needs, in order", () => {
     expect(guideFor("trainee", { sections: TRAINEE, admin: false, free: false }).map((i) => i.key)).toEqual([
-      "notifications",
-      "menu",
       "module",
+      "hours",
       "submit",
       "feedback",
-      "new_modules",
       "coach",
-      "hours",
-      "classes",
-      "community",
-      "library",
+      "study_goal",
+      "ask",
     ]);
   });
   it("leaves out sections the role doesn't open", () => {
     const keys = guideFor("trainee", { sections: ["training", "hours"], admin: false, free: false }).map((i) => i.key);
     expect(keys).not.toContain("coach");
-    expect(keys).not.toContain("community");
+    expect(keys).not.toContain("ask");
     expect(keys).toContain("hours");
   });
-  it("offers membership to free accounts only", () => {
-    expect(guideFor("member", { sections: MEMBER, admin: false, free: true }).map((i) => i.key)).toContain("membership");
-    expect(guideFor("member", { sections: MEMBER, admin: false, free: false }).map((i) => i.key)).not.toContain("membership");
+  it("gives free accounts their own list, ending with membership as the next step", () => {
+    expect(guideFor("free", { sections: MEMBER, admin: false, free: true }).map((i) => i.key)).toEqual(["classes", "preview", "community", "membership"]);
+  });
+  it("gives members theirs: free live classes, the library, a practice goal and Community", () => {
+    expect(guideFor("member", { sections: MEMBER, admin: false, free: false }).map((i) => i.key)).toEqual(["classes", "library", "practice_goal", "community"]);
   });
   it("gives People to admins only, and admins every teaching item", () => {
     expect(guideFor("teacher", { sections: ["teach_review"], admin: false, free: false }).map((i) => i.key)).toEqual([
@@ -56,9 +54,9 @@ describe("guideFor", () => {
 describe("guideProgress", () => {
   it("ticks what the app saw and what was marked by hand, and finds the next one", () => {
     const items = guideFor("member", { sections: MEMBER, admin: false, free: false });
-    const p = guideProgress(items, { notifications: true, classes: false }, ["menu"]);
+    const p = guideProgress(items, { classes: true, library: false }, ["practice_goal"]);
     expect(p.done).toBe(2);
-    expect(p.next?.key).toBe("classes");
+    expect(p.next?.key).toBe("library");
     expect(guideProgress(items, {}, items.map((i) => i.key)).next).toBeNull();
   });
 });
@@ -68,7 +66,7 @@ describe("tourFor", () => {
   it("welcomes someone new by first name, pointing at the menu, bell and More", () => {
     const t = tourFor(me, TRAINEE);
     expect(t?.kind).toBe("welcome");
-    expect(t?.steps[0].title).toBe("Welcome, Ana to Radiant Soul");
+    expect(t?.steps[0].title).toBe("Welcome, Ana to your training");
     expect(t?.steps.map((s) => s.target)).toEqual([undefined, "menu", "bell", "more", undefined]);
   });
   it("shows What's new once to people already welcomed", () => {
@@ -79,5 +77,11 @@ describe("tourFor", () => {
     expect(whatsNewSteps("trainee", true)).toHaveLength(3);
     expect(whatsNewSteps("member", false)).toHaveLength(2);
     expect(tourSteps("member", null)[0].title).toBe("Welcome to Radiant Soul");
+  });
+  it("tells a free account it's free, and points to membership as the next step", () => {
+    const steps = tourSteps("free", "Nia New");
+    expect(steps[0].body).toContain("free account");
+    expect(steps.some((s) => s.title === "Your next step" && s.body.includes("Unlimited Online Streaming Membership"))).toBe(true);
+    expect(tourSteps("member", null).some((s) => s.title === "Your next step")).toBe(false);
   });
 });
