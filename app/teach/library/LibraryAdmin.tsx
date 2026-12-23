@@ -1,5 +1,6 @@
 "use client";
 
+import { FREE_VIDEO_LIMIT } from "@/lib/rentals";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { addLibraryClass, setLibraryPublished, updateLibraryClass } from "@/app/teach/content/actions";
@@ -16,7 +17,7 @@ type LibraryRow = {
   published: boolean;
 };
 
-export function AddLibraryClassForm() {
+export function AddLibraryClassForm({ freeCount }: { freeCount: number }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -62,9 +63,14 @@ export function AddLibraryClassForm() {
       <label className="flex flex-col gap-1">
         <span className="font-medium text-brand">Who can watch</span>
         <select name="access" defaultValue="members" className={field}>
-          <option value="members">Members, trainees and alumni</option>
-          <option value="free">Everyone with an account (free)</option>
+          <option value="members">Members only (free accounts can watch for 48 hours or buy it)</option>
+          <option value="free" disabled={freeCount >= FREE_VIDEO_LIMIT}>
+            Free with an account{freeCount >= FREE_VIDEO_LIMIT ? " (all 5 free spots used)" : ""}
+          </option>
         </select>
+        <span className="text-xs text-ink/60">
+          {freeCount} of {FREE_VIDEO_LIMIT} free videos used.
+        </span>
       </label>
       {message && (
         <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-teal" : "text-red-800"}>
@@ -78,7 +84,7 @@ export function AddLibraryClassForm() {
   );
 }
 
-function EditClass({ c }: { c: LibraryRow }) {
+function EditClass({ c, freeCount }: { c: LibraryRow; freeCount: number }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -120,8 +126,10 @@ function EditClass({ c }: { c: LibraryRow }) {
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-brand">Who can watch</span>
           <select name="access" defaultValue={c.access} className={field}>
-            <option value="members">Members, trainees and alumni</option>
-            <option value="free">Everyone with an account (free)</option>
+            <option value="members">Members only (free accounts can watch for 48 hours or buy it)</option>
+            <option value="free" disabled={c.access !== "free" && freeCount >= FREE_VIDEO_LIMIT}>
+              Free with an account{c.access !== "free" && freeCount >= FREE_VIDEO_LIMIT ? " (all 5 free spots used)" : ""}
+            </option>
           </select>
         </label>
         {message && (
@@ -138,6 +146,7 @@ function EditClass({ c }: { c: LibraryRow }) {
 }
 
 export function LibraryList({ classes }: { classes: LibraryRow[] }) {
+  const freeCount = classes.filter((c) => c.access === "free").length;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   if (classes.length === 0) return <p>No classes yet.</p>;
@@ -148,7 +157,7 @@ export function LibraryList({ classes }: { classes: LibraryRow[] }) {
           <span>
             <span className="font-medium text-brand">{c.title}</span>
             <span className="block text-sm text-ink/70">
-              {[c.style, c.duration_minutes ? `${c.duration_minutes} min` : "No length yet", c.access === "free" ? "Free" : "Members", c.published ? "Showing" : "Hidden"]
+              {[c.style, c.duration_minutes ? `${c.duration_minutes} min` : "No length yet", c.access === "free" ? "Free with an account" : "Members only", c.published ? "Showing" : "Hidden"]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
@@ -166,7 +175,7 @@ export function LibraryList({ classes }: { classes: LibraryRow[] }) {
           >
             {c.published ? "Hide" : "Show"}
           </button>
-          <EditClass c={c} />
+          <EditClass c={c} freeCount={freeCount} />
         </li>
       ))}
     </ul>

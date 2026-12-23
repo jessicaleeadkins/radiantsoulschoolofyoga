@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(15);
+select plan(18);
 
 insert into private.app_secrets (name, value) values ('stripe_sync', 'test-sync-secret')
   on conflict (name) do update set value = excluded.value;
@@ -39,8 +39,10 @@ select ok((select expires_at between now() + interval '47 hours' and now() + int
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa03'), 0,
-  'on a free account even videos marked free are locked');
+select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa03'), 1,
+  'a free video plays on a free account');
+select ok((select unlocked and watch_until is null from public.library_catalog() where id = '00000000-0000-0000-0000-00000000aa03'),
+  'and the catalog shows it open');
 select is((select count(*)::int from public.library_classes where id = '00000000-0000-0000-0000-00000000aa04'), 0,
   'a rental that ran out no longer plays');
 select is((select array_agg(class_id::text) from public.live_class_links), array['00000000-0000-0000-0000-00000000cc01'],
@@ -67,5 +69,13 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","r
 select is((select count(*)::int from public.live_class_links), 2, 'members join classes and workshops without paying');
 select is((select count(*)::int from public.library_classes), 4, 'members see the whole library');
 reset role;
+
+-- Up to 5 free videos at once.
+insert into public.library_classes (title, url, access)
+  select 'Free ' || n, 'https://youtu.be/f' || n, 'free' from generate_series(1, 4) n;
+select throws_ok($$ insert into public.library_classes (title, url, access) values ('Sixth', 'https://youtu.be/six', 'free') $$,
+  '23514', null, 'a sixth free video is refused');
+select throws_ok($$ update public.library_classes set access = 'free' where id = '00000000-0000-0000-0000-00000000aa02' $$,
+  '23514', null, 'so is making another one free');
 select * from finish();
 rollback;

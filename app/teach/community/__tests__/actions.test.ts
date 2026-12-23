@@ -119,11 +119,11 @@ describe("addLiveClass", () => {
 });
 
 describe("addRecording", () => {
-  it("puts the recording in the library with the class's title and access, and links it", async () => {
+  it("puts the recording in the library for members, with the class's title, and links it", async () => {
     const f = setup("teacher");
     expect(await addRecording(CLASS, "https://youtu.be/dQw4w9WgXcQ")).toEqual({ ok: true });
     const lib = f.calls.insert.find((c) => c.table === "library_classes")!;
-    expect(lib.row).toMatchObject({ title: "Sunday flow", url: "https://youtu.be/dQw4w9WgXcQ", access: "free", created_by: "me" });
+    expect(lib.row).toMatchObject({ title: "Sunday flow", url: "https://youtu.be/dQw4w9WgXcQ", access: "members", created_by: "me" });
     expect(f.calls.update[0]).toMatchObject({ table: "live_classes", values: { recording_class_id: lib.row.id } });
   });
 

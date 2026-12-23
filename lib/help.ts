@@ -272,7 +272,7 @@ export const HELP: HelpTopic[] = [
     id: "library",
     topic: "Classes and the Video library",
     q: "Where is the Video library?",
-    a: ["Tap Classes, then Video library. Members, trainees and graduates watch the whole video library. On a free account, tap any video to preview it, then watch it for 48 hours or keep it."],
+    a: ["Tap Classes, then Video library. Members, trainees and graduates watch the whole video library. On a free account, videos marked Free play straight away; tap any other to preview it, then watch it for 48 hours or keep it."],
     for: ALL,
     href: "/app/library",
     link: "Open the Video library",
@@ -401,7 +401,7 @@ export const HELP: HelpTopic[] = [
     q: "How do I become a member, or change my membership?",
     a: [
       "Tap More, then Membership. The Unlimited Online Streaming Membership is $25 a month: every live class free, plus the full video library. Every membership supports our mission: scholarships, community outreach and accessible programming.",
-      "A free account keeps the class schedule, paying per live class, and Community. You can preview any video, then watch it for 48 hours ($12) or keep it ($20).",
+      "A free account keeps the class schedule, paying per live class, and Community. A few videos are free; you can preview the rest, then watch one for 48 hours ($12) or keep it ($20).",
       "Members can tap Manage membership there to change their card or cancel.",
     ],
     for: ["member"],

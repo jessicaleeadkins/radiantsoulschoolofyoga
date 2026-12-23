@@ -88,13 +88,14 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
               items={[
                 "The class schedule",
                 dropIn ? `Drop in to a live class for ${dropIn}` : "Drop in to a live class, paying per class",
+                "A few free videos in the Video library",
                 video && rental
-                  ? `Preview any video, then watch it for 48 hours (${rental}) or keep it (${video})`
-                  : "Preview any video, then buy it to watch",
+                  ? `Preview any other video, then watch it for 48 hours (${rental}) or keep it (${video})`
+                  : "Preview any other video, then buy it to watch",
                 "Community",
               ]}
             />
-            <p className={muted}>The video library and free live classes are for members.</p>
+            <p className={muted}>The full video library and free live classes are for members.</p>
           </section>
 
           <section className="flex flex-col gap-4 rounded-2xl bg-brand p-5 text-white" aria-labelledby="next-title">
