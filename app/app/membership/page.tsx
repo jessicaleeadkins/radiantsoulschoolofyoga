@@ -13,10 +13,10 @@ export const metadata = { title: "Membership" };
 
 const MEMBERS_GET = ["Every live class, free: join any live-stream class", "The full video library, any time", "Community"];
 
-function Ticks({ items }: { items: string[] }) {
+function Ticks({ items }: { items: (string | null)[] }) {
   return (
     <ul className="flex flex-col gap-2">
-      {items.map((i) => (
+      {items.filter((i): i is string => Boolean(i)).map((i) => (
         <li key={i} className="flex items-start gap-2">
           <Icon name="check" className="mt-1 h-4 w-4 shrink-0 text-teal" />
           <span>{i}</span>
@@ -49,11 +49,17 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
 
   const [{ data: membership }, { data: prices }] = await Promise.all([
     supabase.from("memberships").select("status, current_period_end, plan").eq("user_id", profile.id).maybeSingle(),
-    supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, video_cents, video_rental_cents, class_cents").maybeSingle(),
+    supabase
+      .from("payment_settings")
+      .select("membership_monthly_cents, membership_yearly_cents, video_cents, video_rental_cents, class_cents, free_classes_per_month")
+      .maybeSingle(),
   ]);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
+  // The school can give the membership without a card.
+  const givenFree = !memberLive && profile.membership_comp;
   const includedByTraining = profile.level === "trainee" || isStaffRole(profile.role);
-  const free = !memberLive && !includedByTraining;
+  const free = !memberLive && !givenFree && !includedByTraining;
+  const freeClasses = prices?.free_classes_per_month;
   const monthly = prices?.membership_monthly_cents ? dollars(prices.membership_monthly_cents) : null;
   const video = prices?.video_cents ? dollars(prices.video_cents) : null;
   const rental = prices?.video_rental_cents ? dollars(prices.video_rental_cents) : null;
@@ -67,7 +73,7 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
       <div>
         <p className={eyebrow}>Your plan</p>
         <h1 className={pageTitle}>
-          {memberLive ? MEMBERSHIP_NAME : includedByTraining ? "Included with your training" : "You're on a free account"}
+          {memberLive || givenFree ? MEMBERSHIP_NAME : includedByTraining ? "Included with your training" : "You're on a free account"}
         </h1>
       </div>
 
@@ -87,6 +93,11 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
             <Ticks
               items={[
                 "The class schedule",
+                freeClasses == null
+                  ? "Free community classes"
+                  : freeClasses > 0
+                    ? `Up to ${freeClasses} free community classes a month`
+                    : null,
                 dropIn ? `Drop in to a live class for ${dropIn}` : "Drop in to a live class, paying per class",
                 "A few free videos in the Video library",
                 video && rental
@@ -151,7 +162,16 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
         </section>
       )}
 
-      {includedByTraining && !memberLive && (
+      {givenFree && (
+        <section className={`${card} flex flex-col gap-3`} aria-labelledby="gift-title">
+          <h2 id="gift-title" className={sectionTitle}>
+            Your membership is a gift from the school
+          </h2>
+          <Ticks items={MEMBERS_GET} />
+        </section>
+      )}
+
+      {includedByTraining && !memberLive && !givenFree && (
         <section className={`${card} flex flex-col gap-3`} aria-labelledby="training-title">
           <h2 id="training-title" className={sectionTitle}>
             Everything a member gets comes with your training, while you&rsquo;re in it

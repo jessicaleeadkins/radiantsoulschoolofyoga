@@ -7,6 +7,7 @@ import { chosenAmount, dollars, listPrice } from "@/lib/stripe-form";
 import { siteUrl } from "@/lib/site";
 import { classSale, easternToday, type PricingSettings } from "@/lib/pricing";
 import { classesIncluded } from "@/lib/levels";
+import { limitMessage } from "@/lib/free-classes";
 import { revalidatePath } from "next/cache";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
@@ -88,16 +89,32 @@ async function signedIn(supabase: Client) {
 
 type Done = { ok: true } | { ok: false; error: string };
 
-/** Members, trainees, alumni and staff reserve an in-person spot without paying. */
+/** Members, trainees and staff save any in-person spot; free accounts save spots in free classes, up to the monthly limit. */
 export async function reserveSpot(classId: string): Promise<Done> {
   const supabase = await createServerClient();
   const me = await signedIn(supabase);
   if (!me) return { ok: false, error: "Please sign in again." };
-  const { data: cls } = await supabase.from("live_classes").select("id, in_person, access").eq("id", classId).eq("published", true).maybeSingle();
+  const { data: cls } = await supabase
+    .from("live_classes")
+    .select("id, in_person, access, starts_at")
+    .eq("id", classId)
+    .eq("published", true)
+    .maybeSingle();
   if (!cls) return { ok: false, error: "We couldn't find that class." };
-  // Free community classes are open to everyone; other classes come with membership or teacher training.
+  // Free community classes are open to everyone, up to the monthly limit; other classes come with membership or teacher training.
   if (cls.access !== "free" && !classesIncluded(me)) return { ok: false, error: "In-person spots are included with membership or teacher training." };
   if (!cls.in_person) return { ok: false, error: "This one is live stream only." };
+  if (cls.access === "free" && !classesIncluded(me)) {
+    const { data: status, error: claimError } = await supabase.rpc("claim_free_class", { p_class: cls.id });
+    if (claimError) {
+      console.error("free class claim failed", claimError.code, claimError.message);
+      return { ok: false, error: "We couldn't save your spot. Please try again." };
+    }
+    if (status === "limit") {
+      const { data: settings } = await supabase.from("payment_settings").select("free_classes_per_month").maybeSingle();
+      return { ok: false, error: `${limitMessage(settings?.free_classes_per_month ?? null, cls.starts_at)} Join this one with the membership, or pay for the class.` };
+    }
+  }
   const { error } = await supabase.from("class_reservations").insert({ class_id: cls.id, user_id: me.id });
   if (error && error.code !== "23505") {
     console.error("reserveSpot failed", error.code, error.message);
@@ -114,6 +131,11 @@ export async function giveBackSpot(classId: string): Promise<Done> {
   if (!me) return { ok: false, error: "Please sign in again." };
   const { error } = await supabase.from("class_reservations").delete().eq("class_id", classId).eq("user_id", me.id);
   if (error) return { ok: false, error: "We couldn't give your spot back. Please try again." };
+  // A free class given back before it starts doesn't count toward the month.
+  if (!classesIncluded(me)) {
+    const { error: releaseError } = await supabase.rpc("release_free_class", { p_class: classId });
+    if (releaseError) console.error("free class release failed", releaseError.code, releaseError.message);
+  }
   revalidatePath("/app/classes");
   return { ok: true };
 }

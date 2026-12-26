@@ -35,6 +35,7 @@ select ok((select started_at from public.memberships where user_id = '00000000-0
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
+select public.claim_free_class('00000000-0000-0000-0000-0000000fc001');
 select lives_ok($$ insert into public.class_reservations (class_id, user_id) values ('00000000-0000-0000-0000-0000000fc001', '00000000-0000-0000-0000-0000000000f1') $$,
   'a free account saves an in-person spot at a free community class');
 select throws_ok($$ insert into public.class_reservations (class_id, user_id) values ('00000000-0000-0000-0000-0000000fc002', '00000000-0000-0000-0000-0000000000f1') $$,

@@ -14,9 +14,10 @@ import { PracticeCard } from "@/components/PracticeCard";
 import { classesIncluded } from "@/lib/levels";
 import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
 import { card, mainButton } from "@/components/ui";
+import { freeState, limitMessage, NO_FREE_CLASSES, readFreeClasses, usageLine } from "@/lib/free-classes";
 
-export default async function LiveClassesPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
-  const { checkout } = await searchParams;
+export default async function LiveClassesPage({ searchParams }: { searchParams: Promise<{ checkout?: string; limit?: string }> }) {
+  const { checkout, limit } = await searchParams;
   const profile = await requireProfile();
   const supabase = await createServerClient();
 
@@ -33,7 +34,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
 
   const since = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
   const included = classesIncluded(profile);
-  const [{ data: classes }, { data: links }, { data: settings }, { data: mine }, { data: reserved }] = await Promise.all([
+  const [{ data: classes }, { data: links }, { data: settings }, { data: mine }, { data: reserved }, { data: freeRaw }] = await Promise.all([
     supabase
       .from("live_classes")
       .select("id, title, description, starts_at, duration_minutes, access, kind, price_cents, in_person, location")
@@ -46,7 +47,10 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("purchases").select("item_id, attendance").eq("user_id", profile.id),
     supabase.from("class_reservations").select("class_id").eq("user_id", profile.id),
+    included ? Promise.resolve({ data: null }) : supabase.rpc("my_free_classes"),
   ]);
+  const free = included ? NO_FREE_CLASSES : readFreeClasses(freeRaw);
+  const freeUsage = included ? null : usageLine(free);
   const spots = new Map((mine ?? []).map((p) => [p.item_id, p.attendance]));
   const freeSpots = new Set((reserved ?? []).map((r) => r.class_id));
   const canSell = stripeReady() && Boolean(settings);
@@ -68,7 +72,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
       {included && <PracticeCard />}
       {!included && (
         <p className={`${card} text-sm`}>
-          Pay per class below, or join the {MEMBERSHIP_NAME} for {MEMBERSHIP_INCLUDES}.{" "}
+          {freeUsage ? `${freeUsage} ` : ""}Pay per class below, or join the {MEMBERSHIP_NAME} for {MEMBERSHIP_INCLUDES}.{" "}
           <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
             See membership
           </Link>
@@ -88,8 +92,12 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
             const sale = classSale(settings ? listPrice(c, settings) : 0, settings as PricingSettings | null, today);
             const list = sale.price;
             const spot = spots.get(c.id);
+            // Free community classes for free accounts: open until this month's free classes are used.
+            const freeClass = !included && c.access === "free";
+            const overLimit = freeClass && !spot && freeState(c.id, c.starts_at, free) === "limit";
+            const hasStream = Boolean(url) || free.streams.includes(c.id);
             return (
-              <li key={c.id} className={`${card} flex flex-col gap-3`}>
+              <li key={c.id} id={`class-${c.id}`} className={`${card} flex flex-col gap-3`}>
                 <div>
                   <p className="text-sm font-medium text-accent">
                     {classTimeLabel(c.starts_at)} · {c.duration_minutes} min
@@ -102,12 +110,31 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                   {c.in_person && c.location && <p className="mt-1 text-sm text-ink/70">In person at {c.location}</p>}
                 </div>
                 {spot === "in_person" && <p className="font-medium text-teal">You have a spot in person. See you there!</p>}
-                {url ? (
+                {url || (freeClass && hasStream && !overLimit) ? (
                   <a href={`/app/classes/${c.id}/join`} className={`${mainButton} self-start`}>
                     Join live stream
                   </a>
                 ) : null}
-                {included || c.access === "free" ? (
+                {overLimit ? (
+                  <div className="flex flex-col gap-3">
+                    <p role={limit === c.id ? "alert" : undefined} className="text-ink/80">
+                      {limitMessage(free.cap, c.starts_at)} Join this one with the membership, or pay for the class.{" "}
+                      <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
+                        See membership
+                      </Link>
+                    </p>
+                    {canSell && (
+                      <BuyPanel
+                        list={list}
+                        was={sale.was}
+                        saleName={sale.name}
+                        liveStream={hasStream}
+                        inPerson={c.in_person}
+                        buy={buyLiveClass.bind(null, c.id)}
+                      />
+                    )}
+                  </div>
+                ) : included || c.access === "free" ? (
                   c.in_person && spot !== "in_person" ? <SpotButton classId={c.id} reserved={freeSpots.has(c.id)} /> : null
                 ) : canSell && !spot && (!url || c.in_person) ? (
                   <BuyPanel
