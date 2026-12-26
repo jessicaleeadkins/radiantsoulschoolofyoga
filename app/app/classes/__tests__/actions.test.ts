@@ -16,7 +16,7 @@ const FLOW = "11111111-1111-4111-8111-111111111111";
 const WORKSHOP = "22222222-2222-4222-8222-222222222222";
 const YIN = "33333333-3333-4333-8333-333333333333";
 
-function setup() {
+function setup(rpc: Record<string, () => unknown> = {}) {
   return useFake({
     user: { id: "me", email: "ana@example.com" },
     tables: {
@@ -28,7 +28,7 @@ function setup() {
         { id: WORKSHOP, title: "Backbends", kind: "workshop", price_cents: null, in_person: false, published: true, starts_at: "2099-01-02T15:00:00Z" },
       ],
     },
-    rpc: { library_catalog: () => [{ id: YIN, title: "Yin", unlocked: false }] },
+    rpc: { library_catalog: () => [{ id: YIN, title: "Yin", unlocked: false }], ...rpc },
   });
 }
 
@@ -117,5 +117,30 @@ describe("members and trainees", () => {
     expect(await reserveSpot(WORKSHOP)).toEqual({ ok: false, error: "This one is live stream only." });
     setup();
     expect(await reserveSpot(FLOW)).toEqual({ ok: false, error: "In-person spots are included with membership or teacher training." });
+  });
+});
+
+describe("free community classes on a free account", () => {
+  function freeSetup(status: string) {
+    const f = setup({ claim_free_class: () => status });
+    f.tables.live_classes[0].access = "free";
+    f.tables.payment_settings[0].free_classes_per_month = 5;
+    return f;
+  }
+  it("take one of the month's free classes when saving a spot, and give it back", async () => {
+    const f = freeSetup("claimed");
+    expect(await reserveSpot(FLOW)).toEqual({ ok: true });
+    expect(f.calls.rpc[0]).toEqual({ fn: "claim_free_class", args: { p_class: FLOW } });
+    expect(f.calls.insert[0]).toMatchObject({ table: "class_reservations", row: { class_id: FLOW, user_id: "me" } });
+    expect(await giveBackSpot(FLOW)).toEqual({ ok: true });
+    expect(f.calls.rpc[1]).toEqual({ fn: "release_free_class", args: { p_class: FLOW } });
+  });
+  it("say so once the month's free classes are used", async () => {
+    const f = freeSetup("limit");
+    expect(await reserveSpot(FLOW)).toEqual({
+      ok: false,
+      error: "You've used your 5 free classes for January. Join this one with the membership, or pay for the class.",
+    });
+    expect(f.calls.insert).toEqual([]);
   });
 });
