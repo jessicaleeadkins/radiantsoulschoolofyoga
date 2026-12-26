@@ -31,9 +31,9 @@ export function safeBack(path: unknown, fallback = "/teach/users"): string {
   return typeof path === "string" && path.startsWith("/") && !path.startsWith("//") ? path : fallback;
 }
 
-type Person = { id: string; role: "student" | "teacher" | "admin"; disabled_at?: string | null };
+type Person = { id: string; role: "member" | "student" | "teacher" | "admin"; disabled_at?: string | null };
 
-/** Teachers can view as students; admins also as teachers. Nobody views as an admin, themselves, or a closed account. */
+/** Teachers can view as members and students; admins also as teachers. Nobody views as an admin, themselves, or a closed account. */
 export function canViewAs(me: Person, target: Person): boolean {
   if (me.id === target.id || target.disabled_at) return false;
   if (me.role !== "teacher" && me.role !== "admin") return false;

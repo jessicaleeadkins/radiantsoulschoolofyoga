@@ -37,7 +37,9 @@ export async function setUpDemoAccounts(): Promise<Result> {
       : { data: null };
     await admin
       .from("profiles")
-      .update({ full_name: d.name, level: d.level, program: d.program, cohort_id: cohort?.id ?? null, is_demo: true })
+      // A trainee is put in their training (the database adds the training and makes them a Student); the
+      // demo member gets the membership from the school.
+      .update({ full_name: d.name, level: d.level, program: d.program, cohort_id: cohort?.id ?? null, is_demo: true, membership_comp: d.level === "member" })
       .eq("id", id);
 
     const program = d.program;

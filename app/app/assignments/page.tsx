@@ -1,3 +1,4 @@
+import { hasTraining } from "@/lib/levels";
 import Link from "next/link";
 import { requireProfile, isStaffRole } from "@/lib/auth";
 import { kindLabel } from "@/lib/guided";
@@ -16,7 +17,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default async function MyAssignments() {
   const profile = await requireProfile();
-  const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
+  const enrolled = hasTraining(profile);
 
   if (!enrolled || !profile.program) {
     return (

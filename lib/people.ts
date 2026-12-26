@@ -25,7 +25,7 @@ export function inFilter(p: PersonSummary, filter: PeopleFilter): boolean {
   if (filter === "all") return true;
   if (filter === "off") return Boolean(p.disabled_at);
   if (filter === "staff") return p.role === "teacher" || p.role === "admin";
-  return p.level === filter && p.role === "student";
+  return p.level === filter && p.role !== "teacher" && p.role !== "admin";
 }
 
 export function matches(p: PersonSummary, query: string): boolean {
@@ -38,8 +38,9 @@ export function tagsFor(p: PersonSummary, cohortName?: string | null, programNam
   const tags: string[] = [];
   if (p.role === "admin") tags.push("Admin");
   else if (p.role === "teacher") tags.push("Teacher");
-  else tags.push({ free: "Free", member: "Member", trainee: "Trainee", alumni: "Graduate" }[p.level] ?? p.level);
-  if (p.program && (p.level === "trainee" || p.level === "alumni")) tags.push(programNames?.[p.program] ?? p.program);
+  else if (p.role === "student") tags.push(p.level === "trainee" ? "Student · in training" : p.level === "member" ? "Student · graduate · member" : "Student · graduate");
+  else tags.push(p.level === "member" ? "Member" : "Member · free");
+  if (p.program && p.role === "student") tags.push(programNames?.[p.program] ?? p.program);
   if (cohortName) tags.push(cohortName);
   return tags;
 }
@@ -48,7 +49,8 @@ export const PURCHASE_LABEL: Record<string, string> = {
   membership: "Membership",
   class: "Class",
   workshop: "Workshop",
-  library: "Video library class",
+  library: "Video library class, to keep",
+  library_rental: "Video library class, 48 hours",
   ytt_full: "Tuition, in full",
   ytt_deposit: "Tuition deposit",
   ytt_plan: "Tuition, monthly payment",

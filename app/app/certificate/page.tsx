@@ -1,3 +1,4 @@
+import { isGraduate } from "@/lib/levels";
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { pageTitle } from "@/components/ui";
@@ -14,7 +15,7 @@ export default async function CertificatePage() {
       </Link>
       <h1 className={pageTitle}>Your certificate</h1>
       <p>
-        {me.level === "alumni"
+        {isGraduate(me)
           ? "Your certificate of completion will be here once the school adds it. We'll let you know when it's ready."
           : "Your certificate of completion will be here once you graduate from your teacher training."}
       </p>

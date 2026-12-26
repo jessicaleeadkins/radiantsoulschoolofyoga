@@ -32,7 +32,7 @@ export async function requestEnrolment(input: { program: string; cohortId?: stri
 
   const [{ data: settings }, { data: profile }] = await Promise.all([
     supabase.from("payment_settings").select("*").maybeSingle(),
-    supabase.from("profiles").select("level, program").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("id, level, program").eq("id", user.id).maybeSingle(),
   ]);
   // The database works out their price from today's offers when the request is saved.
   const t = settings ? tuitionQuote(settings as PricingSettings, program, plan, easternToday()) : null;
@@ -40,9 +40,10 @@ export async function requestEnrolment(input: { program: string; cohortId?: stri
   if ((plan === "deposit" && !t.deposit) || (plan === "plan" && !t.monthly)) {
     return { ok: false, error: "That payment option isn't offered for this training." };
   }
-  if (profile?.program === program && (profile.level === "trainee" || profile.level === "alumni")) {
-    return { ok: false, error: "You're already in this training." };
-  }
+  const { data: already } = profile
+    ? await supabase.from("training_enrolments").select("status").eq("user_id", profile.id).eq("training_code", program).maybeSingle()
+    : { data: null };
+  if (already) return { ok: false, error: already.status === "graduated" ? "You've already graduated from this training." : "You're already in this training." };
   if (input.cohortId) {
     const { data: cohort } = await supabase.from("cohorts").select("program").eq("id", input.cohortId).maybeSingle();
     if (!cohort || cohort.program !== program) return { ok: false, error: "Please pick a cohort for this training." };

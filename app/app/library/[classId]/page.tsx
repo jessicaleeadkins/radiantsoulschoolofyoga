@@ -46,7 +46,7 @@ export default async function LibraryClassPage({
   ]);
   const listed = (catalog ?? []).find((v) => v.id === classId);
   if (!c && !listed) notFound();
-  const member = isStaffRole(profile.role) || ["member", "trainee", "alumni"].includes(profile.level);
+  const member = isStaffRole(profile.role) || ["member", "trainee"].includes(profile.level);
   const watchUntil = !member ? (listed?.watch_until ?? null) : null;
 
   const title = c?.title ?? listed!.title;

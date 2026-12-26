@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
-import { parseUserUpdate } from "@/lib/admin";
+import { enrolmentSchema, parseUserUpdate } from "@/lib/admin";
 import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
 import { sendMagicLink, sendPasswordResetEmail } from "@/lib/magicLink";
@@ -20,20 +20,52 @@ export async function updateUser(userId: string, input: unknown): Promise<Result
 
   if (userId === me.id && v.role !== "admin") return { ok: false, error: "You can't remove your own admin access." };
 
-  if (v.cohortId) {
-    const { data: cohort } = await supabase.from("cohorts").select("program").eq("id", v.cohortId).maybeSingle();
-    if (!cohort || cohort.program !== v.program) return { ok: false, error: "That cohort is for a different program." };
-  }
-
+  // Member or Student follows from their trainings: the database works out which.
   const { error } = await supabase
     .from("profiles")
-    .update({ full_name: v.fullName, role: v.role, level: v.level, program: v.program, cohort_id: v.cohortId })
+    .update({ full_name: v.fullName, role: v.role === "person" ? "member" : v.role, membership_comp: v.membershipComp })
     .eq("id", userId);
   if (error) {
     console.error("updateUser failed", error.code, error.message);
     return { ok: false, error: "We couldn't save that. Please try again." };
   }
 
+  revalidatePath("/teach/users", "layout");
+  return { ok: true };
+}
+
+/** Put someone in a training, or change their place in it (in training or graduated, and their group). */
+export async function saveEnrolment(userId: string, input: unknown): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const parsed = enrolmentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  const { error } = await supabase
+    .from("training_enrolments")
+    .upsert({ user_id: userId, training_code: v.training, status: v.status, cohort_id: v.cohortId }, { onConflict: "user_id,training_code" });
+  if (error) {
+    console.error("saveEnrolment failed", error.code, error.message);
+    return {
+      ok: false,
+      error: error.code === "23514" ? "That group is for a different training." : error.code === "23503" ? "Pick a training from the list." : "We couldn't save that. Please try again.",
+    };
+  }
+  revalidatePath("/teach/users", "layout");
+  return { ok: true };
+}
+
+/** Take someone out of a training. With no trainings left, they're a Member. */
+export async function removeEnrolment(userId: string, training: string): Promise<Result> {
+  const supabase = await createServerClient();
+  const me = await whoAmI(supabase);
+  if (me?.role !== "admin") return { ok: false, error: ONLY_ADMINS };
+  const { error } = await supabase.from("training_enrolments").delete().eq("user_id", userId).eq("training_code", String(training));
+  if (error) {
+    console.error("removeEnrolment failed", error.code, error.message);
+    return { ok: false, error: "We couldn't save that. Please try again." };
+  }
   revalidatePath("/teach/users", "layout");
   return { ok: true };
 }

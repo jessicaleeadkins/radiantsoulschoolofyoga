@@ -19,7 +19,10 @@ describe("people filters", () => {
     expect(matches(ana, " ")).toBe(true);
   });
   it("tags each row", () => {
-    expect(tagsFor(ana, "Radiance Winter 2026")).toEqual(["Trainee", "200HR", "Radiance Winter 2026"]);
+    expect(tagsFor(ana, "Radiance Winter 2026")).toEqual(["Student · in training", "200HR", "Radiance Winter 2026"]);
     expect(tagsFor(tess)).toEqual(["Teacher"]);
+    expect(tagsFor({ ...ana, level: "alumni" })).toEqual(["Student · graduate", "200HR"]);
+    expect(tagsFor({ ...off, role: "member" })).toEqual(["Member"]);
+    expect(tagsFor({ ...off, role: "member", level: "free" })).toEqual(["Member · free"]);
   });
 });

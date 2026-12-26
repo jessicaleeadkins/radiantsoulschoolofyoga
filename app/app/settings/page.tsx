@@ -1,3 +1,4 @@
+import { hasTraining, isGraduate } from "@/lib/levels";
 import Link from "next/link";
 import { trainingInfo } from "@/lib/trainings-data";
 import { getSections, isStaffRole, requireProfile } from "@/lib/auth";
@@ -52,8 +53,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const email = auth.user?.email ?? profile.email ?? "";
   // A change waiting for confirmation shows until the link in the email is used.
   const pendingEmail = auth.user?.new_email ?? null;
-  const isStudent = profile.level === "trainee" || profile.level === "alumni";
-  const alumni = profile.level === "alumni";
+  const isStudent = hasTraining(profile);
+  const alumni = isGraduate(profile);
   const sections = await getSections();
   const staff = isStaffRole(profile.role);
   const asChoices = (list: Choice[]) => list.map((c) => ({ key: c.key, label: c.tab.label, icon: c.tab.icon, about: c.about }));
@@ -171,7 +172,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <GoalsForm
           practice={profile.practice_goal}
           study={profile.study_goal}
-          showStudy={profile.level === "trainee" || profile.level === "alumni"}
+          showStudy={hasTraining(profile)}
         />
       </section>
 

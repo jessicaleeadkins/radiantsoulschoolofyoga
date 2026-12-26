@@ -52,7 +52,7 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
     supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, video_cents, video_rental_cents, class_cents").maybeSingle(),
   ]);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
-  const includedByTraining = profile.level === "trainee" || profile.level === "alumni" || isStaffRole(profile.role);
+  const includedByTraining = profile.level === "trainee" || isStaffRole(profile.role);
   const free = !memberLive && !includedByTraining;
   const monthly = prices?.membership_monthly_cents ? dollars(prices.membership_monthly_cents) : null;
   const video = prices?.video_cents ? dollars(prices.video_cents) : null;
@@ -154,7 +154,7 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
       {includedByTraining && !memberLive && (
         <section className={`${card} flex flex-col gap-3`} aria-labelledby="training-title">
           <h2 id="training-title" className={sectionTitle}>
-            Everything a member gets comes with your training
+            Everything a member gets comes with your training, while you&rsquo;re in it
           </h2>
           <Ticks items={MEMBERS_GET} />
         </section>

@@ -1,3 +1,4 @@
+import { isGraduate } from "@/lib/levels";
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -7,10 +8,10 @@ import { card, eyebrow, muted } from "@/components/ui";
 /** For graduates: an invitation to the 300-hour training. (Members and free accounts see "Ready to teach?" on Home.) */
 export async function LearnMoreCard() {
   const me = await requireProfile();
-  if (me.role !== "student" || me.level !== "alumni") return null;
+  if (!isGraduate(me)) return null;
   const supabase = await createServerClient();
   const { data: interest } = await supabase.from("ytt_interest").select("program").eq("user_id", me.id).maybeSingle();
-  const graduate = me.level === "alumni";
+  const graduate = true;
   return (
     <section className={`${card} flex flex-col gap-3`} aria-labelledby="learn-more">
       <p className={eyebrow}>{graduate ? "Keep growing" : "Go deeper"}</p>

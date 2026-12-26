@@ -27,7 +27,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
     supabase.from("practice_logs").select("status").eq("user_id", profile.id).eq("recording_id", r.id).maybeSingle(),
   ]);
   const embed = toEmbedUrl("youtube", r.url);
-  const counts = profile.role === "student" && (profile.level === "trainee" || profile.level === "alumni");
+  const counts = profile.role === "student";
   const state: HoursState = !counts ? "not_counted" : ((log?.status as HoursState | undefined) ?? "none");
 
   return (

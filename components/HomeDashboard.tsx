@@ -22,6 +22,8 @@ type Props = {
   guide?: ReactNode;
   /** Your practice with the next live class inside it; when given, it takes the next class's place. */
   practice?: ReactNode;
+  /** In a training now, or a graduate of one. */
+  student?: boolean;
   /** A free account's monthly membership price ("$25"), to make the membership their next step. */
   membershipPrice?: string | null;
   /** Whether this person has already asked about teacher training. */
@@ -47,9 +49,10 @@ export function HomeDashboard({
   practice,
   interested = false,
   membershipPrice = null,
+  student = false,
 }: Props) {
-  const enrolled = level === "trainee" || level === "alumni";
-  const invite = level === "free" || level === "member";
+  const enrolled = level === "trainee" || level === "alumni" || student;
+  const invite = (level === "free" || level === "member") && !student;
 
   return (
     <div className="flex flex-col gap-4">

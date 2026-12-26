@@ -15,14 +15,24 @@ import { mainButton, muted, pageTitle, secondaryButton } from "@/components/ui";
 export default async function MyTraining({ searchParams }: { searchParams: Promise<{ program?: string }> }) {
   const profile = await requireProfile();
   const staff = isStaffRole(profile.role);
-  const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
   const { program: asked } = await searchParams;
+  const db = await createServerClient();
   // Opening the tab clears its number.
-  await (await createServerClient()).rpc("mark_seen", { p_area: "training" });
+  await db.rpc("mark_seen", { p_area: "training" });
 
-  // Students see their own program. Teachers browse any training's released coursework.
+  // Students see their trainings (in training or graduated), switching between them when they have more than
+  // one. Members never have one. Teachers browse any training's released coursework.
   const trainings = await getTrainings();
-  const program: ProgramCode | null = enrolled ? profile.program : staff ? (pickTraining(trainings, asked)?.code ?? null) : null;
+  const { data: mine } = await db.from("training_enrolments").select("training_code, status").eq("user_id", profile.id).order("started_on");
+  const myCodes = (mine ?? []).map((e) => e.training_code);
+  const program: ProgramCode | null = staff
+    ? (pickTraining(trainings, asked)?.code ?? null)
+    : myCodes.includes(asked ?? "")
+      ? asked!
+      : myCodes.includes(profile.program ?? "")
+        ? profile.program
+        : (myCodes[0] ?? null);
+  const switchable = staff ? activeTrainings(trainings) : trainings.filter((t) => myCodes.includes(t.code));
 
   if (!program) {
     return (
@@ -37,6 +47,7 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
   }
 
   const supabase = await createServerClient();
+  const enrolled = myCodes.includes(program);
   const training = await loadTraining(supabase, profile.id, program, todayInSchoolTz(new Date()));
 
   return (
@@ -48,8 +59,8 @@ export default async function MyTraining({ searchParams }: { searchParams: Promi
         {!enrolled && <p className={muted}>Released modules open exactly as students see them.</p>}
       </div>
 
-      {staff && !enrolled && (
-        <TrainingPills trainings={activeTrainings(trainings)} current={program} href={(code) => `/app/training?program=${code}`} label="Trainings" />
+      {switchable.length > 1 && (
+        <TrainingPills trainings={switchable} current={program} href={(code) => `/app/training?program=${code}`} label="Trainings" />
       )}
 
       {enrolled && <StudyCard />}
