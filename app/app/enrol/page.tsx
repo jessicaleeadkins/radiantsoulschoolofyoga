@@ -1,3 +1,4 @@
+import { isGraduate } from "@/lib/levels";
 import Link from "next/link";
 import { InterestButton } from "@/components/InterestButton";
 import { requireProfile } from "@/lib/auth";
@@ -150,7 +151,7 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
             A teacher will reach out to answer your questions and invite you to the next info session. Scholarships are available, funded by every
             class and membership.
           </p>
-          <InterestButton program={profile.level === "alumni" ? "300HR" : "200HR"} already={Boolean(interest)} />
+          <InterestButton program={isGraduate(profile) ? "300HR" : "200HR"} already={Boolean(interest)} />
         </section>
       )}
     </div>

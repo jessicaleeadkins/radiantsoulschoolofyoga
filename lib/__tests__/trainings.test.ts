@@ -1,5 +1,7 @@
 import {
   activeTrainings,
+  categoryField,
+  pickedCategory,
   ceHoursLabel,
   hasTuitionSettings,
   makeTrainingCode,
@@ -65,8 +67,7 @@ describe("trainings", () => {
 });
 
 describe("hours categories per training", () => {
-  it("reads each training's category from its own field", async () => {
-    const { categoryField, pickedCategory } = await import("@/lib/trainings");
+  it("reads each training's category from its own field", () => {
     const id = "00000000-0000-0000-0000-000000000001";
     expect(categoryField("200HR")).toBe("categoryId200");
     expect(categoryField("CE-1")).toBe("categoryId_CE-1");

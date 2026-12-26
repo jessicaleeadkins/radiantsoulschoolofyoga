@@ -6,7 +6,8 @@ import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { dollars } from "@/lib/stripe-form";
 import { PURCHASE_LABEL } from "@/lib/people";
-import { AccountControls, UserRow } from "@/app/teach/users/UserRow";
+import { AccountControls, TrainingsList, UserRow } from "@/app/teach/users/UserRow";
+import { roleLabel } from "@/lib/admin";
 import { PersonRolePicker } from "@/app/teach/roles/RolesManager";
 import { accountRole } from "@/lib/sections";
 import { card, muted, pageTitle, secondaryButton, sectionTitle } from "@/components/ui";
@@ -22,24 +23,25 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const supabase = await createServerClient();
   const { data: person } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at, custom_role")
+    .select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at, custom_role, membership_comp")
     .eq("id", id)
     .maybeSingle();
   if (!person) notFound();
 
-  const [{ data: cohorts }, { data: membership }, { data: purchases }, { data: enrolments }, { data: roles }] = await Promise.all([
+  const [{ data: cohorts }, { data: membership }, { data: purchases }, { data: enrolments }, { data: roles }, { data: inTrainings }] = await Promise.all([
     supabase.from("cohorts").select("id, name, program").order("program"),
     supabase.from("memberships").select("status, current_period_end").eq("user_id", id).maybeSingle(),
     supabase.from("purchases").select("id, kind, amount_cents, created_at").eq("user_id", id).order("created_at", { ascending: false }),
     supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note").eq("user_id", id).order("created_at"),
     supabase.from("access_roles").select("key, name, built_in").order("sort").order("name"),
+    supabase.from("training_enrolments").select("training_code, status, cohort_id, graduated_on").eq("user_id", id).order("started_on"),
   ]);
   const builtInName = (roles ?? []).find((r) => r.key === accountRole(person))?.name ?? "their account";
   const customRoles = (roles ?? []).filter((r) => !r.built_in).map((r) => ({ key: r.key, name: r.name }));
   const isMe = person.id === me.id;
   const total = (purchases ?? []).reduce((sum, p) => sum + p.amount_cents, 0);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
-  const isStudent = person.level === "trainee" || person.level === "alumni";
+  const isStudent = (inTrainings ?? []).length > 0;
 
   const trainings = await getTrainings();
   const shortName = labelMap(trainings, true);
@@ -63,11 +65,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className={sectionTitle}>Details</h2>
-        <UserRow
-          user={person}
-          cohorts={cohorts ?? []}
-          trainings={trainings.filter((t) => !t.archived || t.code === person.program).map((t) => ({ code: t.code, name: t.name }))}
-        />
+        <p className="text-sm text-ink/70">
+          {roleLabel(person.role)}
+          {person.role === "member" || person.role === "student"
+            ? ` · ${person.level === "trainee" ? "member perks included while in training" : person.level === "member" ? "has the membership" : person.level === "alumni" ? "graduate, no membership" : "free account"}`
+            : ""}
+        </p>
+        <UserRow user={person} paidMembership={memberLive} />
         {person.role === "admin" ? (
           <p className="text-sm text-ink/70">Admins see every section.</p>
         ) : customRoles.length > 0 ? (
@@ -81,6 +85,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             .
           </p>
         )}
+      </section>
+
+      <section className={`${card} flex flex-col gap-3`}>
+        <h2 className={sectionTitle}>Trainings</h2>
+        <p className={muted}>Anyone in a training is a Student. Member perks come with being in a training; graduates keep their training to look back on.</p>
+        <TrainingsList
+          userId={person.id}
+          enrolments={inTrainings ?? []}
+          trainings={trainings.map((t) => ({ code: t.code, name: t.name, archived: t.archived }))}
+          cohorts={cohorts ?? []}
+        />
       </section>
 
       <section className={`${card} flex flex-col gap-3`}>

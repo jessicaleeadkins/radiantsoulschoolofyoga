@@ -14,8 +14,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
 -- 1
 select results_eq(
   $$ select level::text, role::text, email from public.profiles where id = '00000000-0000-0000-0000-00000000000a' $$,
-  $$ values ('free', 'student', 'ana@example.com') $$,
-  'new auth user gets a free student profile'
+  $$ values ('free', 'member', 'ana@example.com') $$,
+  'new auth user gets a free member profile'
 );
 
 update public.profiles set program = '200HR', level = 'trainee'

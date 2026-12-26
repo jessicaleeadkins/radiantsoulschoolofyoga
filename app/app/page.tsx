@@ -12,12 +12,12 @@ import { GuideCard } from "@/components/GuideCard";
 import { PracticeCard } from "@/components/PracticeCard";
 import { StudyCard } from "@/components/StudyCard";
 import { LearnMoreCard } from "@/components/LearnMoreCard";
-import { classesIncluded } from "@/lib/levels";
+import { classesIncluded, hasTraining } from "@/lib/levels";
 
 export default async function StudentHome() {
   const profile = await requireProfile();
   const supabase = await createServerClient();
-  const enrolled = profile.program && (profile.level === "trainee" || profile.level === "alumni");
+  const enrolled = hasTraining(profile);
   const today = todayInSchoolTz(new Date());
   const membershipCents =
     profile.level === "free" ? (await supabase.from("payment_settings").select("membership_monthly_cents").maybeSingle()).data?.membership_monthly_cents : null;
@@ -77,6 +77,7 @@ export default async function StudentHome() {
     <div className="flex flex-col gap-4">
       <HomeDashboard
         level={profile.level}
+        student={profile.role === "student"}
         firstName={profile.full_name?.split(" ")[0] ?? null}
         announcement={announcement.data}
         nextClass={nextClass}

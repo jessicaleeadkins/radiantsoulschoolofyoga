@@ -984,6 +984,36 @@ export type Database = {
         }
         Relationships: []
       }
+      training_enrolments: {
+        Row: {
+          cohort_id: string | null
+          created_at: string
+          graduated_on: string | null
+          started_on: string
+          status: string
+          training_code: string
+          user_id: string
+        }
+        Insert: {
+          cohort_id?: string | null
+          created_at?: string
+          graduated_on?: string | null
+          started_on?: string
+          status?: string
+          training_code: string
+          user_id: string
+        }
+        Update: {
+          cohort_id?: string | null
+          created_at?: string
+          graduated_on?: string | null
+          started_on?: string
+          status?: string
+          training_code?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       training_breaks: {
         Row: {
           created_at: string
@@ -1532,6 +1562,7 @@ export type Database = {
           practice_goal: number | null
           study_goal: number | null
           level: Database["public"]["Enums"]["account_level"]
+          membership_comp: boolean
           menu_tabs: string[] | null
           modules_paused: boolean
           program: string | null
@@ -1555,6 +1586,7 @@ export type Database = {
           practice_goal?: number | null
           study_goal?: number | null
           level?: Database["public"]["Enums"]["account_level"]
+          membership_comp?: boolean
           menu_tabs?: string[] | null
           modules_paused?: boolean
           program?: string | null
@@ -1577,6 +1609,7 @@ export type Database = {
           practice_goal?: number | null
           study_goal?: number | null
           level?: Database["public"]["Enums"]["account_level"]
+          membership_comp?: boolean
           menu_tabs?: string[] | null
           modules_paused?: boolean
           program?: string | null
@@ -1764,7 +1797,7 @@ export type Database = {
       log_kind: "class" | "meditation" | "self_practice" | "teaching" | "recording"
       log_status: "pending" | "approved" | "rejected"
       submission_status: "submitted" | "passed" | "needs_revision"
-      user_role: "student" | "teacher" | "admin"
+      user_role: "member" | "student" | "teacher" | "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1794,7 +1827,7 @@ export const Constants = {
       log_kind: ["class", "meditation", "self_practice", "teaching", "recording"],
       log_status: ["pending", "approved", "rejected"],
       submission_status: ["submitted", "passed", "needs_revision"],
-      user_role: ["student", "teacher", "admin"],
+      user_role: ["member", "student", "teacher", "admin"],
     },
   },
 } as const

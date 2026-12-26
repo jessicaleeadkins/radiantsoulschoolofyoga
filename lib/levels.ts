@@ -30,7 +30,24 @@ export function applyLevelEvent(state: LevelState, event: LevelEvent): LevelStat
   }
 }
 
-/** Live classes and workshops come with the account: active members, trainees, alumni and staff. Free accounts pay. */
+/** Live classes and workshops come with the membership, being in a training now, or staff. Free accounts and graduates without the membership pay. */
 export function classesIncluded(p: { level: string; role: string }): boolean {
-  return ["member", "trainee", "alumni"].includes(p.level) || p.role === "teacher" || p.role === "admin";
+  return ["member", "trainee"].includes(p.level) || p.role === "teacher" || p.role === "admin";
+}
+
+type Person = { role: string; level: string; program: string | null };
+
+/** In a training now, or a graduate of one (students, and teachers who are in a training). */
+export function hasTraining(p: Person): boolean {
+  return Boolean(p.program) && (p.role === "student" || p.level === "trainee" || p.level === "alumni");
+}
+
+/** A student who isn't in a training now: they've graduated (with or without the membership). */
+export function isGraduate(p: Person): boolean {
+  return p.role === "student" && p.level !== "trainee";
+}
+
+/** The full video library and free live classes: the membership, being in a training now, or staff. */
+export function hasMemberPerks(p: { role: string; level: string }): boolean {
+  return classesIncluded(p);
 }

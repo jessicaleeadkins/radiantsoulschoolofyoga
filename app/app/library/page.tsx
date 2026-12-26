@@ -33,7 +33,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     .eq("published", true)
     .order("created_at", { ascending: false });
 
-  const fullAccess = isStaffRole(profile.role) || ["member", "trainee", "alumni"].includes(profile.level);
+  const fullAccess = isStaffRole(profile.role) || ["member", "trainee"].includes(profile.level);
   const { data: faves } = await supabase.from("library_favorites").select("class_id").eq("user_id", profile.id);
   const favorite = new Set((faves ?? []).map((f) => f.class_id));
   const showFavorites = Boolean(onlyFavorites) && fullAccess;
