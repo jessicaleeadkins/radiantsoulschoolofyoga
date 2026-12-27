@@ -11,7 +11,11 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const profile = await requireProfile();
   // Unread notifications for the bell.
   const supabase = await createServerClient();
-  const [{ data: unread }, sections] = await Promise.all([supabase.rpc("sync_my_notifications"), getSections()]);
+  const [{ data: unread }, { data: messages }, sections] = await Promise.all([
+    supabase.rpc("sync_my_notifications"),
+    supabase.rpc("my_unread_messages"),
+    getSections(),
+  ]);
   const viewing = readViewAs((await cookies()).get(VIEW_AS_COOKIE)?.value, profile.id);
   const tour = tourFor(profile, sections);
   return (
@@ -23,6 +27,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
         menu={profile.menu_tabs}
         teachMenu={profile.teach_menu_tabs}
         unread={(unread as number | null) ?? 0}
+        messages={(messages as number | null) ?? 0}
         viewing={viewing}
       />
       {tour && <Tour key={tour.kind} kind={tour.kind} steps={tour.steps} />}

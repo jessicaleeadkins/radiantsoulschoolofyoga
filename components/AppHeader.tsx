@@ -19,6 +19,7 @@ export function AppHeader({
   role,
   sections,
   unread = 0,
+  messages = 0,
   menu = null,
   teachMenu = null,
   viewing = null,
@@ -29,6 +30,8 @@ export function AppHeader({
   sections: string[];
   /** Unread notifications for the bell. */
   unread?: number;
+  /** Conversations with a new message. */
+  messages?: number;
   /** This person's own menu (Settings → Your menu), or null for the usual one. */
   menu?: string[] | null;
   teachMenu?: string[] | null;
@@ -70,6 +73,19 @@ export function AppHeader({
             })}
           </nav>
           <div className="flex items-center gap-2 text-sm text-brand sm:gap-3">
+            <Link
+              href="/app/messages"
+              aria-label={messages ? `Messages, ${messages} new` : "Messages"}
+              aria-current={pathname.startsWith("/app/messages") ? "page" : undefined}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full text-brand hover:bg-sand-light"
+            >
+              <Icon name="mail" className="h-6 w-6" />
+              {messages > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[0.7rem] font-semibold leading-5 text-white">
+                  {messages > 99 ? "99+" : messages}
+                </span>
+              )}
+            </Link>
             <span data-tour="bell" className="inline-flex">
               <NotificationBell initialUnread={unread} />
             </span>

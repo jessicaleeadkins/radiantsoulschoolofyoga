@@ -1051,6 +1051,56 @@ export type Database = {
         Update: { program?: string; contacted_at?: string | null }
         Relationships: []
       }
+      message_threads: {
+        Row: {
+          id: string
+          staff_id: string
+          student_id: string
+          subject: string
+          created_by: string
+          group_send_id: string | null
+          created_at: string
+          last_message_at: string
+          last_sender_id: string | null
+          staff_read_at: string | null
+          student_read_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          staff_id: string
+          student_id: string
+          subject: string
+          created_by: string
+          group_send_id?: string | null
+          created_at?: string
+          last_message_at?: string
+          last_sender_id?: string | null
+          staff_read_at?: string | null
+          student_read_at?: string | null
+        }
+        Update: {
+          id?: string
+          staff_id?: string
+          student_id?: string
+          subject?: string
+          created_by?: string
+          group_send_id?: string | null
+          created_at?: string
+          last_message_at?: string
+          last_sender_id?: string | null
+          staff_read_at?: string | null
+          student_read_at?: string | null
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: { id: string; thread_id: string; sender_id: string; body: string; created_at: string }
+        ComputedFields: never
+        Insert: { id?: string; thread_id: string; sender_id: string; body: string; created_at?: string }
+        Update: { id?: string; thread_id?: string; sender_id?: string; body?: string; created_at?: string }
+        Relationships: []
+      }
       free_class_claims: {
         Row: { user_id: string; class_id: string; month: string; created_at: string }
         ComputedFields: never
@@ -1785,6 +1835,26 @@ export type Database = {
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_free_classes: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_message: { Args: { p_to: string[]; p_subject: string; p_body: string }; Returns: string[] }
+      reply_message: { Args: { p_thread: string; p_body: string }; Returns: string }
+      mark_thread_read: { Args: { p_thread: string }; Returns: undefined }
+      my_unread_messages: { Args: Record<PropertyKey, never>; Returns: number }
+      my_threads: {
+        Args: { p_all?: boolean }
+        Returns: {
+          id: string
+          subject: string
+          other_name: string
+          staff_name: string
+          student_name: string
+          mine: boolean
+          last_message_at: string
+          unread: boolean
+          preview: string | null
+        }[]
+      }
+      thread_messages: { Args: { p_thread: string }; Returns: Json }
+      message_staff: { Args: Record<PropertyKey, never>; Returns: { id: string; name: string; role: Database["public"]["Enums"]["user_role"] }[] }
       free_class_status: { Args: { p_class: string }; Returns: string }
       claim_free_class: { Args: { p_class: string }; Returns: string }
       release_free_class: { Args: { p_class: string }; Returns: undefined }

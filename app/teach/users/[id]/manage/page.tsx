@@ -57,6 +57,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         </h1>
         <p className={muted}>
           {person.email} · joined {day(person.created_at)}
+          {(person.role === "member" || person.role === "student") && !person.disabled_at && (
+            <>
+              {" · "}
+              <Link href={`/app/messages/new?to=person:${person.id}`} className="text-brand underline-offset-4 hover:underline">
+                Send a message
+              </Link>
+            </>
+          )}
         </p>
         {person.disabled_at && (
           <p className="mt-2 inline-block rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-900">Turned off since {day(person.disabled_at)}</p>
