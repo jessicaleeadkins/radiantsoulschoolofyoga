@@ -19,7 +19,17 @@ function setup(level = "free", membership: Record<string, unknown> | null = null
     user: { id: "me", email: "ana@example.com" },
     tables: {
       profiles: [{ id: "me", role: "student", level, full_name: "Ana" }],
-      payment_settings: [{ id: true, membership_monthly_cents: 2500, membership_yearly_cents: null, teacher_monthly_cents: 2900, stripe_portal_config: null }],
+      payment_settings: [
+        {
+          id: true,
+          membership_monthly_cents: 2500,
+          membership_yearly_cents: null,
+          teacher_monthly_cents: 2900,
+          coach_monthly_cents: 1499,
+          coach_yearly_cents: 11900,
+          stripe_portal_config: null,
+        },
+      ],
       memberships: membership ? [{ user_id: "me", ...membership }] : [],
     },
   });
@@ -74,12 +84,33 @@ describe("startMembership", () => {
 
   it("offers yearly only when you've set a yearly price", async () => {
     setup();
-    expect(await startMembership("year")).toEqual({ ok: false, error: "Yearly membership isn't offered right now." });
+    expect(await startMembership("year")).toEqual({ ok: false, error: "Yearly isn't offered right now." });
   });
 
   it("says when you're already a member", async () => {
     setup("member", { stripe_customer_id: "cus_old", status: "active" });
     expect(await startMembership("month")).toEqual({ ok: false, error: "You're already a member. Manage it in Settings." });
+  });
+
+  it("opens Cue Coach monthly or yearly, returning to the Coach", async () => {
+    setup();
+    stripe.mockImplementation(async (path: string) => (path === "customers" ? { id: "cus_new" } : { url: "https://checkout.stripe.com/q" }));
+    expect(await startMembership("year", "coach")).toEqual({ ok: true, url: "https://checkout.stripe.com/q" });
+    const [, params] = stripe.mock.calls.find((c) => c[0] === "checkout/sessions")!;
+    expect(params).toMatchObject({
+      line_items: [{ price_data: { unit_amount: 11900, recurring: { interval: "year" }, product_data: { name: "Cue Coach by Radiant Soul" } } }],
+      metadata: { kind: "membership", plan: "coach" },
+      subscription_data: { metadata: { user_id: "me", plan: "coach" } },
+    });
+    expect(params.success_url).toMatch(/\/app\/coach\?checkout=/);
+    expect(params.custom_text.submit.message).toMatch(/Jessica Adkins, LLC/);
+  });
+
+  it("points Teacher members and current Cue Coach subscribers the right way", async () => {
+    setup("member", { stripe_customer_id: "cus_old", status: "active", plan: "teacher" });
+    expect(await startMembership("month", "coach")).toEqual({ ok: false, error: "Your Teacher membership already includes the Cue Coach." });
+    setup("free", { stripe_customer_id: "cus_old", status: "active", plan: "coach" });
+    expect(await startMembership("month", "coach")).toEqual({ ok: false, error: "You already have Cue Coach. Manage it in Settings." });
   });
 
   it("says when payments aren't set up", async () => {

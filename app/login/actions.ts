@@ -3,6 +3,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
 import { sendMagicLink, sendPasswordResetEmail } from "@/lib/magicLink";
+import { cookies } from "next/headers";
+import { NEXT_COOKIE, safeNext } from "@/lib/next-path";
 
 const ACCOUNT_OFF = "This account is turned off. If you think that's a mistake, please contact the school.";
 
@@ -82,5 +84,10 @@ export async function registerAccount(formData: FormData): Promise<SignInResult>
   if (gate !== "ok") return { ok: false, error: "We can't make an account for that email. If you think that's a mistake, please contact the school." };
 
   const sent = await sendMagicLink(email, name);
+  // Signing up for the Cue Coach: the link lands there (on this device).
+  const next = safeNext(String(formData.get("next") ?? ""));
+  if (sent.ok && next !== "/app") {
+    (await cookies()).set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 });
+  }
   return sent.ok ? { ok: true, pending: false } : sent;
 }

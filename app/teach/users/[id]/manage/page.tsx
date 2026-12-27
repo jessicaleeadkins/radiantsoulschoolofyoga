@@ -1,3 +1,4 @@
+import { includesMembership, livePlan } from "@/lib/cue-coach";
 import Link from "next/link";
 import { getTrainings } from "@/lib/trainings-data";
 import { labelMap } from "@/lib/trainings";
@@ -30,7 +31,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
   const [{ data: cohorts }, { data: membership }, { data: purchases }, { data: enrolments }, { data: roles }, { data: inTrainings }] = await Promise.all([
     supabase.from("cohorts").select("id, name, program").order("program"),
-    supabase.from("memberships").select("status, current_period_end").eq("user_id", id).maybeSingle(),
+    supabase.from("memberships").select("status, current_period_end, plan").eq("user_id", id).maybeSingle(),
     supabase.from("purchases").select("id, kind, amount_cents, created_at").eq("user_id", id).order("created_at", { ascending: false }),
     supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note").eq("user_id", id).order("created_at"),
     supabase.from("access_roles").select("key, name, built_in").order("sort").order("name"),
@@ -40,7 +41,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const customRoles = (roles ?? []).filter((r) => !r.built_in).map((r) => ({ key: r.key, name: r.name }));
   const isMe = person.id === me.id;
   const total = (purchases ?? []).reduce((sum, p) => sum + p.amount_cents, 0);
-  const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
+  const memberLive = includesMembership(livePlan(membership));
+  const coachOnly = livePlan(membership) === "coach";
   const isStudent = (inTrainings ?? []).length > 0;
 
   const trainings = await getTrainings();
@@ -109,7 +111,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className={sectionTitle}>Membership and payments</h2>
         <p>
-          {memberLive
+          {coachOnly
+            ? `Cue Coach${membership?.current_period_end ? `, renews ${day(membership.current_period_end)}` : ""}${membership?.status === "past_due" ? " · last payment failed" : ""}`
+            : memberLive
             ? `Member${membership?.current_period_end ? `, renews ${day(membership.current_period_end)}` : ""}${membership?.status === "past_due" ? " · last payment failed" : ""}`
             : membership?.status === "canceled"
               ? "Membership ended"

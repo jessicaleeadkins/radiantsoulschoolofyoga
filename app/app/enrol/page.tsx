@@ -1,3 +1,4 @@
+import { includesMembership, livePlan } from "@/lib/cue-coach";
 import { isGraduate } from "@/lib/levels";
 import Link from "next/link";
 import { InterestButton } from "@/components/InterestButton";
@@ -33,11 +34,11 @@ export default async function EnrolPage({ searchParams }: { searchParams: Promis
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.from("cohorts").select("id, name, program, starts_on").order("starts_on", { ascending: false }),
     supabase.from("enrolments").select("id, program, plan, status, paid_cents, total_cents, discount_note, cohort_id, created_at").eq("user_id", profile.id).order("created_at"),
-    supabase.from("memberships").select("status").eq("user_id", profile.id).maybeSingle(),
+    supabase.from("memberships").select("status, plan").eq("user_id", profile.id).maybeSingle(),
   ]);
   const { data: interest } = await supabase.from("ytt_interest").select("program").eq("user_id", profile.id).maybeSingle();
   // Members get the members' tuition discount, when one is set.
-  const member = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
+  const member = includesMembership(livePlan(membership));
   const cohortName = new Map((cohorts ?? []).map((c) => [c.id, c.name]));
   const today = easternToday();
   const pricing = settings as PricingSettings | null;

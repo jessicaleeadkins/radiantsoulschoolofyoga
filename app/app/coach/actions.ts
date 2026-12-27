@@ -1,5 +1,6 @@
 "use server";
 
+import { includesCoach, livePlan } from "@/lib/cue-coach";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
@@ -55,8 +56,7 @@ type Client = Awaited<ReturnType<typeof createServerClient>>;
  */
 async function allowance(supabase: Client, me: { id: string; role: string; level: string }) {
   const { data: membership } = await supabase.from("memberships").select("plan, status").eq("user_id", me.id).maybeSingle();
-  const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
-  const access = coachAccess(me, teacherPlan);
+  const access = coachAccess(me, includesCoach(livePlan(membership)));
   if (access.kind === "none") return { access, used: 0, remaining: 0 };
   let query = supabase.from("coach_sessions").select("id, status").eq("user_id", me.id);
   if (access.kind === "daily") query = query.gte("created_at", startOfEasternDay().toISOString());
@@ -90,13 +90,13 @@ export async function runCoach(input: CoachInput): Promise<CoachOutcome> {
   const { data: sections } = await supabase.rpc("my_sections");
   const staff = me.role === "teacher" || me.role === "admin";
   if (!staff && !((sections as string[] | null) ?? []).includes("coach")) {
-    return { ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." };
+    return { ok: false, error: "The Cue Coach isn't part of your account right now." };
   }
   const plan = await allowance(supabase, me);
-  if (plan.access.kind === "none") return { ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." };
+  if (plan.access.kind === "none") return { ok: false, error: "The Cue Coach isn't part of your account right now." };
   if (plan.remaining <= 0) {
     return plan.access.kind === "trial"
-      ? { ok: false, error: `You've used your ${plan.access.limit} free practices. The Teacher membership or teacher training gives you more.`, remaining: 0 }
+      ? { ok: false, error: `You've used your ${plan.access.limit} free practices. Join Cue Coach for up to 10 practices a day.`, remaining: 0 }
       : { ok: false, error: `You've used all ${plan.access.limit} practices for today. They refresh at midnight.`, remaining: 0 };
   }
   const { limit } = plan.access;

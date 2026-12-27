@@ -75,6 +75,9 @@ export async function savePrices(input: Record<string, unknown>): Promise<Result
       free_classes_per_month: freeClasses,
       membership_yearly_cents: c("membershipYearly"),
       teacher_monthly_cents: c("teacherMonthly"),
+      // Cue Coach by Radiant Soul: empty hides joining.
+      ...(input.coachMonthly !== undefined ? { coach_monthly_cents: c("coachMonthly") } : {}),
+      ...(input.coachYearly !== undefined ? { coach_yearly_cents: c("coachYearly") } : {}),
       member_ytt_percent: memberPercent,
       class_cents: classPrice,
       workshop_cents: workshopPrice,

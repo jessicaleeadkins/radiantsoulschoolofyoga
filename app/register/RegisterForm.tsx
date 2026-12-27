@@ -9,7 +9,7 @@ type State = { status: "idle" | "sending" | "sent" } | { status: "error"; messag
 
 const input = "min-h-12 rounded-xl border-2 border-sand bg-white px-4 text-lg";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next?: string }) {
   const [state, setState] = useState<State>({ status: "idle" });
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -37,6 +37,7 @@ export function RegisterForm() {
   const error = state.status === "error" ? state : null;
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <label htmlFor="name" className="text-lg font-semibold">
         Your name
       </label>

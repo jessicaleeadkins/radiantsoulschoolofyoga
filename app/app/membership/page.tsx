@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { card, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
 import { JoinButtons, ManageButton } from "@/app/app/settings/MembershipButtons";
 import { MEMBERSHIP_NAME } from "@/lib/membership";
+import { includesMembership, livePlan } from "@/lib/cue-coach";
 
 export const metadata = { title: "Membership" };
 
@@ -54,7 +55,9 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
       .select("membership_monthly_cents, membership_yearly_cents, video_cents, video_rental_cents, class_cents, free_classes_per_month")
       .maybeSingle(),
   ]);
-  const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
+  // Cue Coach on its own isn't the membership.
+  const memberLive = includesMembership(livePlan(membership));
+  const coachOnly = livePlan(membership) === "coach";
   // The school can give the membership without a card.
   const givenFree = !memberLive && profile.membership_comp;
   const includedByTraining = profile.level === "trainee" || isStaffRole(profile.role);
@@ -125,7 +128,9 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
             </ul>
             <p className="text-white/90">Every membership supports our mission: scholarships, community outreach and accessible programming.</p>
             <div className="rounded-xl bg-white p-4 text-ink">
-              {stripeReady() && monthly ? (
+              {coachOnly ? (
+                <p>You have Cue Coach. To switch to the membership, cancel Cue Coach under Manage Cue Coach in Settings, then join here.</p>
+              ) : stripeReady() && monthly ? (
                 <JoinButtons monthly={monthly} yearly={prices?.membership_yearly_cents ? dollars(prices.membership_yearly_cents) : null} />
               ) : (
                 <p>Joining online opens soon. Ask us at the studio in the meantime.</p>

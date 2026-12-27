@@ -7,16 +7,35 @@ import { CoachStudio } from "./CoachStudio";
 import { Icon, type IconName } from "@/components/Icon";
 import { PoseFigure } from "@/components/PoseFigure";
 import { card, cardFlush, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
+import { CoachJoin } from "./CoachJoin";
+import { COACH_DAILY, CUE_COACH_NAME, includesCoach, livePlan } from "@/lib/cue-coach";
+import { fulfillCheckout } from "@/lib/payments";
+import { stripeReady } from "@/lib/stripe";
+import { dollars } from "@/lib/stripe-form";
 
 export const metadata = { title: "Cue Coach" };
 
 const MORE: Mode[] = ["sequence", "creative"];
 
 /** The Coach home: cue a pose straight away, or pick another kind of practice. Each kind opens on its own screen. */
-export default async function CoachPage({ searchParams }: { searchParams: Promise<{ challenge?: string; mode?: string }> }) {
+export default async function CoachPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ challenge?: string; mode?: string; checkout?: string }>;
+}) {
   const me = await requireProfile();
-  const { challenge: challengeId, mode: asked } = await searchParams;
+  const { challenge: challengeId, mode: asked, checkout } = await searchParams;
   const supabase = await createServerClient();
+  // Back from Cue Coach checkout: record it now, without waiting for Stripe's update to arrive.
+  let joined = false;
+  if (checkout && /^cs_[A-Za-z0-9_]+$/.test(checkout) && stripeReady()) {
+    try {
+      const done = await fulfillCheckout(checkout);
+      joined = done.paid && done.userId === me.id && done.kind === "membership";
+    } catch (error) {
+      console.error("coach: checkout return failed", error instanceof Error ? error.message : error);
+    }
+  }
   const { data: challenge } = challengeId
     ? await supabase
         .from("coach_challenges")
@@ -26,7 +45,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     : { data: null };
   const staff = me.role === "teacher" || me.role === "admin";
   const depth = depthFor(me.program);
-  const [{ data: membership }, { data: history }, { data: challenges }, { data: tried }, remaining, { data: assists }] = await Promise.all([
+  const [{ data: membership }, { data: history }, { data: challenges }, { data: tried }, remaining, { data: assists }, { data: prices }] = await Promise.all([
     supabase.from("memberships").select("plan, status").eq("user_id", me.id).maybeSingle(),
     supabase
       .from("coach_sessions")
@@ -39,14 +58,17 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     supabase.from("coach_sessions").select("challenge_id").eq("user_id", me.id).eq("status", "done").not("challenge_id", "is", null),
     practicesLeft(),
     supabase.rpc("can_practice_assists"),
+    supabase.from("payment_settings").select("coach_monthly_cents, coach_yearly_cents").maybeSingle(),
   ]);
   // 300-hour trainees and graduates (and teachers) get their advanced practices up front.
   const advanced = Boolean(assists);
   const { data: scenarios } = advanced ? await supabase.rpc("assist_practice_list") : { data: [] };
   // The 300-hour panel already holds sequences and creative transitions.
   const more: Mode[] = advanced ? [] : MORE;
-  const teacherPlan = membership?.plan === "teacher" && ["active", "trialing", "past_due"].includes(membership.status ?? "");
-  const trial = coachAccess(me, teacherPlan).kind === "trial";
+  const plan = livePlan(membership);
+  const trial = coachAccess(me, includesCoach(plan)).kind === "trial";
+  const coachMonthly = prices?.coach_monthly_cents ? dollars(prices.coach_monthly_cents) : null;
+  const coachYearly = prices?.coach_yearly_cents ? dollars(prices.coach_yearly_cents) : null;
   const triedIds = new Set((tried ?? []).map((t) => t.challenge_id));
   const toDo = (challenges ?? []).filter((c) => !triedIds.has(c.id)).length;
 
@@ -59,7 +81,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           ← {challenge ? "Challenges" : "Coach"}
         </Link>
         <h1 className={pageTitle}>{MODE_INFO[mode].title}</h1>
-        <CoachStudio key={challenge?.id ?? mode} mode={mode} staff={staff} depth={depth} remaining={remaining} challenge={challenge} />
+        <CoachStudio key={challenge?.id ?? mode} mode={mode} staff={staff} depth={depth} remaining={remaining} challenge={challenge} trial={trial} />
       </div>
     );
   }
@@ -128,23 +150,35 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         </section>
       )}
 
+      {joined && (
+        <p role="status" className="rounded-xl bg-sand-light p-4 text-teal">
+          Welcome to {CUE_COACH_NAME}! You have up to {COACH_DAILY} practices a day.
+        </p>
+      )}
+
+      {plan === "coach" && !joined && <p className={muted}>{CUE_COACH_NAME} · up to {COACH_DAILY} practices a day · manage it in Settings</p>}
+
       {trial && (
-        <section className="flex flex-col gap-2 rounded-2xl bg-teal/10 p-4" aria-label="Your free trial">
+        <section className="flex flex-col gap-3 rounded-2xl bg-teal/10 p-4" aria-label="Your free practices">
           <p className="font-medium text-brand">
-            {remaining > 0 ? `Free trial: ${remaining} of ${COACH_TRIAL} practices left` : "You've used your free practices"}
+            {remaining > 0
+              ? `${remaining} of ${COACH_TRIAL} free practices left`
+              : "You've used your free practices"}
           </p>
           <p className="text-ink/80">
-            The Teacher membership gives certified teachers up to 10 practices a day. Teacher training includes the Coach too, with practices that
-            count toward your hours.
+            Join {CUE_COACH_NAME} for up to {COACH_DAILY} practices a day: speak a cue, a class or a dharma talk and get a scorecard with a model cue.
           </p>
-          <div className="flex flex-wrap gap-4 text-sm font-medium">
-            <Link href="/app/settings#membership" className="text-brand underline underline-offset-4">
-              See the Teacher membership
-            </Link>
-            <Link href="/app/enrol" className="text-brand underline underline-offset-4">
+          {coachMonthly && stripeReady() ? (
+            <CoachJoin monthly={coachMonthly} yearly={coachYearly} />
+          ) : (
+            <p className={muted}>Joining opens soon.</p>
+          )}
+          <p className="text-sm text-ink/70">
+            In teacher training? The Coach is included, and practices count toward your hours.{" "}
+            <Link href="/app/enrol" className="font-medium text-brand underline underline-offset-4">
               Explore teacher training
             </Link>
-          </div>
+          </p>
         </section>
       )}
 
@@ -152,7 +186,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         <h2 id="cue-title" className={sectionTitle}>
           {MODE_INFO.cue.title}
         </h2>
-        <CoachStudio mode="cue" staff={staff} depth={depth} remaining={remaining} />
+        <CoachStudio mode="cue" staff={staff} depth={depth} remaining={remaining} trial={trial} />
       </section>
 
       <div className="grid grid-cols-2 gap-3">

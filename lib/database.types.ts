@@ -1275,6 +1275,8 @@ export type Database = {
           video_cents: number
           video_rental_cents: number
           free_classes_per_month: number | null
+          coach_monthly_cents: number | null
+          coach_yearly_cents: number | null
           member_ytt_percent: number | null
           membership_yearly_cents: number | null
           class_cents: number
@@ -1312,6 +1314,8 @@ export type Database = {
           video_cents?: number
           video_rental_cents?: number
           free_classes_per_month?: number | null
+          coach_monthly_cents?: number | null
+          coach_yearly_cents?: number | null
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1348,6 +1352,8 @@ export type Database = {
           video_cents?: number
           video_rental_cents?: number
           free_classes_per_month?: number | null
+          coach_monthly_cents?: number | null
+          coach_yearly_cents?: number | null
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1835,6 +1841,7 @@ export type Database = {
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_free_classes: { Args: Record<PropertyKey, never>; Returns: Json }
+      cue_coach_prices: { Args: Record<PropertyKey, never>; Returns: { monthly_cents: number | null; yearly_cents: number | null }[] }
       start_message: { Args: { p_to: string[]; p_subject: string; p_body: string }; Returns: string[] }
       reply_message: { Args: { p_thread: string; p_body: string }; Returns: string }
       mark_thread_read: { Args: { p_thread: string }; Returns: undefined }

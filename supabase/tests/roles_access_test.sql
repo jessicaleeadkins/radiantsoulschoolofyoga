@@ -15,7 +15,7 @@ update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is(public.my_sections(), array['classes','community','library'], 'a free account sees classes, the library and community');
+select is(public.my_sections(), array['classes','coach','community','library'], 'a free account sees classes, the Cue Coach (free practices), the library and community');
 select is((select count(*)::int from public.access_roles where built_in), 6, 'everyone can read the roles');
 select throws_ok($$ insert into public.access_roles (key, name) values ('c_sneaky', 'Sneaky') $$, '42501', null, 'students can''t add roles');
 select throws_ok($$ update public.profiles set custom_role = 'trainee' where id = '00000000-0000-0000-0000-0000000000a1' $$,
@@ -39,7 +39,7 @@ select is((select count(*)::int from public.profiles where custom_role = 'c_assi
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select is(public.my_sections(), array['community','teach_review'], 'a custom role decides what they see');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select is(public.my_sections(), array['classes','community'], 'switching a section off for a role takes it away');
+select is(public.my_sections(), array['classes','coach','community'], 'switching a section off for a role takes it away');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 delete from public.access_roles where key = 'c_assist';

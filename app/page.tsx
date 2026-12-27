@@ -17,6 +17,17 @@ export default function Home() {
           Register for a free account
         </Link>
       </div>
+      <Link href="/cue-coach" className="font-medium text-brand underline underline-offset-4">
+        New: Cue Coach for yoga teachers. Practice your cues out loud.
+      </Link>
+      <p className="flex gap-4 text-sm text-ink/60">
+        <Link href="/privacy" className="underline underline-offset-4">
+          Privacy Policy
+        </Link>
+        <Link href="/terms" className="underline underline-offset-4">
+          Terms
+        </Link>
+      </p>
     </main>
   );
 }

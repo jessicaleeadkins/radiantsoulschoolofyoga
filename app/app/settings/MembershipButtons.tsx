@@ -45,12 +45,12 @@ export function JoinButtons({ monthly, yearly }: { monthly: string; yearly: stri
 }
 
 /** Stripe's page to change the card, see receipts, or cancel. */
-export function ManageButton() {
+export function ManageButton({ label = "Manage membership" }: { label?: string }) {
   const { error, pending, go } = useGo();
   return (
     <div className="flex flex-col gap-2">
       <button type="button" disabled={pending} onClick={() => go(openBillingPortal)} className={`${secondaryButton} self-start`}>
-        {pending ? "Opening…" : "Manage membership"}
+        {pending ? "Opening…" : label}
       </button>
       {error && (
         <p role="alert" className="text-red-800">

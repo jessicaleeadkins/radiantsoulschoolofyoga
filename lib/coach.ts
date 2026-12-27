@@ -45,17 +45,16 @@ export function depthFor(program: string | null | undefined): Depth {
 }
 
 /**
- * How much Cue Coach someone gets. Trainees and Teacher members: up to 10 practices a day. Staff: 50 a day.
- * Members and graduates without the Teacher membership: a 3-practice trial, once. Free accounts: none.
+ * How much Cue Coach someone gets. Trainees, Cue Coach and Teacher members: up to 10 practices a day.
+ * Staff: 50 a day. Everyone else: 2 free practices, once.
  */
 export type CoachAccess = { kind: "daily"; limit: number } | { kind: "trial"; limit: number } | { kind: "none" };
-export const COACH_TRIAL = 3;
+export const COACH_TRIAL = 2;
 
-export function coachAccess(me: { role: string; level: string }, teacherPlan: boolean): CoachAccess {
+export function coachAccess(me: { role: string; level: string }, coachPlan: boolean): CoachAccess {
   if (me.role === "teacher" || me.role === "admin") return { kind: "daily", limit: 50 };
-  if (me.level === "trainee" || teacherPlan) return { kind: "daily", limit: 10 };
-  if (me.level === "member" || me.level === "alumni") return { kind: "trial", limit: COACH_TRIAL };
-  return { kind: "none" };
+  if (me.level === "trainee" || coachPlan) return { kind: "daily", limit: 10 };
+  return { kind: "trial", limit: COACH_TRIAL };
 }
 
 /** Daily practices: 10 for trainees, more room for teachers trying it out. */
