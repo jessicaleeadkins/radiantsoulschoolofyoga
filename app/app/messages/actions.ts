@@ -61,7 +61,7 @@ export async function startMessage(input: unknown): Promise<{ ok: true; id: stri
 
   const audience = parseAudience(parsed.data.to);
   if (!audience || (!staff && audience.kind !== "person")) return { ok: false, error: "Please choose who the message is for." };
-  const to = staff ? await recipients(supabase, audience) : [audience.id];
+  const to = staff ? await recipients(supabase, audience) : audience.kind === "person" ? [audience.id] : [];
   if (to.length === 0) return { ok: false, error: "There's no one in that group yet." };
   if (to.length > 500) return { ok: false, error: "A message can go to up to 500 people at once." };
 
