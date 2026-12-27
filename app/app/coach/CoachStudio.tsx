@@ -54,12 +54,15 @@ export function CoachStudio({
   depth,
   remaining: initialRemaining,
   challenge = null,
+  trial = false,
 }: {
   mode: Mode;
   staff: boolean;
   depth: "200" | "300";
   remaining: number;
   challenge?: ChallengeBrief | null;
+  /** On free practices rather than a daily allowance. */
+  trial?: boolean;
 }) {
   const [style, setStyle] = useState<string>(challenge?.style ?? "Hatha");
   const [classLevel, setClassLevel] = useState<string>(challenge?.class_level ?? "all");
@@ -505,8 +508,22 @@ export function CoachStudio({
                     ? "Submit my challenge"
                     : "Get my scorecard"}
           </button>
-          <span className="text-sm text-ink/60">{out ? "No practices left today. They refresh at midnight." : `${remaining} left today`}</span>
+          <span className="text-sm text-ink/60">
+            {trial
+              ? out
+                ? "No free practices left. Join Cue Coach for more."
+                : `${remaining} free practice${remaining === 1 ? "" : "s"} left`
+              : out
+                ? "No practices left today. They refresh at midnight."
+                : `${remaining} left today`}
+          </span>
         </div>
+        <p className="text-xs text-ink/50">
+          What you say is turned into text and sent to our AI model to write your feedback. AI can be wrong.{" "}
+          <a href="/privacy" className="underline underline-offset-2">
+            Privacy
+          </a>
+        </p>
       </form>
 
       {result && (

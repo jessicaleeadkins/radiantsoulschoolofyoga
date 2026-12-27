@@ -1,0 +1,14 @@
+{
+  "name": "Cue Coach by Radiant Soul",
+  "short_name": "Cue Coach",
+  "description": "Practice your yoga cues out loud and get a scorecard.",
+  "start_url": "/app/coach",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f6c75",
+  "icons": [
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

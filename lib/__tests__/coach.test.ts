@@ -233,13 +233,14 @@ describe("isMode and MODE_INFO", () => {
 });
 
 describe("coachAccess", () => {
-  it("gives trainees and Teacher members 10 a day, staff 50, members and graduates a 3-practice trial", () => {
+  it("gives trainees, Cue Coach and Teacher members 10 a day, staff 50, everyone else 2 free practices", () => {
     expect(coachAccess({ role: "student", level: "trainee" }, false)).toEqual({ kind: "daily", limit: 10 });
     expect(coachAccess({ role: "student", level: "member" }, true)).toEqual({ kind: "daily", limit: 10 });
     expect(coachAccess({ role: "student", level: "alumni" }, true)).toEqual({ kind: "daily", limit: 10 });
     expect(coachAccess({ role: "admin", level: "free" }, false)).toEqual({ kind: "daily", limit: 50 });
-    expect(coachAccess({ role: "student", level: "member" }, false)).toEqual({ kind: "trial", limit: 3 });
-    expect(coachAccess({ role: "student", level: "alumni" }, false)).toEqual({ kind: "trial", limit: 3 });
-    expect(coachAccess({ role: "student", level: "free" }, false)).toEqual({ kind: "none" });
+    expect(coachAccess({ role: "member", level: "free" }, true)).toEqual({ kind: "daily", limit: 10 });
+    expect(coachAccess({ role: "student", level: "member" }, false)).toEqual({ kind: "trial", limit: 2 });
+    expect(coachAccess({ role: "student", level: "alumni" }, false)).toEqual({ kind: "trial", limit: 2 });
+    expect(coachAccess({ role: "member", level: "free" }, false)).toEqual({ kind: "trial", limit: 2 });
   });
 });

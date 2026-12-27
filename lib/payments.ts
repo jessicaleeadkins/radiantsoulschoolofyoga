@@ -37,7 +37,7 @@ export async function syncSubscription(sub: Subscription, userId = sub.metadata?
     p_subscription: sub.id,
     p_status: sub.status,
     p_period_end: periodEnd(sub),
-    p_plan: sub.metadata?.plan === "teacher" ? "teacher" : "member",
+    p_plan: sub.metadata?.plan === "teacher" || sub.metadata?.plan === "coach" ? sub.metadata.plan : "member",
   });
   if (error) throw new Error(`stripe_sync_membership: ${error.message}`);
 }

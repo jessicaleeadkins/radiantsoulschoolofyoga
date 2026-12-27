@@ -23,7 +23,7 @@ export default function ConfirmSignIn() {
       .then(({ error }) => {
         if (error) setFailed(true);
         // Leave the tokens out of the address bar and history. A password-reset link lands on Settings.
-        else window.location.replace(hash.get("type") === "recovery" ? "/app/settings?reset=1#password" : "/app");
+        else window.location.replace(hash.get("type") === "recovery" ? "/app/settings?reset=1#password" : "/auth/continue");
       });
   }, []);
 

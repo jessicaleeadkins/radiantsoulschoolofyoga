@@ -55,7 +55,7 @@ export default async function PaymentsPage() {
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.rpc("payment_totals"),
     supabase.from("purchases").select("id, kind, amount_cents, created_at, user_id").order("created_at", { ascending: false }).limit(15),
-    supabase.from("memberships").select("user_id").in("status", ["active", "trialing", "past_due"]),
+    supabase.from("memberships").select("user_id, plan").in("status", ["active", "trialing", "past_due"]),
     supabase.from("purchases").select("amount_cents").gte("created_at", monthStart.toISOString()),
     supabase.from("profiles").select("id, full_name, email"),
   ]);
@@ -134,10 +134,11 @@ export default async function PaymentsPage() {
         </section>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Scholarship fund" value={dollars(Number(total?.scholarship_cents ?? 0))} hint={`From ${Number(total?.purchase_count ?? 0)} payments`} />
         <Tile label="This month" value={dollars(monthTotal)} />
-        <Tile label="Members" value={String((members ?? []).length)} hint="Active memberships" />
+        <Tile label="Members" value={String((members ?? []).filter((m) => m.plan !== "coach").length)} hint="Active memberships" />
+        <Tile label="Cue Coach" value={String((members ?? []).filter((m) => m.plan === "coach").length)} hint="Active Cue Coach plans" />
       </section>
       {Number(total?.extra_cents ?? 0) > 0 && (
         <p className={muted}>{dollars(Number(total?.extra_cents))} of that was paid forward above the price. Thank you, community!</p>
@@ -183,6 +184,8 @@ export default async function PaymentsPage() {
             membershipMonthly: toDollars(settings?.membership_monthly_cents),
             membershipYearly: toDollars(settings?.membership_yearly_cents),
             teacherMonthly: toDollars(settings?.teacher_monthly_cents),
+            coachMonthly: toDollars(settings?.coach_monthly_cents),
+            coachYearly: toDollars(settings?.coach_yearly_cents),
             memberYttPercent: settings?.member_ytt_percent ? String(settings.member_ytt_percent) : "",
             freeClassesPerMonth: settings?.free_classes_per_month == null ? "" : String(settings.free_classes_per_month),
             classPrice: toDollars(settings?.class_cents),

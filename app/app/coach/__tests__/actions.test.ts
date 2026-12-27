@@ -25,7 +25,7 @@ function reply(content: string, status = 200) {
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
-function setup(opts: { role?: string; level?: string; program?: string | null; sections?: string[]; used?: number } = {}) {
+function setup(opts: { role?: string; level?: string; program?: string | null; sections?: string[]; used?: number; plan?: string } = {}) {
   fetchMock = vi.fn(async () => reply(GOOD));
   vi.stubGlobal("fetch", fetchMock);
   const today = new Date().toISOString();
@@ -39,6 +39,7 @@ function setup(opts: { role?: string; level?: string; program?: string | null; s
         { id: "ch1", title: "Warrior II with Sanskrit", prompt: "Use one Sanskrit term.", mode: "cue", style: "Vinyasa", class_level: "beginner", pose: "Warrior II (Virabhadrasana II)", theme: null },
       ],
       practice_logs: [],
+      memberships: opts.plan ? [{ user_id: "me", plan: opts.plan, status: "active" }] : [],
     },
     rpc: { my_sections: () => opts.sections ?? ["training", "coach"] },
   });
@@ -90,28 +91,28 @@ describe("runCoach", () => {
     expect(r).toMatchObject({ ok: true, loggedMinutes: null });
     expect(f.calls.insert.some((c) => c.table === "practice_logs")).toBe(false);
   });
-  it("gives members a 3-practice trial, then points to the Teacher membership", async () => {
-    setup({ level: "member", program: null, used: 2 });
+  it("gives everyone 2 free practices, then points to Cue Coach", async () => {
+    setup({ role: "member", level: "free", program: null, used: 1 });
     expect(await runCoach(CUE)).toMatchObject({ ok: true, remaining: 0 });
-    setup({ level: "member", program: null, used: 3 });
+    setup({ role: "member", level: "member", program: null, used: 2 });
     expect(await runCoach(CUE)).toEqual({
       ok: false,
-      error: "You've used your 3 free practices. The Teacher membership or teacher training gives you more.",
+      error: "You've used your 2 free practices. Join Cue Coach for up to 10 practices a day.",
       remaining: 0,
     });
   });
-  it("turns away free accounts", async () => {
-    setup({ level: "free", program: null, sections: ["classes", "community", "library"] });
-    expect(await runCoach(CUE)).toEqual({ ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." });
+  it("gives Cue Coach subscribers 10 practices a day", async () => {
+    setup({ role: "member", level: "free", program: null, used: 5, plan: "coach" });
+    expect(await runCoach(CUE)).toMatchObject({ ok: true, remaining: 4 });
   });
   it("stops at 10 practices a day", async () => {
     setup({ used: 10 });
     expect(await runCoach(CUE)).toEqual({ ok: false, error: "You've used all 10 practices for today. They refresh at midnight.", remaining: 0 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it("is for trainees and teachers", async () => {
+  it("follows the roles' sections", async () => {
     setup({ level: "member", sections: ["classes"] });
-    expect(await runCoach(CUE)).toEqual({ ok: false, error: "The Cue Coach comes with teacher training and the Teacher membership." });
+    expect(await runCoach(CUE)).toEqual({ ok: false, error: "The Cue Coach isn't part of your account right now." });
   });
   it("lets teachers choose the level and doesn't log their hours", async () => {
     const f = setup({ role: "teacher", level: "free", program: null, sections: [] });

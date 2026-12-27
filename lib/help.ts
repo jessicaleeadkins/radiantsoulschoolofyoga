@@ -315,11 +315,23 @@ export const HELP: HelpTopic[] = [
     q: "What is the Teacher membership?",
     a: [
       "For certified teachers: everything in the membership, plus the Cue Coach for up to 10 practices a day. Find it in More → Settings → Your plan.",
-      "Members can try the Cue Coach with 3 free practices first.",
+      "Everyone can try the Cue Coach with 2 free practices first.",
     ],
     for: ["member", "teacher"],
     href: "/app/settings#membership",
     link: "Open Your plan",
+  },
+  {
+    id: "cue-coach-plan",
+    topic: "Membership and payments",
+    q: "What is Cue Coach by Radiant Soul?",
+    a: [
+      "The Cue Coach on its own: speak a cue, a class or a dharma talk and get a scorecard with a model cue. Every account starts with 2 free practices.",
+      "Cue Coach is $14.99 a month or $119 a year for up to 10 practices a day. Join from the Coach, and manage or cancel it in More → Settings → Your plan. It doesn't include live classes or the video library; the membership does.",
+    ],
+    for: ["member"],
+    href: "/app/coach",
+    link: "Open the Coach",
   },
   {
     id: "interest",

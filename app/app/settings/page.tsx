@@ -12,6 +12,7 @@ import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
 import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
+import { CUE_COACH_NAME, livePlan } from "@/lib/cue-coach";
 
 const PLAN_LABEL: Record<string, string> = {
   free: "Free account",
@@ -47,6 +48,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     supabase.from("payment_settings").select("membership_monthly_cents, membership_yearly_cents, teacher_monthly_cents").maybeSingle(),
   ]);
   const memberLive = ["active", "trialing", "past_due"].includes(membership?.status ?? "");
+  const coachOnly = livePlan(membership) === "coach";
   const renews = membership?.current_period_end
     ? new Date(membership.current_period_end).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
     : null;
@@ -101,24 +103,38 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </h2>
         {joined && (
           <p role="status" className="rounded-xl bg-sand-light p-3 text-teal">
-            Welcome! You&rsquo;re a member now. Thank you for supporting the scholarship fund.
+            {coachOnly ? `Welcome to ${CUE_COACH_NAME}!` : "Welcome! You’re a member now. Thank you for supporting the scholarship fund."}
           </p>
         )}
         <p className="text-lg text-brand">
           {PLAN_LABEL[profile.level] ?? "Free account"}
           {isStudent && profile.program ? ` · ${(await trainingInfo(profile.program)).name || profile.program}` : ""}
-          {memberLive && membership?.plan === "teacher" ? " · Teacher membership" : memberLive && profile.level !== "member" ? " · Membership" : ""}
+          {memberLive && membership?.plan === "teacher"
+            ? " · Teacher membership"
+            : coachOnly
+              ? ` · ${CUE_COACH_NAME}`
+              : memberLive && profile.level !== "member"
+                ? " · Membership"
+                : ""}
         </p>
         {memberLive ? (
           <>
             <p className={muted}>
               {membership?.status === "past_due"
-                ? "Your last payment didn't go through. Update your card to keep your membership."
+                ? `Your last payment didn't go through. Update your card to keep your ${coachOnly ? "Cue Coach plan" : "membership"}.`
                 : renews
-                  ? `Your membership renews on ${renews}.`
-                  : "Your membership is active."}
+                  ? `Your ${coachOnly ? "Cue Coach plan" : "membership"} renews on ${renews}.`
+                  : `Your ${coachOnly ? "Cue Coach plan" : "membership"} is active.`}
             </p>
-            <ManageButton />
+            <ManageButton label={coachOnly ? "Manage Cue Coach" : "Manage membership"} />
+            {coachOnly && (
+              <p className={muted}>
+                Want live classes and the video library too? The {MEMBERSHIP_NAME} is separate; to switch, cancel Cue Coach first.{" "}
+                <Link href="/app/membership" className="font-medium text-brand underline underline-offset-4">
+                  See the membership
+                </Link>
+              </p>
+            )}
           </>
         ) : profile.level === "free" && stripeReady() && prices?.membership_monthly_cents ? (
           <>

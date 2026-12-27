@@ -23,5 +23,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/auth/confirm", request.url));
   }
 
-  return NextResponse.redirect(new URL(signedIn ? "/app" : "/login?error=link", request.url));
+  return NextResponse.redirect(new URL(signedIn ? "/auth/continue" : "/login?error=link", request.url));
 }

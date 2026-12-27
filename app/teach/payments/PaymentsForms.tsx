@@ -79,6 +79,9 @@ export function PricesForm({ initial, previews }: { initial: Record<string, stri
           value={initial.teacherMonthly}
           hint="For certified teachers: the membership plus the Cue Coach. Leave empty to hide it."
         />
+        <p className="font-medium sm:col-span-2">Cue Coach by Radiant Soul: the Coach on its own</p>
+        <Money name="coachMonthly" label="Cue Coach, monthly" value={initial.coachMonthly} hint="Up to 10 practices a day. Leave empty to hide joining." />
+        <Money name="coachYearly" label="Cue Coach, yearly (optional)" value={initial.coachYearly} hint="Leave empty to offer monthly only." />
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-brand">Members&rsquo; tuition discount</span>
           <span className="flex items-center gap-2">
