@@ -280,8 +280,11 @@ export const HELP: HelpTopic[] = [
   {
     id: "free-class",
     topic: "Classes and the Video library",
-    q: "What is the free community class?",
-    a: ["Each month the school chooses one live class that's free for everyone, in person or on the live stream. Look for Free community class on the class in Classes."],
+    q: "What are free community classes?",
+    a: [
+      "The school marks some live classes as free for everyone, in person or on the live stream. Look for Free community class on the class in Classes.",
+      "On a free account you can take a set number of them each month (Classes shows how many you have left). After that, pay for the class or join the membership, which includes every live class.",
+    ],
     for: ALL,
     href: "/app/classes",
     link: "See classes",

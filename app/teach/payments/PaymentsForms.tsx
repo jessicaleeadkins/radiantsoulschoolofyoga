@@ -97,6 +97,11 @@ export function PricesForm({ initial, previews }: { initial: Record<string, stri
         <Money name="workshopPrice" label="Workshop or masterclass" value={initial.workshopPrice} />
         <Money name="rentalPrice" label="One video, 48 hours" value={initial.rentalPrice} hint="For free accounts: watch one class video for two days." />
         <Money name="videoPrice" label="One video, to keep" value={initial.videoPrice} hint="For free accounts: unlimited watching of one class video." />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-brand">Free classes a month, for free accounts</span>
+          <input name="freeClassesPerMonth" inputMode="numeric" defaultValue={initial.freeClassesPerMonth} placeholder="e.g. 5" className={field} />
+          <span className="text-xs text-ink/60">Free community classes each free account can take a month. Empty: no limit.</span>
+        </label>
       </fieldset>
       {(["200", "300"] as const).map((p) => (
         <fieldset key={p} className={`${card} grid gap-3 sm:grid-cols-3`}>

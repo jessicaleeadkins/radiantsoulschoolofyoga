@@ -63,10 +63,16 @@ export async function savePrices(input: Record<string, unknown>): Promise<Result
   if (memberPercent !== null && !(Number.isInteger(memberPercent) && memberPercent >= 1 && memberPercent <= 50)) {
     return { ok: false, error: "Please set the members' tuition discount from 1 to 50 percent, or leave it empty." };
   }
+  const freeTyped = String(input.freeClassesPerMonth ?? "").trim();
+  const freeClasses = freeTyped ? Number(freeTyped) : null;
+  if (freeClasses !== null && !(Number.isInteger(freeClasses) && freeClasses >= 0 && freeClasses <= 100)) {
+    return { ok: false, error: "Please set the free classes a month from 0 to 100, or leave it empty for no limit." };
+  }
   const { error } = await supabase
     .from("payment_settings")
     .update({
       membership_monthly_cents: monthly,
+      free_classes_per_month: freeClasses,
       membership_yearly_cents: c("membershipYearly"),
       teacher_monthly_cents: c("teacherMonthly"),
       member_ytt_percent: memberPercent,

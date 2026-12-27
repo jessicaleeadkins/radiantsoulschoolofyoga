@@ -1051,6 +1051,13 @@ export type Database = {
         Update: { program?: string; contacted_at?: string | null }
         Relationships: []
       }
+      free_class_claims: {
+        Row: { user_id: string; class_id: string; month: string; created_at: string }
+        ComputedFields: never
+        Insert: { user_id: string; class_id: string; month: string; created_at?: string }
+        Update: { user_id?: string; class_id?: string; month?: string; created_at?: string }
+        Relationships: []
+      }
       class_reservations: {
         Row: { class_id: string; user_id: string; created_at: string }
         ComputedFields: never
@@ -1217,6 +1224,7 @@ export type Database = {
           teacher_monthly_cents: number | null
           video_cents: number
           video_rental_cents: number
+          free_classes_per_month: number | null
           member_ytt_percent: number | null
           membership_yearly_cents: number | null
           class_cents: number
@@ -1253,6 +1261,7 @@ export type Database = {
           teacher_monthly_cents?: number | null
           video_cents?: number
           video_rental_cents?: number
+          free_classes_per_month?: number | null
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1288,6 +1297,7 @@ export type Database = {
           teacher_monthly_cents?: number | null
           video_cents?: number
           video_rental_cents?: number
+          free_classes_per_month?: number | null
           member_ytt_percent?: number | null
           membership_yearly_cents?: number | null
           class_cents?: number
@@ -1774,6 +1784,10 @@ export type Database = {
       view_only: { Args: Record<PropertyKey, never>; Returns: boolean }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
+      my_free_classes: { Args: Record<PropertyKey, never>; Returns: Json }
+      free_class_status: { Args: { p_class: string }; Returns: string }
+      claim_free_class: { Args: { p_class: string }; Returns: string }
+      release_free_class: { Args: { p_class: string }; Returns: undefined }
       my_reading_programs: { Args: Record<PropertyKey, never>; Returns: string[] }
       sync_bank_quiz: { Args: { p_bank: string }; Returns: undefined }
       can_practice_assists: { Args: Record<PropertyKey, never>; Returns: boolean }

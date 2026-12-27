@@ -32,8 +32,9 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 select results_eq($$ select title from public.announcements $$, $$ values ('Hello all') $$, 'a free account sees only everyone-announcements');
 select is((select count(*)::int from public.live_classes), 2, 'a free account sees the whole live schedule');
+select public.claim_free_class('00000000-0000-0000-0000-00000000d001');
 select results_eq($$ select join_url from public.live_class_links $$, $$ values ('https://zoom.us/j/1') $$,
-  'a free account gets only the free class link');
+  'a free account gets only the link of the free class it took');
 select throws_ok($$ insert into public.announcements (title, body) values ('x', 'y') $$, '42501', null, 'a student cannot post announcements');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';

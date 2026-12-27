@@ -50,6 +50,17 @@ describe("savePrices", () => {
       },
     });
   });
+  it("saves how many free classes free accounts get a month, or no limit", async () => {
+    const f = setup();
+    expect(await savePrices({ membershipMonthly: "25", classPrice: "12", workshopPrice: "35", freeClassesPerMonth: "5" })).toEqual({ ok: true });
+    expect(f.calls.update[0]).toMatchObject({ values: { free_classes_per_month: 5 } });
+    expect(await savePrices({ membershipMonthly: "25", classPrice: "12", workshopPrice: "35", freeClassesPerMonth: "" })).toEqual({ ok: true });
+    expect(f.calls.update[1]).toMatchObject({ values: { free_classes_per_month: null } });
+    expect(await savePrices({ membershipMonthly: "25", classPrice: "12", workshopPrice: "35", freeClassesPerMonth: "2.5" })).toEqual({
+      ok: false,
+      error: "Please set the free classes a month from 0 to 100, or leave it empty for no limit.",
+    });
+  });
   it("needs a monthly membership price", async () => {
     setup();
     expect(await savePrices({ membershipMonthly: "", classPrice: "12", workshopPrice: "35" })).toEqual({
