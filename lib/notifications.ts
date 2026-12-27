@@ -22,6 +22,7 @@ export function iconFor(kind: string): IconName {
   if (kind === "coach_note" || kind === "coach_challenge") return "mic";
   if (kind === "announcement") return "pin";
   if (kind === "forum_reply" || kind === "forum_post") return "chat";
+  if (kind === "message") return "mail";
   if (kind === "library_video") return "play";
   if (kind === "class_starting") return "video";
   if (kind === "ytt_interest" || kind === "ytt_invite" || kind === "invite_300") return "sparkle";

@@ -22,6 +22,7 @@ describe("bellLabel", () => {
 describe("iconFor", () => {
   it("picks a picture for each kind", () => {
     expect(iconFor("forum_reply")).toBe("chat");
+    expect(iconFor("message")).toBe("mail");
     expect(iconFor("payment")).toBe("check");
   });
 });
