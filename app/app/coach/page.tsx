@@ -162,7 +162,7 @@ export default async function CoachPage({
         <section className="flex flex-col gap-3 rounded-2xl bg-teal/10 p-4" aria-label="Your free practices">
           <p className="font-medium text-brand">
             {remaining > 0
-              ? `${remaining} of ${COACH_TRIAL} free practice${COACH_TRIAL === 1 ? "" : "s"} left`
+              ? `${remaining} of ${COACH_TRIAL} free practices left`
               : "You've used your free practices"}
           </p>
           <p className="text-ink/80">
