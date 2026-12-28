@@ -6,7 +6,8 @@ import { appChoices, appPicks, teachChoices, teachPicks, type Choice } from "@/l
 import { MenuPicker } from "./MenuPicker";
 import { createServerClient } from "@/lib/supabase/server";
 import { card, pageTitle, sectionTitle, muted, secondaryButton } from "@/components/ui";
-import { EmailForm, GoalsForm, NameForm, NotificationForm, PasswordForm } from "./SettingsForms";
+import { EmailForm, GoalsForm, NameForm, NotificationForm, PasswordForm, PhoneForm } from "./SettingsForms";
+import { VerifyEmailButton } from "@/components/VerifyEmail";
 import { JoinButtons, ManageButton, TeacherJoin } from "./MembershipButtons";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
@@ -25,6 +26,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { reset, checkout } = await searchParams;
   let profile = await requireProfile();
   const supabase = await createServerClient();
+
+  // A password-reset link proves the email too.
+  if (reset && !profile.email_verified_at) {
+    const { data: verified } = await supabase.rpc("mark_email_verified");
+    if (verified) profile = { ...profile, email_verified_at: new Date().toISOString() };
+  }
 
   // Back from Stripe's checkout: record it now, without waiting for Stripe's update to arrive.
   let joined = false;
@@ -82,9 +89,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 id="account" className={sectionTitle}>
           Account
         </h2>
-        <p className={muted}>Your name and the email you sign in with.</p>
+        <p className={muted}>Your name, the email you sign in with, and a phone the school can reach you on.</p>
         <NameForm name={profile.full_name ?? ""} />
         <EmailForm email={email} pendingEmail={pendingEmail} />
+        {profile.email_verified_at ? (
+          <p className="text-teal">Your email is verified.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p>Your email isn&rsquo;t verified yet. We&rsquo;ll send a link to {email}; opening it verifies your email.</p>
+            <VerifyEmailButton email={email} />
+          </div>
+        )}
+        <PhoneForm phone={profile.phone} />
       </section>
 
       <section id="password" className={`${card} flex flex-col gap-3 scroll-mt-24`} aria-labelledby="password-title">

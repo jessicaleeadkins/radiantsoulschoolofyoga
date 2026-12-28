@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { INVALID_EMAIL, isValidEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
+import { normalizePhone } from "@/lib/phone";
 
 type Result = { ok: true } | { ok: false; error: string };
 const SIGN_IN_AGAIN: Result = { ok: false, error: "Please sign in again." };
@@ -111,6 +112,18 @@ export async function saveName(raw: string): Promise<Result> {
   const { error } = await supabase.from("profiles").update({ full_name: name }).eq("id", user.id);
   if (error) return failed("saveName", error);
   revalidatePath("/app", "layout");
+  return { ok: true };
+}
+
+/** The phone the school can reach them on; blank removes it. */
+export async function savePhone(raw: string): Promise<Result> {
+  const { supabase, user } = await me();
+  if (!user) return SIGN_IN_AGAIN;
+  const phone = normalizePhone(raw);
+  if (!phone.ok) return { ok: false, error: phone.error };
+  const { error } = await supabase.from("profiles").update({ phone: phone.value }).eq("id", user.id);
+  if (error) return failed("savePhone", error);
+  revalidatePath("/app/settings");
   return { ok: true };
 }
 

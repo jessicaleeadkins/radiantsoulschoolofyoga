@@ -16,19 +16,23 @@ describe("login page", () => {
     sendSignInLink.mockResolvedValue({ ok: true });
   });
 
-  it('starts with one email field, "Email me a sign-in link", and a way to use a password', () => {
+  it("starts with email and password, and a way to get an emailed link instead", () => {
     render(<LoginForm />);
-    expect(screen.getAllByRole("textbox")).toHaveLength(1);
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Email me a sign-in link instead" })).toBeInTheDocument();
+  });
+
+  it("after an expired link, starts on getting a new link", () => {
+    render(<LoginForm linkError />);
     expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign in with a password instead" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
   it("signs in with a password", async () => {
     signInWithPassword.mockResolvedValue({ ok: false, error: "That email and password don't match. Try again, or email yourself a sign-in link." });
     render(<LoginForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign in with a password instead" }));
     await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "wrong-one");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -41,7 +45,6 @@ describe("login page", () => {
   it("sends a reset link for a forgotten password", async () => {
     resetPassword.mockResolvedValue({ ok: true });
     render(<LoginForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign in with a password instead" }));
     await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
     expect(await screen.findByRole("status")).toHaveTextContent("a link to choose a new password is on its way");
@@ -50,6 +53,7 @@ describe("login page", () => {
 
   it('after submit shows "Check your email for your sign-in link."', async () => {
     render(<LoginForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link instead" }));
     await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     await waitFor(() => expect(screen.getByText("Check your email for your sign-in link.")).toBeInTheDocument());
@@ -60,6 +64,7 @@ describe("login page", () => {
 
   it('rejects an invalid email with "Please enter a valid email."', async () => {
     render(<LoginForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link instead" }));
     await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     expect(await screen.findByText("Please enter a valid email.")).toBeInTheDocument();
@@ -69,6 +74,7 @@ describe("login page", () => {
   it("shows the server's message when the link could not be sent", async () => {
     sendSignInLink.mockResolvedValue({ ok: false, error: "We couldn't send the link. Please try again in a minute." });
     render(<LoginForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link instead" }));
     await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     expect(await screen.findByText("We couldn't send the link. Please try again in a minute.")).toBeInTheDocument();
@@ -78,6 +84,7 @@ describe("login page", () => {
     sendSignInLink.mockResolvedValue({ ok: true, pending: true });
     requestAccessName.mockResolvedValue({ ok: true });
     render(<LoginForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link instead" }));
     await userEvent.type(screen.getByLabelText("Email"), "new@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     expect(await screen.findByText(/your request to join is in/i)).toBeInTheDocument();

@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { changeEmail, saveGoals, saveName, saveNotificationSettings, setPassword } from "./actions";
+import { changeEmail, saveGoals, saveName, saveNotificationSettings, savePhone, setPassword } from "./actions";
+import { formatPhone } from "@/lib/phone";
 import { field, secondaryButton } from "@/components/ui";
 
 type Message = { ok: boolean; text: string } | null;
@@ -47,6 +48,33 @@ export function NameForm({ name }: { name: string }) {
       <Note message={message} />
       <button type="submit" disabled={pending || value.trim() === name} className={`${secondaryButton} self-start`}>
         {pending ? "Saving…" : "Save name"}
+      </button>
+    </form>
+  );
+}
+
+export function PhoneForm({ phone }: { phone: string | null }) {
+  const router = useRouter();
+  const saved = formatPhone(phone);
+  const [value, setValue] = useState(saved);
+  const [message, setMessage] = useState<Message>(null);
+  const [pending, start] = useTransition();
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    start(async () => {
+      const r = await savePhone(value);
+      setMessage(r.ok ? { ok: true, text: value.trim() ? "Saved." : "Removed." } : { ok: false, text: r.error });
+      if (r.ok) router.refresh();
+    });
+  }
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-2">
+      <Field label="Phone (optional)" hint="Only the school's teachers see it.">
+        <input value={value} onChange={(e) => setValue(e.target.value)} type="tel" autoComplete="tel" inputMode="tel" className={field} />
+      </Field>
+      <Note message={message} />
+      <button type="submit" disabled={pending || value.trim() === saved} className={`${secondaryButton} self-start`}>
+        {pending ? "Saving…" : "Save phone"}
       </button>
     </form>
   );

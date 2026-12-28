@@ -8,6 +8,8 @@ export type PersonSummary = {
   level: string;
   program: string | null;
   disabled_at?: string | null;
+  phone?: string | null;
+  email_verified_at?: string | null;
 };
 
 export const PEOPLE_FILTERS = [
@@ -30,7 +32,13 @@ export function inFilter(p: PersonSummary, filter: PeopleFilter): boolean {
 
 export function matches(p: PersonSummary, query: string): boolean {
   const q = query.trim().toLowerCase();
-  return !q || (p.full_name ?? "").toLowerCase().includes(q) || (p.email ?? "").toLowerCase().includes(q);
+  const digits = q.replace(/\D/g, "");
+  return (
+    !q ||
+    (p.full_name ?? "").toLowerCase().includes(q) ||
+    (p.email ?? "").toLowerCase().includes(q) ||
+    (digits.length >= 3 && (p.phone ?? "").includes(digits))
+  );
 }
 
 /** The short tags on a person's row. */

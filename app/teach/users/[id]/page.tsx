@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatPhone } from "@/lib/phone";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
@@ -68,6 +69,17 @@ export default async function ViewAsStudent({
         <p className="text-ink/70">
           {person.email} · {person.level}
           {program ? ` · ${info.name || program}` : ""} · role: {person.role}
+        </p>
+        <p className="text-ink/70">
+          {person.phone ? (
+            <a href={`tel:${person.phone}`} className="text-brand underline underline-offset-4">
+              {formatPhone(person.phone)}
+            </a>
+          ) : (
+            "No phone"
+          )}
+          {" · "}
+          {person.email_verified_at ? "Email verified" : "Email not verified yet"}
         </p>
         {canViewAs(me, person) && (
           <ViewAsButton targetId={person.id} name={name} returnTo={`/teach/users/${person.id}`} isDemo={person.is_demo} problem={viewas} />
