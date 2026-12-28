@@ -150,10 +150,11 @@ describe("finishStripeSetup", () => {
   });
   it("keeps what's already set up in this mode", async () => {
     const f = setup("admin", { stripe_webhook_id: "we_1", stripe_portal_config: "bpc_1" });
-    stripe.mockResolvedValue({ id: "found" });
+    stripe.mockResolvedValue({ id: "found", features: { subscription_cancel: { cancellation_reason: { enabled: true } } } });
     expect(await finishStripeSetup()).toEqual({ ok: true });
     expect(stripe.mock.calls.map((c) => [c[0], c[2]])).toEqual([
       ["webhook_endpoints/we_1", "GET"],
+      ["billing_portal/configurations/bpc_1", "GET"],
       ["billing_portal/configurations/bpc_1", "GET"],
     ]);
     expect(f.tables.payment_settings[0]).toMatchObject({ stripe_webhook_id: "we_1", stripe_mode: "test" });

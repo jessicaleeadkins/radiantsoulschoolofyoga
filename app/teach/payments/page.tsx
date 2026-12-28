@@ -4,6 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { stripeKeyProblem, stripeReady, stripeTestMode } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
 import { activeSpecial, easternToday, tuitionQuote, type PricingSettings } from "@/lib/pricing";
+import { loadCancellations } from "@/lib/cancellations";
 import { PURCHASE_LABEL } from "@/lib/people";
 import { SubNav } from "@/components/SubNav";
 import { Icon } from "@/components/Icon";
@@ -51,13 +52,14 @@ export default async function PaymentsPage() {
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(5, 0, 0, 0);
 
-  const [{ data: settings }, { data: totals }, { data: recent }, { data: members }, { data: thisMonth }, { data: people }] = await Promise.all([
+  const [{ data: settings }, { data: totals }, { data: recent }, { data: members }, { data: thisMonth }, { data: people }, left] = await Promise.all([
     supabase.from("payment_settings").select("*").maybeSingle(),
     supabase.rpc("payment_totals"),
     supabase.from("purchases").select("id, kind, amount_cents, created_at, user_id").order("created_at", { ascending: false }).limit(15),
     supabase.from("memberships").select("user_id, plan").in("status", ["active", "trialing", "past_due"]),
     supabase.from("purchases").select("amount_cents").gte("created_at", monthStart.toISOString()),
     supabase.from("profiles").select("id, full_name, email"),
+    stripeReady() ? loadCancellations() : Promise.resolve([]),
   ]);
   const total = Array.isArray(totals) ? totals[0] : totals;
   const nameFor = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email || "Someone"]));
@@ -166,6 +168,31 @@ export default async function PaymentsPage() {
                   </span>
                 </span>
                 <span className="shrink-0 font-medium">{dollars(p.amount_cents)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={`${card} flex flex-col gap-3`}>
+        <h2 className={sectionTitle}>Why members cancel</h2>
+        {left === null ? (
+          <p className={muted}>We couldn&rsquo;t reach Stripe just now. Please try again in a minute.</p>
+        ) : left.length === 0 ? (
+          <p className={muted}>No cancellations. When someone cancels, Stripe asks them why, and their answer shows here. They can skip it.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-sand-light">
+            {left.slice(0, 25).map((c) => (
+              <li key={c.id} className="flex flex-col gap-1 py-2">
+                <span className="font-medium">{c.reason}</span>
+                {c.comment && <span className="break-words">&ldquo;{c.comment}&rdquo;</span>}
+                <span className="text-sm text-ink/60">
+                  <Link href={`/teach/users/${c.userId}/manage`} className="font-medium text-brand underline-offset-4 hover:underline">
+                    {nameFor.get(c.userId) ?? "Someone"}
+                  </Link>{" "}
+                  · {c.plan}
+                  {c.at && ` · ${new Date(c.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}`}
+                </span>
               </li>
             ))}
           </ul>

@@ -477,7 +477,7 @@ export const HELP: HelpTopic[] = [
       "Tap More, then Membership. The Unlimited Online Streaming Membership is $25 a month: every live class free, plus the full video library. Every membership supports our mission: scholarships, community outreach and accessible programming.",
       "A free account keeps the class schedule, paying per live class, and Community. A few videos are free; you can preview the rest, then watch one for 48 hours ($12) or keep it ($20).",
       "It renews automatically: your card is charged every month until you cancel.",
-      "Members can tap Manage membership there to change their card, see receipts or cancel. After you cancel, you keep your access until the end of the time you've paid for.",
+      "Members can tap Manage membership there to change their card, see receipts or cancel. After you cancel, you keep your access until the end of the time you've paid for. We'll ask why you're leaving so we can do better; you can skip it.",
     ],
     for: ["member"],
     href: "/app/membership",

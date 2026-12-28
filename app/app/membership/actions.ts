@@ -2,6 +2,7 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { stripe, stripeReady } from "@/lib/stripe";
+import { ensureCancelSurvey } from "@/lib/cancellations";
 import { customerFor } from "@/lib/payments";
 import { siteUrl } from "@/lib/site";
 import { CUE_COACH_NAME, livePlan } from "@/lib/cue-coach";
@@ -107,6 +108,7 @@ export async function openBillingPortal(): Promise<Result> {
     supabase.from("payment_settings").select("stripe_portal_config").maybeSingle(),
   ]);
   if (!membership?.stripe_customer_id || !membership.status) return { ok: false, error: "There's no membership to manage yet." };
+  if (settings?.stripe_portal_config) await ensureCancelSurvey(settings.stripe_portal_config);
   try {
     const portal = await stripe<{ url: string }>("billing_portal/sessions", {
       customer: membership.stripe_customer_id,
