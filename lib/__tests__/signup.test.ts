@@ -1,4 +1,4 @@
-import { parseSignup, passwordProblem } from "@/lib/signup";
+import { filledByScript, parseSignup, passwordProblem } from "@/lib/signup";
 
 const form = (fields: Record<string, string>) => ({ get: (name: string) => fields[name] ?? null });
 
@@ -23,6 +23,18 @@ describe("parseSignup", () => {
       ok: false,
       field: "phone",
     });
+  });
+});
+
+describe("filledByScript", () => {
+  const now = 1_000_000;
+  it("lets a person through", () => {
+    expect(filledByScript(form({ form_started: String(now - 20_000) }), now)).toBe(false);
+    expect(filledByScript(form({}), now)).toBe(false);
+  });
+  it("catches the hidden field filled in, or a form sent back in under a second and a half", () => {
+    expect(filledByScript(form({ hp_extra: "x" }), now)).toBe(true);
+    expect(filledByScript(form({ form_started: String(now - 500) }), now)).toBe(true);
   });
 });
 

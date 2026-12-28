@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { registerAccount } from "@/app/login/actions";
-import { parseSignup, PASSWORD_MIN, type SignupField } from "@/lib/signup";
+import { parseSignup, PASSWORD_MIN, STARTED_FIELD, TRAP_FIELD, type SignupField } from "@/lib/signup";
 import { mainButton } from "@/components/ui";
 
 type State = { status: "idle" | "sending" | "done" } | { status: "error"; message: string; field: SignupField | null };
@@ -14,6 +14,8 @@ const label = "text-lg font-semibold";
 export function RegisterForm({ next }: { next?: string }) {
   const [state, setState] = useState<State>({ status: "idle" });
   const [showPassword, setShowPassword] = useState(false);
+  const [started, setStarted] = useState("");
+  useEffect(() => setStarted(String(Date.now())), []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +40,12 @@ export function RegisterForm({ next }: { next?: string }) {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       {next && <input type="hidden" name="next" value={next} />}
+      <input type="hidden" name={STARTED_FIELD} value={started} />
+      {/* A trap for scripts that fill every field: hidden from people and screen readers. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor={TRAP_FIELD}>Leave this empty</label>
+        <input id={TRAP_FIELD} name={TRAP_FIELD} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       <label htmlFor="name" className={label}>
         Your name
       </label>

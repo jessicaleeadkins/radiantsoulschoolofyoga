@@ -54,5 +54,7 @@ describe("register form", () => {
       "/app/coach",
     ]);
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+    expect(fd.get("hp_extra")).toBe("");
+    expect(Number(fd.get("form_started"))).toBeGreaterThan(0);
   });
 });
