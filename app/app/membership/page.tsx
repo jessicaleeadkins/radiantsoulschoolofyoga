@@ -7,7 +7,7 @@ import { dollars } from "@/lib/stripe-form";
 import { Icon } from "@/components/Icon";
 import { card, eyebrow, muted, pageTitle, sectionTitle } from "@/components/ui";
 import { JoinButtons, ManageButton } from "@/app/app/settings/MembershipButtons";
-import { MEMBERSHIP_NAME } from "@/lib/membership";
+import { MANAGE_LINE, MEMBERSHIP_NAME, renewalLine } from "@/lib/membership";
 import { includesMembership, livePlan } from "@/lib/cue-coach";
 
 export const metadata = { title: "Membership" };
@@ -160,10 +160,11 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
             {membership?.status === "past_due"
               ? "Your last payment didn't go through. Update your card to keep your membership."
               : renews
-                ? `Your membership renews on ${renews}.`
+                ? renewalLine("membership", renews)
                 : "Your membership is active."}
           </p>
           <ManageButton />
+          <p className={muted}>{MANAGE_LINE}</p>
         </section>
       )}
 

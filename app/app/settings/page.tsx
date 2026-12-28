@@ -12,7 +12,7 @@ import { JoinButtons, ManageButton, TeacherJoin } from "./MembershipButtons";
 import { fulfillCheckout } from "@/lib/payments";
 import { stripeReady } from "@/lib/stripe";
 import { dollars } from "@/lib/stripe-form";
-import { MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME } from "@/lib/membership";
+import { MANAGE_LINE, MEMBERSHIP_INCLUDES, MEMBERSHIP_NAME, renewalLine } from "@/lib/membership";
 import { CUE_COACH_NAME, livePlan } from "@/lib/cue-coach";
 
 const PLAN_LABEL: Record<string, string> = {
@@ -139,10 +139,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {membership?.status === "past_due"
                 ? `Your last payment didn't go through. Update your card to keep your ${coachOnly ? "Cue Coach plan" : "membership"}.`
                 : renews
-                  ? `Your ${coachOnly ? "Cue Coach plan" : "membership"} renews on ${renews}.`
+                  ? renewalLine(coachOnly ? "Cue Coach plan" : "membership", renews)
                   : `Your ${coachOnly ? "Cue Coach plan" : "membership"} is active.`}
             </p>
             <ManageButton label={coachOnly ? "Manage Cue Coach" : "Manage membership"} />
+            <p className={muted}>{MANAGE_LINE}</p>
             {coachOnly && (
               <p className={muted}>
                 Want live classes and the video library too? The {MEMBERSHIP_NAME} is separate; to switch, cancel Cue Coach first.{" "}

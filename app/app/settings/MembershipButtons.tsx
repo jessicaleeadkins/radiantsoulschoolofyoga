@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { openBillingPortal, startMembership } from "@/app/app/membership/actions";
-import { mainButton, secondaryButton } from "@/components/ui";
+import { billingLine } from "@/lib/membership";
+import { mainButton, muted, secondaryButton } from "@/components/ui";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
 
@@ -35,6 +36,7 @@ export function JoinButtons({ monthly, yearly }: { monthly: string; yearly: stri
           </button>
         )}
       </div>
+      <p className={muted}>{billingLine(monthly, yearly)}</p>
       {error && (
         <p role="alert" className="text-red-800">
           {error}
@@ -79,6 +81,7 @@ export function TeacherJoin({ monthly }: { monthly: string }) {
       >
         {pending ? "Opening checkout…" : `Join as a teacher · ${monthly}/month`}
       </button>
+      <p className={muted}>{billingLine(monthly)}</p>
       {error && (
         <p role="alert" className="text-red-800">
           {error}
