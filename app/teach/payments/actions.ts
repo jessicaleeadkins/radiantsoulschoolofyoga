@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { ONLY_ADMINS, whoAmI } from "@/lib/staff";
+import { CANCEL_FEATURE, ensureCancelSurvey } from "@/lib/cancellations";
 import { cents } from "@/lib/stripe-form";
 import { stripe, stripeReady, stripeTestMode } from "@/lib/stripe";
 import { PRODUCTION_URL, siteUrl } from "@/lib/site";
@@ -157,11 +158,13 @@ export async function finishStripeSetup(): Promise<Result> {
           customer_update: { enabled: true, allowed_updates: ["email", "address"] },
           invoice_history: { enabled: true },
           payment_method_update: { enabled: true },
-          subscription_cancel: { enabled: true, mode: "at_period_end" },
+          subscription_cancel: CANCEL_FEATURE,
         },
         default_return_url: `${siteUrl()}/app/settings`,
       });
       update.stripe_portal_config = portal.id;
+    } else {
+      await ensureCancelSurvey(settings!.stripe_portal_config!);
     }
     const { error } = await supabase.from("payment_settings").update(update).eq("id", true);
     if (error) throw new Error(error.message);
