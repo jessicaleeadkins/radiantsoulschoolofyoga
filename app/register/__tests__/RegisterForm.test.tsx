@@ -10,12 +10,12 @@ import { RegisterForm } from "@/app/register/RegisterForm";
 describe("register form", () => {
   beforeEach(() => registerAccount.mockReset());
 
-  it("asks for name, email, password and an optional phone", () => {
+  it("asks for name, email and password, and no phone", () => {
     render(<RegisterForm />);
     expect(screen.getByLabelText("Your name")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    expect(screen.getByLabelText("Phone (optional)")).toHaveAttribute("type", "tel");
+    expect(screen.queryByLabelText(/phone/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
   });
 
@@ -42,17 +42,10 @@ describe("register form", () => {
     await userEvent.type(screen.getByLabelText("Your name"), "Nia New");
     await userEvent.type(screen.getByLabelText("Email"), "nia@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "lotus-pose-9");
-    await userEvent.type(screen.getByLabelText("Phone (optional)"), "502 555 0123");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("already an account");
     const fd = registerAccount.mock.calls[0][0] as FormData;
-    expect([fd.get("name"), fd.get("email"), fd.get("password"), fd.get("phone"), fd.get("next")]).toEqual([
-      "Nia New",
-      "nia@example.com",
-      "lotus-pose-9",
-      "502 555 0123",
-      "/app/coach",
-    ]);
+    expect([fd.get("name"), fd.get("email"), fd.get("password"), fd.get("next")]).toEqual(["Nia New", "nia@example.com", "lotus-pose-9", "/app/coach"]);
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
     expect(fd.get("hp_extra")).toBe("");
     expect(Number(fd.get("form_started"))).toBeGreaterThan(0);
