@@ -35,7 +35,9 @@ export async function POST(request: Request) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        await syncSubscription(obj as Parameters<typeof syncSubscription>[0]);
+        // An event holds the plan as it was then, and Stripe can resend old ones late or out of order.
+        // Record the plan as it is now, so an old event can't end a live membership.
+        await syncSubscription(await stripe<Parameters<typeof syncSubscription>[0]>(`subscriptions/${String(obj.id)}`, {}, "GET"));
         break;
       case "invoice.paid": {
         // Monthly renewals; the first payment is recorded with its checkout.
