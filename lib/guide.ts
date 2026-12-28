@@ -447,12 +447,38 @@ export function whatsNewSteps(audience: Audience, hasCoach: boolean): TourStep[]
 }
 
 /** The tour to show on this screen, if any: the full tour for someone new, else What's new once. */
+/** A short welcome for people who signed up from the Cue Coach page. */
+export function coachTourSteps(name: string | null, freePractices: number): TourStep[] {
+  const hello = name ? `Welcome, ${name.split(" ")[0]}` : "Welcome";
+  return [
+    {
+      title: `${hello} to Cue Coach`,
+      body: `You have ${freePractices} free practices. Pick a pose and style, tap the microphone, and say your cue the way you would in class.`,
+    },
+    {
+      target: "menu",
+      title: "Your menu",
+      body: "Coach is always one tap away. Radiant Soul's live classes, videos and Community are here too, if you'd like them.",
+    },
+    {
+      target: "more",
+      title: "Your plan",
+      body: "When you're ready for more, join Cue Coach from the Coach. Manage or cancel it any time in More → Settings.",
+    },
+  ];
+}
+
 export function tourFor(
   me: { role: string; level: string; full_name: string | null; welcome_seen_at: string | null; whats_new_seen: string | null },
   sections: string[],
+  opts: { coachSignup?: boolean; freePractices?: number } = {},
 ): { kind: "welcome" | "whats_new"; steps: TourStep[] } | null {
   const audience = audienceFor(me.role, me.level);
-  if (!me.welcome_seen_at) return { kind: "welcome", steps: tourSteps(audience, me.full_name) };
+  if (!me.welcome_seen_at) {
+    // Signed up for the Cue Coach (and not since moved into training or staff): the Coach welcome.
+    if (opts.coachSignup && audience === "free") return { kind: "welcome", steps: coachTourSteps(me.full_name, opts.freePractices ?? 2) };
+    return { kind: "welcome", steps: tourSteps(audience, me.full_name) };
+  }
   if (me.whats_new_seen !== WHATS_NEW) return { kind: "whats_new", steps: whatsNewSteps(audience, me.role === "admin" || sections.includes("coach")) };
   return null;
 }

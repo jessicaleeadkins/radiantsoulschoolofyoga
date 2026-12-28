@@ -1,4 +1,12 @@
-import { safeNext } from "@/lib/next-path";
+import { landingFor, safeNext } from "@/lib/next-path";
+
+describe("landingFor", () => {
+  it("opens Cue Coach sign-ups in the Coach", () => {
+    expect(landingFor({ signup_for: "cue-coach", full_name: "Ana" })).toBe("/app/coach");
+    expect(landingFor({ full_name: "Ana" })).toBe("/app");
+    expect(landingFor(null)).toBe("/app");
+  });
+});
 
 describe("safeNext", () => {
   it("keeps pages inside the app", () => {

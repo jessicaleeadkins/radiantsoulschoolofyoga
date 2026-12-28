@@ -6,18 +6,24 @@ import { createServerClient } from "@/lib/supabase/server";
 import { page } from "@/components/ui";
 import { Tour } from "@/components/Tour";
 import { tourFor } from "@/lib/guide";
+import { landingFor } from "@/lib/next-path";
+import { COACH_TRIAL } from "@/lib/coach";
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
   // Unread notifications for the bell.
   const supabase = await createServerClient();
-  const [{ data: unread }, { data: messages }, sections] = await Promise.all([
+  const [{ data: unread }, { data: messages }, sections, { data: auth }] = await Promise.all([
     supabase.rpc("sync_my_notifications"),
     supabase.rpc("my_unread_messages"),
     getSections(),
+    supabase.auth.getUser(),
   ]);
   const viewing = readViewAs((await cookies()).get(VIEW_AS_COOKIE)?.value, profile.id);
-  const tour = tourFor(profile, sections);
+  const tour = tourFor(profile, sections, {
+    coachSignup: landingFor(auth.user?.user_metadata) === "/app/coach",
+    freePractices: COACH_TRIAL,
+  });
   return (
     <>
       <AppHeader

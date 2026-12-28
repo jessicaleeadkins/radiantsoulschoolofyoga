@@ -23,13 +23,17 @@ export async function sendPasswordResetEmail(email: string): Promise<{ ok: true 
   return { ok: true };
 }
 
-export async function sendMagicLink(email: string, name?: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function sendMagicLink(
+  email: string,
+  name?: string | null,
+  extra?: Record<string, string>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const { error } = await linkClient().auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,
       emailRedirectTo: `${siteUrl()}/auth/callback`,
-      ...(name ? { data: { full_name: name } } : {}),
+      ...(name || extra ? { data: { ...(name ? { full_name: name } : {}), ...extra } } : {}),
     },
   });
   if (error) {

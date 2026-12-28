@@ -43,7 +43,7 @@ export default async function CueCoachPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-5 py-10">
       <header className="flex items-center justify-between gap-3">
         <Wordmark />
-        <Link href={profile ? "/app/coach" : "/login"} className="text-sm font-medium text-brand underline underline-offset-4">
+        <Link href={profile ? "/app/coach" : "/login?for=cue-coach"} className="text-sm font-medium text-brand underline underline-offset-4">
           {profile ? "Open the Coach" : "Log in"}
         </Link>
       </header>
