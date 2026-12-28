@@ -96,12 +96,19 @@ describe("registerAccount", () => {
     expect(await registerAccount(reg({}))).toMatchObject({ ok: false, field: "email", error: expect.stringMatching(/already an account/) });
   });
 
-  it("turns away a bot", async () => {
+  it("turns away a script that filled the hidden field or was too fast", async () => {
     const f = useFake({ user: null, rpc: { sign_in_gate: () => "ok" } });
-    looksLikeBot.mockResolvedValue(true);
-    expect((await registerAccount(reg({}))).ok).toBe(false);
+    expect((await registerAccount(reg({ hp_extra: "http://spam.example" }))).ok).toBe(false);
+    expect((await registerAccount(reg({ form_started: String(Date.now()) }))).ok).toBe(false);
     expect(f.calls.rpc).toHaveLength(0);
     expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it("still lets someone in when BotID isn't sure (private windows, privacy settings)", async () => {
+    useFake({ user: null, rpc: { sign_in_gate: () => "ok" } });
+    looksLikeBot.mockResolvedValue(true);
+    expect(await registerAccount(reg({ form_started: String(Date.now() - 30_000) }))).toEqual({ ok: true, next: "/app" });
+    expect(createUser).toHaveBeenCalled();
   });
 
   it("won't make an account for an email the school declined or turned off", async () => {

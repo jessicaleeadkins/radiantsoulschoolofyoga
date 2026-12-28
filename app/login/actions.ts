@@ -6,7 +6,7 @@ import { sendMagicLink, sendPasswordResetEmail } from "@/lib/magicLink";
 import { cookies } from "next/headers";
 import { NEXT_COOKIE, safeNext } from "@/lib/next-path";
 import { adminClient } from "@/lib/supabase/admin";
-import { parseSignup, type SignupField } from "@/lib/signup";
+import { filledByScript, parseSignup, type SignupField } from "@/lib/signup";
 import { looksLikeBot } from "@/lib/bot-check";
 
 const ACCOUNT_OFF = "This account is turned off. If you think that's a mistake, please contact the school.";
@@ -90,7 +90,9 @@ export async function registerAccount(formData: FormData): Promise<RegisterResul
   const parsed = parseSignup(formData);
   if (!parsed.ok) return parsed;
   const { name, email, password, phone } = parsed.value;
-  if (await looksLikeBot()) return { ok: false, error: "We couldn't make your account from this browser. Please try another browser, or contact the school." };
+  if (filledByScript(formData)) return { ok: false, error: TRY_AGAIN };
+  // Noted only (see looksLikeBot), so we can see whether bots try.
+  if (await looksLikeBot()) console.warn("registerAccount: BotID flagged a sign-up", email.split("@")[1]);
 
   const supabase = await createServerClient();
   const { data: gate, error } = await supabase.rpc("sign_in_gate", { p_email: email, p_name: name });

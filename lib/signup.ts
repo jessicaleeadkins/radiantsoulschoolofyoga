@@ -4,6 +4,19 @@ import { normalizePhone } from "@/lib/phone";
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 72;
 
+/** Fields real people never fill: hidden from view and from screen readers. */
+export const TRAP_FIELD = "hp_extra";
+export const STARTED_FIELD = "form_started";
+/** Faster than anyone can type a name, email and password. */
+export const MIN_FILL_MS = 1500;
+
+/** True for a form a script filled: the hidden field has text, or it came back faster than a person types. */
+export function filledByScript(form: { get(name: string): unknown }, now = Date.now()): boolean {
+  if (String(form.get(TRAP_FIELD) ?? "").trim()) return true;
+  const started = Number(form.get(STARTED_FIELD));
+  return Number.isFinite(started) && started > 0 && now - started < MIN_FILL_MS;
+}
+
 export type SignupField = "name" | "email" | "password" | "phone";
 export type Signup = { name: string; email: string; password: string; phone: string | null };
 
