@@ -85,3 +85,15 @@ describe("tourFor", () => {
     expect(tourSteps("member", null).some((s) => s.title === "Your next step")).toBe(false);
   });
 });
+
+describe("the Cue Coach welcome", () => {
+  const me = { role: "member", level: "free", full_name: "Ana Lee", welcome_seen_at: null, whats_new_seen: null };
+  it("greets Cue Coach sign-ups with the Coach, not the school tour", () => {
+    const tour = tourFor(me, ["coach"], { coachSignup: true, freePractices: 2 });
+    expect(tour?.steps[0].title).toBe("Welcome, Ana to Cue Coach");
+    expect(tour?.steps[0].body).toMatch(/2 free practices/);
+  });
+  it("keeps the usual welcome for everyone else", () => {
+    expect(tourFor(me, ["coach"])?.steps[0].title).toBe("Welcome, Ana to Radiant Soul");
+  });
+});

@@ -12,7 +12,7 @@ type State =
   | { status: "pending"; email: string }
   | { status: "error"; message: string };
 
-export function LoginForm({ linkError = false }: { linkError?: boolean }) {
+export function LoginForm({ linkError = false, next }: { linkError?: boolean; next?: string }) {
   const [state, setState] = useState<State>(
     linkError
       ? { status: "error", message: "That link didn't work or has expired. Please ask for a new one." }
@@ -34,7 +34,7 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
     if (mode === "password") {
       try {
         const result = await signInWithPassword(formData);
-        if (result.ok) window.location.assign("/app");
+        if (result.ok) window.location.assign(next ?? "/app");
         else setState({ status: "error", message: result.error });
       } catch {
         setState({ status: "error", message: "We couldn't sign you in. Please try again in a minute." });
@@ -81,6 +81,7 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <label htmlFor="email" className="text-lg font-semibold">
         Email
       </label>

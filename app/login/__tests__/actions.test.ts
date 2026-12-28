@@ -3,6 +3,8 @@ vi.mock("@/lib/supabase/server", async () => (await import("@/test/mockServer"))
 const sendMagicLink = vi.hoisted(() => vi.fn());
 const sendPasswordResetEmail = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/magicLink", () => ({ sendMagicLink, sendPasswordResetEmail }));
+const cookieSet = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: cookieSet }) }));
 import { useFake } from "@/test/mockServer";
 import { registerAccount, requestAccessName, resetPassword, sendSignInLink, signInWithPassword } from "@/app/login/actions";
 
@@ -54,6 +56,15 @@ describe("registerAccount", () => {
     expect(await registerAccount(reg(" Nia New ", "Nia@Example.com"))).toEqual({ ok: true, pending: false });
     expect(f.calls.rpc[0]).toEqual({ fn: "sign_in_gate", args: { p_email: "nia@example.com", p_name: "Nia New" } });
     expect(sendMagicLink).toHaveBeenCalledWith("nia@example.com", "Nia New");
+  });
+
+  it("from the Cue Coach page, makes the account open in the Coach", async () => {
+    useFake({ user: null, rpc: { sign_in_gate: () => "ok" } });
+    const fd = reg("Nia New", "nia@example.com");
+    fd.set("next", "/app/coach");
+    expect(await registerAccount(fd)).toEqual({ ok: true, pending: false });
+    expect(sendMagicLink).toHaveBeenCalledWith("nia@example.com", "Nia New", { signup_for: "cue-coach" });
+    expect(cookieSet).toHaveBeenCalledWith("rs_next", "/app/coach", expect.objectContaining({ httpOnly: true }));
   });
 
   it("needs a name and a real email", async () => {

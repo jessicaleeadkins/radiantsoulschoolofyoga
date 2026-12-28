@@ -29,7 +29,16 @@ export async function sendSignInLink(formData: FormData): Promise<SignInResult> 
   if (gate !== "ok") return { ok: true, pending: true };
 
   const sent = await sendMagicLink(email);
+  if (sent.ok) await rememberNext(formData);
   return sent.ok ? { ok: true, pending: false } : sent;
+}
+
+/** Where the emailed link should land on this device, such as the Cue Coach. */
+async function rememberNext(formData: FormData) {
+  const next = safeNext(String(formData.get("next") ?? ""));
+  if (next !== "/app") {
+    (await cookies()).set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 });
+  }
 }
 
 /** Lets someone waiting for approval tell us who they are. */
@@ -83,11 +92,9 @@ export async function registerAccount(formData: FormData): Promise<SignInResult>
   if (gate === "off") return { ok: false, error: ACCOUNT_OFF };
   if (gate !== "ok") return { ok: false, error: "We can't make an account for that email. If you think that's a mistake, please contact the school." };
 
-  const sent = await sendMagicLink(email, name);
-  // Signing up for the Cue Coach: the link lands there (on this device).
-  const next = safeNext(String(formData.get("next") ?? ""));
-  if (sent.ok && next !== "/app") {
-    (await cookies()).set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 });
-  }
+  // Signing up for the Cue Coach: the account remembers it, so the link opens the Coach on any device.
+  const coach = safeNext(String(formData.get("next") ?? "")) === "/app/coach";
+  const sent = coach ? await sendMagicLink(email, name, { signup_for: "cue-coach" }) : await sendMagicLink(email, name);
+  if (sent.ok) await rememberNext(formData);
   return sent.ok ? { ok: true, pending: false } : sent;
 }
