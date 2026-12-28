@@ -21,15 +21,15 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         <>
           <h1 className="text-2xl font-medium text-brand">Start {CUE_COACH_NAME}</h1>
           <p>
-            Make your free account and get {COACH_TRIAL} free practices. We&rsquo;ll email you a link that opens the Coach. No password needed.
+            Make your free account and get {COACH_TRIAL} free practices. You&rsquo;re in the Coach as soon as you press Create account.
           </p>
         </>
       ) : (
         <>
           <h1 className="text-2xl font-medium text-brand">Register for a free account</h1>
           <p>
-            See the class schedule, drop in to live classes, buy class videos and join Community. We&rsquo;ll email you a link to sign in. No
-            password needed.
+            See the class schedule, drop in to live classes, buy class videos and join Community. You&rsquo;re signed in as soon as you
+            press Create account.
           </p>
         </>
       )}
@@ -47,7 +47,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       </p>
       <p>
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-brand underline underline-offset-4">
+        <Link href={coach ? "/login?for=cue-coach" : "/login"} className="font-medium text-brand underline underline-offset-4">
           Log in
         </Link>
       </p>

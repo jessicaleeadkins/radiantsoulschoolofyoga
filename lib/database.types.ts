@@ -1623,6 +1623,8 @@ export type Database = {
           disabled_at: string | null
           email: string | null
           full_name: string | null
+          phone: string | null
+          email_verified_at: string | null
           guide_done: string[]
           guide_hidden: boolean
           id: string
@@ -1647,6 +1649,8 @@ export type Database = {
           disabled_at?: string | null
           email?: string | null
           full_name?: string | null
+          phone?: string | null
+          email_verified_at?: string | null
           guide_done?: string[]
           guide_hidden?: boolean
           id: string
@@ -1670,6 +1674,8 @@ export type Database = {
           disabled_at?: string | null
           email?: string | null
           full_name?: string | null
+          phone?: string | null
+          email_verified_at?: string | null
           guide_done?: string[]
           guide_hidden?: boolean
           id?: string
@@ -1856,6 +1862,7 @@ export type Database = {
       }
       view_only: { Args: Record<PropertyKey, never>; Returns: boolean }
       sync_my_notifications: { Args: Record<PropertyKey, never>; Returns: number }
+      mark_email_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_practice: { Args: Record<PropertyKey, never>; Returns: { classes: number; weeks: string[] } }
       my_free_classes: { Args: Record<PropertyKey, never>; Returns: Json }
       cue_coach_prices: { Args: Record<PropertyKey, never>; Returns: { monthly_cents: number | null; yearly_cents: number | null }[] }

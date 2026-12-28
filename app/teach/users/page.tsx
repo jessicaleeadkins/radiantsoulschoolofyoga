@@ -15,7 +15,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const { q = "" } = await searchParams;
   const supabase = await createServerClient();
   const [{ data: people }, { data: cohorts }, { data: requests }, { data: enrolments }] = await Promise.all([
-    supabase.from("profiles").select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at, is_demo").order("created_at"),
+    supabase.from("profiles").select("id, email, full_name, role, level, program, cohort_id, created_at, disabled_at, is_demo, phone, email_verified_at").order("created_at"),
     supabase.from("cohorts").select("id, name, program").order("program"),
     supabase.from("access_requests").select("email, full_name, created_at, status").in("status", ["pending", "declined"]).order("created_at"),
     supabase.from("enrolments").select("id, user_id, program, cohort_id, plan, note, created_at").eq("status", "requested").order("created_at"),

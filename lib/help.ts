@@ -52,14 +52,26 @@ export const HELP: HelpTopic[] = [
   {
     id: "password",
     topic: "Your account",
-    q: "Do I need a password?",
+    q: "How do I sign in?",
     a: [
-      "No. You can always sign in with a link sent to your email.",
-      "If you'd like to sign in without waiting for an email, set a password in Settings → Password.",
+      "With your email and password. New accounts choose a password when they register.",
+      "No password yet, or forgot it? Choose \u201cEmail me a sign-in link instead\u201d on the Log in page, or set a password in Settings → Password.",
     ],
     for: ALL,
     href: "/app/settings#password",
     link: "Set a password",
+  },
+  {
+    id: "verify-email",
+    topic: "Your account",
+    q: "Why should I verify my email?",
+    a: [
+      "So we can reach you: password resets, sign-in links and class news all go to your email.",
+      "Tap Send link in the banner at the top of the app, then open the link in that email. The banner goes away once it's done.",
+    ],
+    for: ALL,
+    href: "/app/settings#account-card",
+    link: "Open Settings",
   },
   {
     id: "email",

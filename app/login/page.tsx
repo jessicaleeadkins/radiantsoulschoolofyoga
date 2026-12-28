@@ -19,7 +19,7 @@ export default async function LoginPage({
         <Wordmark size="lg" />
       </div>
       <h1 className="text-2xl font-medium text-brand">Log in</h1>
-      <p>We&rsquo;ll email you a link. No password needed.</p>
+      <p>Sign in with your email and password, or get a sign-in link by email.</p>
       <LoginForm linkError={error === "link"} next={next} />
       <p className="rounded-xl bg-sand-light p-4 text-lg">
         New here?{" "}

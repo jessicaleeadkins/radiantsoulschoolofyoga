@@ -18,8 +18,8 @@ export function LoginForm({ linkError = false, next }: { linkError?: boolean; ne
       ? { status: "error", message: "That link didn't work or has expired. Please ask for a new one." }
       : { status: "idle" },
   );
-  // People who set a password in Settings can use it; everyone can still get an emailed link.
-  const [mode, setMode] = useState<"link" | "password">("link");
+  // Password first; an emailed link is the backup (and what an expired link asks for again).
+  const [mode, setMode] = useState<"link" | "password">(linkError ? "link" : "password");
   const [email, setEmail] = useState("");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

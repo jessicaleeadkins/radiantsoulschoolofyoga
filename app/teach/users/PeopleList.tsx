@@ -19,14 +19,14 @@ export function PeopleList({ people, initialQuery = "", programNames }: { people
   return (
     <div className="flex flex-col gap-3">
       <label htmlFor={searchId} className="sr-only">
-        Find someone by name or email
+        Find someone by name, email or phone
       </label>
       <input
         id={searchId}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Find someone by name or email"
+        placeholder="Find someone by name, email or phone"
         className={field}
       />
       <div role="group" aria-label="Show" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -60,6 +60,9 @@ export function PeopleList({ people, initialQuery = "", programNames }: { people
                   <span className="block truncate text-sm text-ink/60">{p.email}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     {p.disabled_at && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900">Turned off</span>}
+                    {!p.email_verified_at && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Email not verified</span>
+                    )}
                     {tagsFor(p, p.cohortName, programNames).map((t) => (
                       <span key={t} className="rounded-full bg-sand-light px-2 py-0.5 text-xs text-ink/80">
                         {t}
