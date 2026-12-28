@@ -343,6 +343,29 @@ export const HELP: HelpTopic[] = [
     link: "See the trainings",
   },
   {
+    id: "teach-labs",
+    topic: "Teaching",
+    q: "How do I take attendance at an Asana Lab?",
+    a: [
+      "Go to Review → Asana Labs. Make the lab (date, length and the training it counts for), then tick off the students who came in person and save.",
+      "Each student marked present gets the lab's length in Techniques, Training & Practice straight away. Community guests are a headcount only. Unticking someone takes the hours back off.",
+    ],
+    for: TEACHERS,
+    href: "/teach/labs",
+    link: "Open Asana Labs",
+  },
+  {
+    id: "asana-lab-hours",
+    topic: "Hours",
+    q: "Do Asana Labs count toward my hours?",
+    a: [
+      "Yes. When you come to an Asana Lab in person, your teacher marks you present and the lab's length counts in Techniques, Training & Practice right away. You'll see it under Asana Labs on My hours.",
+    ],
+    for: STUDENTS,
+    href: "/app/hours",
+    link: "Open My hours",
+  },
+  {
     id: "teach-assists",
     topic: "Teaching",
     q: "How do I add hands-on assist scenarios?",

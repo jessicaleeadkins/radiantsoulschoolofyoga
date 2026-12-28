@@ -666,6 +666,8 @@ export type Database = {
           block_id: string
           id: string
           user_id: string
+          marked_by: string | null
+          marked_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1702,6 +1704,11 @@ export type Database = {
           id: string
           minutes: number
           title: string
+          cohort_id: string | null
+          guests: number
+          note: string | null
+          created_by: string | null
+          created_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1710,6 +1717,11 @@ export type Database = {
           id?: string
           minutes: number
           title: string
+          cohort_id?: string | null
+          guests?: number
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
         }
         Update: {
           block_type?: Database["public"]["Enums"]["block_type"]
@@ -1717,6 +1729,11 @@ export type Database = {
           id?: string
           minutes?: number
           title?: string
+          cohort_id?: string | null
+          guests?: number
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
         }
         Relationships: []
       }

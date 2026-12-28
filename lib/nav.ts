@@ -124,7 +124,7 @@ export const TEACH_CHOICES: Choice[] = [
     key: "review",
     section: "teach_review",
     about: "Essays, hours and coach practices",
-    tab: { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours", "/teach/coach"] },
+    tab: { label: "Review", href: "/teach/review", icon: "check", also: ["/teach/hours", "/teach/coach", "/teach/labs"] },
   },
   {
     key: "curriculum",

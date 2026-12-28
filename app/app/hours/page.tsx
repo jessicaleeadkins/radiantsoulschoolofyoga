@@ -56,7 +56,7 @@ export default async function HoursPage() {
   }
 
   const supabase = await createServerClient();
-  const [hours, recent, waiting] = await Promise.all([
+  const [hours, recent, waiting, attended] = await Promise.all([
     loadHours(supabase, profile.id, profile.program),
     supabase
       .from("practice_logs")
@@ -69,7 +69,19 @@ export default async function HoursPage() {
       .select("id", { count: "exact", head: true })
       .eq("user_id", profile.id)
       .eq("status", "pending"),
+    supabase.from("attendance").select("block_id").eq("user_id", profile.id),
   ]);
+  // Asana Labs they were marked present at: their hours are already counted above.
+  const attendedIds = (attended.data ?? []).map((a) => a.block_id);
+  const { data: labs } = attendedIds.length
+    ? await supabase
+        .from("session_blocks")
+        .select("id, title, held_on, minutes")
+        .in("id", attendedIds)
+        .eq("block_type", "asana_lab")
+        .order("held_on", { ascending: false })
+        .limit(20)
+    : { data: [] };
   const program = await trainingInfo(profile.program);
   const logs = recent.data ?? [];
   const pending = waiting.count ?? 0;
@@ -103,6 +115,28 @@ export default async function HoursPage() {
           <CategoryBars categories={hours.categories} />
         </div>
       </details>
+
+      {(labs ?? []).length > 0 && (
+        <section aria-labelledby="labs-heading" className="flex flex-col gap-2">
+          <h2 id="labs-heading" className="text-lg font-medium">
+            Asana Labs
+          </h2>
+          <ul className={`${card} flex flex-col gap-2`}>
+            {(labs ?? []).map((l) => (
+              <li key={l.id} className="flex items-baseline justify-between gap-3">
+                <span>
+                  <span className="font-medium">{l.title}</span>{" "}
+                  <span className="text-sm text-ink/60">
+                    {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${l.held_on}T00:00:00Z`))}
+                  </span>
+                </span>
+                <span className="text-sm text-teal">+{formatHours(l.minutes)} h</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-ink/60">Your teacher marks you present; the hours count straight away in Techniques, Training &amp; Practice.</p>
+        </section>
+      )}
 
       <section aria-labelledby="recent-heading" className="flex flex-col gap-2">
         <h2 id="recent-heading" className="text-lg font-medium">
