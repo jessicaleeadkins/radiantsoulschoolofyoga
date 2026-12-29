@@ -157,6 +157,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               Their curriculum
             </Link>
           )}
+          <Link href={`/teach/coach?student=${person.id}`} className={secondaryButton}>
+            Cue Coach scorecards
+          </Link>
           <Link href={`/teach/users/${person.id}`} className={secondaryButton}>
             See the app as them
           </Link>

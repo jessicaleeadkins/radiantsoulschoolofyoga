@@ -20,8 +20,8 @@ export default async function CoachSessionPage({ params }: { params: Promise<{ i
   const result = s.result as unknown as CoachResult;
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/app/coach" className="text-sm text-brand underline underline-offset-4">
-        ← Cue Coach
+      <Link href="/app/coach/history" className="text-sm text-brand underline underline-offset-4">
+        ← Your history
       </Link>
       <div>
         <p className={eyebrow}>
