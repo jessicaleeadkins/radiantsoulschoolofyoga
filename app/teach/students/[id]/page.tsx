@@ -60,6 +60,10 @@ export default async function StudentCurriculumPage({
         <ViewAsButton targetId={student.id} name={name} returnTo={`/teach/students/${student.id}`} isDemo={student.is_demo} problem={viewas} />
       )}
 
+      <Link href={`/teach/coach?student=${student.id}`} className={`${secondaryButton} self-start`}>
+        Cue Coach scorecards
+      </Link>
+
       <section className={`${card} flex flex-col gap-2`}>
         <CohortSelect userId={student.id} current={student.cohort_id} cohorts={cohorts ?? []} />
       </section>

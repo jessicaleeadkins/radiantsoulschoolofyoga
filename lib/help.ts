@@ -230,6 +230,18 @@ export const HELP: HelpTopic[] = [
     link: "Open the Coach",
   },
   {
+    id: "coach-history",
+    topic: "Cue Coach",
+    q: "Where are my past scorecards?",
+    a: [
+      "Tap Coach, then See all and your progress, next to Your practices. Every practice is there from your first one, with your score trend, strengths and what to work on.",
+      "Tap a practice to read your words, the full scorecard and any note from your teacher. Use the buttons at the top to see one kind of practice.",
+    ],
+    for: ALL,
+    href: "/app/coach/history",
+    link: "Open your history",
+  },
+  {
     id: "coach-kinds",
     topic: "Cue Coach",
     q: "What else can I practice?",
@@ -518,7 +530,8 @@ export const HELP: HelpTopic[] = [
     topic: "Teaching",
     q: "How do I see students' Cue Coach practices and set challenges?",
     a: [
-      "In Review, open Cue Coach to see practices that count toward hours. Open one to leave a note; the student is told.",
+      "In Review, open Cue Coach. Choose a student and tap Show to see their score trend, strengths, what to work on and every practice they've done. The Cue Coach scorecards button on a student's page goes to the same place.",
+      "Open a practice to see their words and the scorecard, and to leave a note; the student is told. Teachers see trainees and graduates. People who use Cue Coach without a training are visible to admins only.",
       "Open Challenges to set one for a cohort or a whole training, with a due date. Trainees get it in their bell, and you see their best scores.",
     ],
     for: TEACHERS,

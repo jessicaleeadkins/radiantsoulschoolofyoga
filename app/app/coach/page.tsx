@@ -53,7 +53,7 @@ export default async function CoachPage({
       .eq("user_id", me.id)
       .eq("status", "done")
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(5),
     supabase.from("coach_challenges").select("id").eq("published", true).limit(50),
     supabase.from("coach_sessions").select("challenge_id").eq("user_id", me.id).eq("status", "done").not("challenge_id", "is", null),
     practicesLeft(),
@@ -220,12 +220,19 @@ export default async function CoachPage({
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className={sectionTitle}>Your practices</h2>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className={sectionTitle}>Your practices</h2>
+          {(history ?? []).length > 0 && (
+            <Link href="/app/coach/history" className="font-medium text-brand underline underline-offset-4">
+              See all and your progress
+            </Link>
+          )}
+        </div>
         {(history ?? []).length === 0 ? (
           <p className={muted}>Your scorecards will appear here.</p>
         ) : (
           <ul className={`${cardFlush} divide-y divide-sand-light`}>
-            {(history ?? []).slice(0, 5).map((s) => (
+            {(history ?? []).map((s) => (
               <li key={s.id}>
                 <Link href={`/app/coach/${s.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sand-light">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sand-light font-semibold text-brand">

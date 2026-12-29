@@ -49,8 +49,9 @@ export default function PrivacyPage() {
 
       <h2>Who can see your information</h2>
       <p>
-        The school&rsquo;s teachers and admins can see your account and your Cue Coach practices, so they can support you and review hours. Admins can
-        read private messages, for everyone&rsquo;s safety. Other students and members see only what you post in Community.
+        The school&rsquo;s teachers and admins can see your account. If you&rsquo;re in one of our trainings, or graduated from one, they can also see
+        your Cue Coach practices, so they can support you and review hours. If you use Cue Coach without a training, only admins can see your practices,
+        to help when something goes wrong. Admins can read private messages, for everyone&rsquo;s safety. Other students and members see only what you post in Community.
       </p>
 
       <h2>How long we keep it</h2>

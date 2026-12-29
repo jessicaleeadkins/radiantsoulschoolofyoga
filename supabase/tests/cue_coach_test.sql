@@ -9,6 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'ben@example.com'),
   ('00000000-0000-0000-0000-0000000000c1', 'tess@example.com');
 update public.profiles set level = 'trainee', program = '200HR', full_name = 'Ana' where id = '00000000-0000-0000-0000-0000000000a1';
+insert into public.training_enrolments (user_id, training_code) values ('00000000-0000-0000-0000-0000000000a1', '200HR') on conflict do nothing;
 update public.profiles set level = 'member' where id = '00000000-0000-0000-0000-0000000000b1';
 update public.profiles set role = 'teacher', full_name = 'Tess' where id = '00000000-0000-0000-0000-0000000000c1';
 
